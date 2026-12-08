@@ -390,7 +390,7 @@
 </head>
 <body>
 
-  <!-- ==================== LOGIN / REGISTER SCREEN ==================== -->
+  <!-- ==================== USERNAME LOGIN / REGISTER SCREEN ==================== -->
   <div id="authScreen" class="auth-screen">
     <div class="auth-card">
       <div style="display:flex; align-items:center; gap:12px;">
@@ -404,7 +404,7 @@
         </div>
         <div>
           <div class="brand-title">BurningMana <span class="accent">Dex</span></div>
-          <div class="brand-sub">Cloud Multi-TCG Vault • Personal Account</div>
+          <div class="brand-sub">Zero-Email Privacy • Username Cloud Vault</div>
         </div>
       </div>
 
@@ -417,18 +417,18 @@
 
       <form id="authForm" style="display:flex; flex-direction:column; gap:12px;">
         <div class="form-group">
-          <label>Email</label>
-          <input type="email" id="authEmail" class="input-dark" required placeholder="you@example.com" />
+          <label>Username (3–24 letters, numbers or _)</label>
+          <input type="text" id="authUsername" class="input-dark mono" required minlength="3" maxlength="24" pattern="[a-zA-Z0-9._-]+" autocomplete="username" placeholder="e.g. infernalis" />
         </div>
         <div class="form-group">
           <label>Password (min. 6 characters)</label>
-          <input type="password" id="authPassword" class="input-dark" required minlength="6" placeholder="••••••••" />
+          <input type="password" id="authPassword" class="input-dark" required minlength="6" autocomplete="current-password" placeholder="••••••••" />
         </div>
         <button type="submit" class="btn-neon" id="authSubmitBtn" style="padding:11px; font-size:13px; margin-top:4px;">Sign In to My Vault</button>
       </form>
 
       <div style="border-top:1px solid var(--border); padding-top:12px; display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-dim);">
-        <span>Each user has a private encrypted vault.</span>
+        <span>No email or personal info stored.</span>
         <button type="button" id="offlineGuestBtn" style="color:var(--text-muted); text-decoration:underline;">Local Mode</button>
       </div>
     </div>
@@ -449,7 +449,7 @@
           </div>
           <div>
             <div class="brand-title">BurningMana <span class="accent">Dex</span> <span class="live-pill" id="cloudSyncBadge">☁ Cloud Ready</span></div>
-            <div class="brand-sub" id="loggedUserEmailLabel">Pokémon • Magic: The Gathering • Disney Lorcana</div>
+            <div class="brand-sub" id="loggedUserLabel">Pokémon • Magic: The Gathering • Disney Lorcana</div>
           </div>
         </div>
 
@@ -796,7 +796,6 @@
           <button type="button" class="btn-secondary" id="clearApiSearchBtn" title="Clear all search filters">✕ Clear</button>
         </div>
 
-        <!-- Game-Specific Dynamic Filters & Sort Bar -->
         <div class="search-subbar" id="apiRefineSubbar">
           <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
             <select id="apiEraFilter" class="select-dark" title="Game-specific era / chapter filter">
@@ -1041,10 +1040,11 @@
 
   <script>
     // =========================================================================
-    // SUPABASE CONFIGURATION
+    // SUPABASE CONFIGURATION (ZERO-EMAIL USERNAME AUTH)
     // =========================================================================
     const SUPABASE_URL = 'https://rusycyzmtmrvcdebysxm.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_vblgTykU3e_snYvfatt4ng_XxtWOdb3';
+    const USERNAME_DOMAIN = '@burningmana.local';
 
     const cleanSupabaseUrl = SUPABASE_URL.replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
     const isSupabaseConfigured =
@@ -1060,13 +1060,27 @@
     let authMode = 'login';
     let cloudSyncTimer = null;
 
+    function normalizeUsername(raw) {
+      return (raw || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+    }
+
+    function usernameToInternalEmail(username) {
+      return `${normalizeUsername(username)}${USERNAME_DOMAIN}`;
+    }
+
+    function extractDisplayUsername(userObj) {
+      if (!userObj) return 'Local User';
+      if (userObj.user_metadata?.username) return userObj.user_metadata.username;
+      const mail = userObj.email || '';
+      return mail.endsWith(USERNAME_DOMAIN) ? mail.slice(0, -USERNAME_DOMAIN.length) : mail;
+    }
+
     const GAMES = {
       pokemon: { id: 'pokemon', name: 'Pokémon TCG', short: 'PKM', cls: 'pkmn', badgeCls: 'badge-pkmn', color: '#facc15', subtitle: 'Kanto, Modern & Chase Vault' },
       mtg: { id: 'mtg', name: 'Magic: The Gathering', short: 'MTG', cls: 'mtg', badgeCls: 'badge-mtg', color: '#c084fc', subtitle: 'Commander, Staples & Mythics' },
       lorcana: { id: 'lorcana', name: 'Disney Lorcana', short: 'LOR', cls: 'lorcana', badgeCls: 'badge-lorcana', color: '#38bdf8', subtitle: 'Iconic, Enchanted & Foils' }
     };
 
-    // Game-specific Era / Set Group filters
     const GAME_ERAS = {
       pokemon: [
         { value: 'all', label: 'All Pokémon Eras' },
@@ -1090,7 +1104,6 @@
       ]
     };
 
-    // Game-specific Card Type / Rarity / Finish filters
     const GAME_CARD_TYPES = {
       pokemon: [
         { value: 'all', label: 'All Pokémon Rarities' },
@@ -1350,7 +1363,7 @@
       }
     }
 
-    // ==================== AUTH UI & SESSION HANDLING ====================
+    // ==================== AUTH UI & USERNAME HANDLING ====================
     function showAuthMessage(msg, isOk = false) {
       const box = document.getElementById('authMessageBox');
       box.textContent = msg;
@@ -1363,14 +1376,13 @@
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
 
-      // Render immediately so Home collections are never blank after login
       renderAll();
 
       if (userObj) {
-        document.getElementById('loggedUserEmailLabel').textContent = `Signed in as ${userObj.email}`;
+        document.getElementById('loggedUserLabel').textContent = `Vault: @${extractDisplayUsername(userObj)}`;
         loadVaultFromSupabase(userObj.id);
       } else {
-        document.getElementById('loggedUserEmailLabel').textContent = 'Offline Local Mode';
+        document.getElementById('loggedUserLabel').textContent = 'Offline Local Mode';
         updateCloudBadge('Local Only', false);
       }
     }
@@ -1399,7 +1411,12 @@
         showAuthMessage('Unable to load Supabase client. Check internet connection.');
         return;
       }
-      const email = document.getElementById('authEmail').value.trim();
+      const cleanUser = normalizeUsername(document.getElementById('authUsername').value);
+      if (cleanUser.length < 3) {
+        showAuthMessage('Username must have at least 3 valid characters (letters, numbers, _, -).');
+        return;
+      }
+      const internalEmail = usernameToInternalEmail(cleanUser);
       const password = document.getElementById('authPassword').value;
       const btn = document.getElementById('authSubmitBtn');
       btn.disabled = true;
@@ -1407,19 +1424,26 @@
       try {
         if (authMode === 'signup') {
           const { data, error } = await sb.auth.signUp({
-            email,
+            email: internalEmail,
             password,
-            options: { emailRedirectTo: window.location.origin + window.location.pathname }
+            options: {
+              data: { username: cleanUser }
+            }
           });
-          if (error) throw error;
+          if (error) {
+            if ((error.message || '').toLowerCase().includes('already registered')) {
+              throw new Error('This username is already taken. Choose another one.');
+            }
+            throw error;
+          }
           if (data.session && data.user) {
             enterAppShell(data.user);
           } else {
-            showAuthMessage('Account created! Check your email to confirm (or disable "Confirm email" in Supabase Auth settings).', true);
+            showAuthMessage('Turn off "Confirm email" in Supabase Authentication → Providers → Email so username accounts log in immediately.', true);
           }
         } else {
-          const { data, error } = await sb.auth.signInWithPassword({ email, password });
-          if (error) throw error;
+          const { data, error } = await sb.auth.signInWithPassword({ email: internalEmail, password });
+          if (error) throw new Error('Invalid username or password.');
           if (data.user) enterAppShell(data.user);
         }
       } catch (err) {
@@ -1436,7 +1460,6 @@
       document.getElementById('authScreen').classList.remove('hidden');
     });
 
-    // Startup session check + auth state listener
     (async function initAuth() {
       populateGameVariantSelect('localVariantFilter', activeGame, false);
       populateGameVariantSelect('wishVariantFilter', wishFilterGame, false);
@@ -1962,7 +1985,6 @@
       const rawSet = document.getElementById('apiSetInput').value.trim();
       const variantSelected = document.getElementById('apiVariantFilter')?.value || 'all';
 
-      // Allow searching directly by rarity (e.g. "Iconic" or "Enchanted" in Lorcana) even if name & set are blank
       if (!query && !rawSet && variantSelected === 'all') {
         alert('Type a Card Name, select a Set, or choose a specific Rarity filter.');
         return;
@@ -2098,7 +2120,6 @@
           if (query) p1.push(query);
           if (setInfo.code) p1.push(`set:${setInfo.code.toLowerCase()}`);
 
-          // Direct server-side rarity query for Lorcast so Iconic / Enchanted / Epic cards are always returned!
           if (variantSelected === 'iconic') p1.push('rarity:iconic');
           else if (variantSelected === 'enchanted') p1.push('rarity:enchanted');
           else if (variantSelected === 'epic') p1.push('rarity:epic');
@@ -2240,7 +2261,7 @@
       btn.textContent = '↻ Sync Live Prices'; btn.disabled = false;
     }
 
-    // ==================== CARD DETAIL MODAL (WITHOUT "PAID / VALOR PAGO") ====================
+    // ==================== CARD DETAIL MODAL ====================
     function openCardDetail(cardId) {
       const card = cards.find(c => c.id === cardId);
       if (!card) return;
@@ -2504,7 +2525,6 @@
       saveState(); document.getElementById('newBinderModal').classList.add('hidden'); renderAll();
     });
 
-    // API Modal Listeners
     document.getElementById('apiGameSelect').addEventListener('change', (e) => {
       const g = e.target.value;
       document.getElementById('apiSetInput').value = '';
