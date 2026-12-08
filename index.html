@@ -735,7 +735,7 @@
             <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
               <div class="toggle-group">
                 <button type="button" class="toggle-opt active" id="deckModeMyBtn">My Decks</button>
-                <button type="button" class="toggle-opt" id="deckModeSugBtn" style="color:var(--neon);">✦ Suggested Decks</button>
+                <button type="button" class="toggle-opt" id="deckModeSugBtn" style="color:var(--neon);">✦ Suggested Decks (18)</button>
               </div>
               <div class="binder-game-tabs">
                 <button type="button" class="bg-tab active pkmn" id="dg-all" data-dgame="all">All Games</button>
@@ -745,6 +745,16 @@
               </div>
             </div>
             <div class="filter-right">
+              <div id="suggestedFilterBar" class="hidden" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <select id="sugStyleFilter" class="select-dark" title="Filter suggested archetypes">
+                  <option value="all">All Archetypes &amp; Formats</option>
+                  <option value="commander">Commander (100)</option>
+                  <option value="60card">60-Card Constructed</option>
+                  <option value="aggro">Aggro / Tribal / Tempo</option>
+                  <option value="control">Control / Ramp / Combo</option>
+                </select>
+                <button type="button" class="btn-secondary" id="shuffleSuggestedBtn" title="Shuffle suggested order">↻ Shuffle</button>
+              </div>
               <button type="button" class="btn-neon" id="openNewDeckBtn">+ New Deck</button>
             </div>
           </div>
@@ -1253,11 +1263,13 @@
       lorcana: ['Normal', 'Cold Foil', 'Enchanted', 'Iconic', 'Epic', 'Promo Foil']
     };
 
-    // Curated Archetype Blueprints for Suggested Decks (matched live against user Vault)
+    // Expanded 18 Curated Archetype Blueprints across MTG, Pokémon TCG & Disney Lorcana
     const SUGGESTED_DECK_TEMPLATES = [
+      // --- MAGIC: THE GATHERING (8) ---
       {
         id: 'sug-mtg-goblins',
         game: 'mtg',
+        styleTag: 'aggro',
         name: 'Rakdos Goblins Swarm',
         format: 'Commander (100)',
         targetCount: 100,
@@ -1279,8 +1291,66 @@
         ]
       },
       {
+        id: 'sug-mtg-atraxa',
+        game: 'mtg',
+        styleTag: 'control',
+        name: 'Atraxa Superfriends & Counters',
+        format: 'Commander (100)',
+        targetCount: 100,
+        notes: '4-color Planeswalker & +1/+1 counter engine fueled by Proliferate.',
+        entries: [
+          { name: "Atraxa, Praetors' Voice", setCode: 'CMM', number: '314', qty: 1, cmc: 4, priceEur: 16.50 },
+          { name: 'Doubling Season', setCode: 'WOT', number: '52', qty: 1, cmc: 5, priceEur: 34.00 },
+          { name: 'Deepglow Skate', setCode: 'CMM', number: '84', qty: 1, cmc: 5, priceEur: 1.80 },
+          { name: 'Evolution Sage', setCode: 'WAR', number: '159', qty: 1, cmc: 3, priceEur: 1.95 },
+          { name: 'Flux Channeler', setCode: 'WAR', number: '52', qty: 1, cmc: 3, priceEur: 1.40 },
+          { name: 'Teferi, Master of Time', setCode: 'M21', number: '75', qty: 1, cmc: 4, priceEur: 9.80 },
+          { name: 'Sol Ring', setCode: 'CMM', number: '410', qty: 1, cmc: 1, priceEur: 1.50 },
+          { name: 'Arcane Signet', setCode: 'CMM', number: '367', qty: 1, cmc: 2, priceEur: 0.90 },
+          { name: 'Command Tower', setCode: 'CMM', number: '419', qty: 1, cmc: 0, priceEur: 0.35 }
+        ]
+      },
+      {
+        id: 'sug-mtg-yuriko',
+        game: 'mtg',
+        styleTag: 'aggro',
+        name: 'Yuriko Ninja Topdeck Tempo',
+        format: 'Commander (100)',
+        targetCount: 100,
+        notes: 'Unblockable creatures ninjutsu Yuriko in to flip high-CMC spells.',
+        entries: [
+          { name: "Yuriko, the Tiger's Shadow", setCode: 'CMM', number: '364', qty: 1, cmc: 3, priceEur: 2.60 },
+          { name: 'Ornithopter', setCode: 'DMR', number: '233', qty: 1, cmc: 0, priceEur: 0.30 },
+          { name: 'Changeling Outcast', setCode: 'MH1', number: '82', qty: 1, cmc: 1, priceEur: 0.90 },
+          { name: 'Ingenious Infiltrator', setCode: 'MH1', number: '204', qty: 1, cmc: 4, priceEur: 1.60 },
+          { name: 'Fallen Shinobi', setCode: 'MH1', number: '199', qty: 1, cmc: 5, priceEur: 1.90 },
+          { name: 'Brainstorm', setCode: 'CMM', number: '79', qty: 1, cmc: 1, priceEur: 1.20 },
+          { name: 'Counterspell', setCode: 'CMM', number: '81', qty: 1, cmc: 2, priceEur: 1.10 },
+          { name: 'Temporal Trespass', setCode: 'FRF', number: '55', qty: 1, cmc: 11, priceEur: 8.50 }
+        ]
+      },
+      {
+        id: 'sug-mtg-lathril',
+        game: 'mtg',
+        styleTag: 'aggro',
+        name: 'Lathril Golgari Elfball',
+        format: 'Commander (100)',
+        targetCount: 100,
+        notes: 'Flood the board with Elf tokens and drain the table for 10 life at a time.',
+        entries: [
+          { name: 'Lathril, Blade of the Elves', setCode: 'KHC', number: '1', qty: 1, cmc: 4, priceEur: 3.20 },
+          { name: 'Elvish Archdruid', setCode: 'FDN', number: '219', qty: 1, cmc: 3, priceEur: 1.40 },
+          { name: 'Priest of Titania', setCode: 'MH3', number: '286', qty: 1, cmc: 2, priceEur: 2.50 },
+          { name: 'Marwyn, the Nurturer', setCode: 'CMM', number: '303', qty: 1, cmc: 3, priceEur: 2.10 },
+          { name: 'Beast Whisperer', setCode: 'RVR', number: '133', qty: 1, cmc: 4, priceEur: 2.40 },
+          { name: 'Craterhoof Behemoth', setCode: 'AVR', number: '172', qty: 1, cmc: 8, priceEur: 24.00 },
+          { name: 'Sol Ring', setCode: 'CMM', number: '410', qty: 1, cmc: 1, priceEur: 1.50 }
+        ]
+      },
+      {
         id: 'sug-mtg-elves',
         game: 'mtg',
+        styleTag: 'aggro',
         name: 'Mono-Green Elves & Stompy',
         format: 'Standard / Modern (60)',
         targetCount: 60,
@@ -1298,6 +1368,7 @@
       {
         id: 'sug-mtg-dimir',
         game: 'mtg',
+        styleTag: 'control',
         name: 'Dimir Reanimator & Control',
         format: 'Standard / Modern (60)',
         targetCount: 60,
@@ -1313,8 +1384,45 @@
         ]
       },
       {
+        id: 'sug-mtg-burn',
+        game: 'mtg',
+        styleTag: 'aggro',
+        name: 'Boros Burn & Prowess',
+        format: 'Standard / Modern (60)',
+        targetCount: 60,
+        notes: 'Count to 20 as fast as possible with Monastery Swiftspear & Lightning Bolt.',
+        entries: [
+          { name: 'Monastery Swiftspear', setCode: 'BRO', number: '144', qty: 4, cmc: 1, priceEur: 0.90 },
+          { name: 'Goblin Guide', setCode: '2XM', number: '127', qty: 4, cmc: 1, priceEur: 4.50 },
+          { name: 'Lightning Bolt', setCode: 'CLU', number: '141', qty: 4, cmc: 1, priceEur: 1.40 },
+          { name: 'Lava Spike', setCode: 'UMA', number: '136', qty: 4, cmc: 1, priceEur: 2.10 },
+          { name: 'Boros Charm', setCode: 'OTP', number: '38', qty: 4, cmc: 2, priceEur: 2.80 },
+          { name: 'Mountain', setCode: 'LTR', number: '269', qty: 18, cmc: 0, priceEur: 0.10 }
+        ]
+      },
+      {
+        id: 'sug-mtg-affinity',
+        game: 'mtg',
+        styleTag: 'control',
+        name: 'Azorius Artifacts & Affinity',
+        format: 'Standard / Modern (60)',
+        targetCount: 60,
+        notes: 'Zero-cost artifacts power out huge constructs and Thoughtcast draw.',
+        entries: [
+          { name: 'Ornithopter', setCode: 'DMR', number: '233', qty: 4, cmc: 0, priceEur: 0.30 },
+          { name: 'Memnite', setCode: 'SOM', number: '174', qty: 4, cmc: 0, priceEur: 2.90 },
+          { name: 'Thought Monitor', setCode: 'MH2', number: '71', qty: 4, cmc: 7, priceEur: 1.60 },
+          { name: 'Urza, Lord High Artificer', setCode: 'CMM', number: '130', qty: 2, cmc: 4, priceEur: 13.50 },
+          { name: 'Shadowspear', setCode: 'THB', number: '236', qty: 2, cmc: 1, priceEur: 22.00 },
+          { name: 'Island', setCode: 'LTR', number: '265', qty: 14, cmc: 0, priceEur: 0.10 }
+        ]
+      },
+
+      // --- POKÉMON TCG (5) ---
+      {
         id: 'sug-pkm-charizard',
         game: 'pokemon',
+        styleTag: 'aggro',
         name: 'Charizard ex Tera Inferno',
         format: 'Standard / Modern (60)',
         targetCount: 60,
@@ -1326,23 +1434,158 @@
           { name: 'Pidgeot ex', setCode: 'OBF', number: '164/197', qty: 2, cmc: 2, priceEur: 8.90 },
           { name: 'Rare Candy', setCode: 'SVI', number: '191/198', qty: 4, cmc: 0, priceEur: 0.60 },
           { name: 'Ultra Ball', setCode: 'SVI', number: '196/198', qty: 4, cmc: 0, priceEur: 0.45 },
-          { name: 'Boss’s Orders', setCode: 'PAL', number: '172/193', qty: 3, cmc: 0, priceEur: 1.20 },
+          { name: "Boss's Orders", setCode: 'PAL', number: '172/193', qty: 3, cmc: 0, priceEur: 1.20 },
           { name: 'Basic Fire Energy', setCode: 'SVE', number: '002', qty: 10, cmc: 0, priceEur: 0.10 }
         ]
       },
       {
+        id: 'sug-pkm-gardevoir',
+        game: 'pokemon',
+        styleTag: 'control',
+        name: 'Gardevoir ex Psychic Embrace',
+        format: 'Standard / Modern (60)',
+        targetCount: 60,
+        notes: 'Attach Psychic Energy from discard pile for massive late-game swings.',
+        entries: [
+          { name: 'Gardevoir ex', setCode: 'SVI', number: '086/198', qty: 3, cmc: 2, priceEur: 4.50 },
+          { name: 'Ralts', setCode: 'SVI', number: '084/198', qty: 4, cmc: 1, priceEur: 0.25 },
+          { name: 'Kirlia', setCode: 'SIT', number: '068/195', qty: 4, cmc: 2, priceEur: 1.10 },
+          { name: 'Munkidori', setCode: 'TWM', number: '095/167', qty: 2, cmc: 1, priceEur: 2.80 },
+          { name: 'Drifloon', setCode: 'SVI', number: '089/198', qty: 2, cmc: 2, priceEur: 0.30 },
+          { name: 'Iono', setCode: 'PAL', number: '185/193', qty: 4, cmc: 0, priceEur: 1.80 },
+          { name: 'Basic Psychic Energy', setCode: 'SVE', number: '005', qty: 11, cmc: 0, priceEur: 0.10 }
+        ]
+      },
+      {
+        id: 'sug-pkm-dragapult',
+        game: 'pokemon',
+        styleTag: 'aggro',
+        name: 'Dragapult ex Phantom Dive',
+        format: 'Standard / Modern (60)',
+        targetCount: 60,
+        notes: 'Deal 200 to Active + place 6 damage counters across the opponent bench.',
+        entries: [
+          { name: 'Dragapult ex', setCode: 'TWM', number: '130/167', qty: 3, cmc: 2, priceEur: 9.50 },
+          { name: 'Dreepy', setCode: 'TWM', number: '128/167', qty: 4, cmc: 1, priceEur: 0.20 },
+          { name: 'Drakloak', setCode: 'TWM', number: '129/167', qty: 4, cmc: 2, priceEur: 0.65 },
+          { name: 'Pidgeot ex', setCode: 'OBF', number: '164/197', qty: 2, cmc: 2, priceEur: 8.90 },
+          { name: 'Arven', setCode: 'OBF', number: '186/197', qty: 4, cmc: 0, priceEur: 1.90 },
+          { name: 'Buddy-Buddy Poffin', setCode: 'TEF', number: '144/162', qty: 4, cmc: 0, priceEur: 2.20 }
+        ]
+      },
+      {
+        id: 'sug-pkm-ragingbolt',
+        game: 'pokemon',
+        styleTag: 'aggro',
+        name: 'Raging Bolt ex & Teal Mask Turbo',
+        format: 'Standard / Modern (60)',
+        targetCount: 60,
+        notes: 'Turn 1 knockouts discarding Grass & Lightning energy with Bellowing Thunder.',
+        entries: [
+          { name: 'Raging Bolt ex', setCode: 'TEF', number: '123/162', qty: 4, cmc: 2, priceEur: 8.20 },
+          { name: 'Teal Mask Ogerpon ex', setCode: 'TWM', number: '025/167', qty: 4, cmc: 3, priceEur: 7.50 },
+          { name: 'Professor Sada’s Vitality', setCode: 'PAR', number: '170/182', qty: 4, cmc: 0, priceEur: 1.60 },
+          { name: 'Earthen Vessel', setCode: 'PAR', number: '163/182', qty: 4, cmc: 0, priceEur: 2.40 },
+          { name: 'Nest Ball', setCode: 'SVI', number: '181/198', qty: 4, cmc: 0, priceEur: 0.80 }
+        ]
+      },
+      {
+        id: 'sug-pkm-lugia',
+        game: 'pokemon',
+        styleTag: 'control',
+        name: 'Lugia VSTAR Colorless Toolbox',
+        format: 'Standard / Modern (60)',
+        targetCount: 60,
+        notes: 'Summon two Archeops from discard to power up Cinccino & Iron Hands ex.',
+        entries: [
+          { name: 'Lugia V', setCode: 'SIT', number: '138/195', qty: 4, cmc: 3, priceEur: 5.20 },
+          { name: 'Lugia VSTAR', setCode: 'SIT', number: '139/195', qty: 3, cmc: 4, priceEur: 6.40 },
+          { name: 'Archeops', setCode: 'SIT', number: '147/195', qty: 4, cmc: 2, priceEur: 0.70 },
+          { name: 'Cinccino', setCode: 'TEF', number: '137/162', qty: 3, cmc: 2, priceEur: 0.95 },
+          { name: 'Iron Hands ex', setCode: 'PAR', number: '070/182', qty: 1, cmc: 4, priceEur: 6.90 }
+        ]
+      },
+
+      // --- DISNEY LORCANA (5) ---
+      {
         id: 'sug-lor-amethyst-ruby',
         game: 'lorcana',
+        styleTag: 'control',
         name: 'Ruby / Amethyst Bounce Control',
         format: 'Standard / Modern (60)',
         targetCount: 60,
-        notes: 'Draw cards with Madam Mim/Merlin bounce package and control board with Elsa.',
+        notes: 'Draw cards with Madam Mim/Merlin bounce package and sweep board with Be Prepared.',
         entries: [
           { name: 'Elsa — Spirit of Winter', setCode: 'TFC', number: '207/204', qty: 2, cmc: 8, priceEur: 28.00 },
           { name: 'Madam Mim — Fox', setCode: 'ROF', number: '46/204', qty: 4, cmc: 3, priceEur: 3.40 },
           { name: 'Merlin — Rabbit', setCode: 'ROF', number: '52/204', qty: 4, cmc: 4, priceEur: 2.80 },
           { name: 'Friends on the Other Side', setCode: 'TFC', number: '64/204', qty: 4, cmc: 3, priceEur: 1.90 },
-          { name: 'Be Prepared', setCode: 'TFC', number: '128/204', qty: 4, cmc: 7, priceEur: 6.50 }
+          { name: 'Be Prepared', setCode: 'TFC', number: '128/204', qty: 4, cmc: 7, priceEur: 6.50 },
+          { name: 'Maui — Hero to All', setCode: 'TFC', number: '114/204', qty: 4, cmc: 5, priceEur: 5.20 }
+        ]
+      },
+      {
+        id: 'sug-lor-steelsong',
+        game: 'lorcana',
+        styleTag: 'aggro',
+        name: 'Amber / Steel Steelsong Midrange',
+        format: 'Standard / Modern (60)',
+        targetCount: 60,
+        notes: 'Sing A Whole New World & Grab Your Sword early using Cinderella & Ariel.',
+        entries: [
+          { name: 'Ariel — Spectacular Singer', setCode: 'TFC', number: '2/204', qty: 4, cmc: 3, priceEur: 4.80 },
+          { name: 'Cinderella — Ballroom Sensation', setCode: 'ROF', number: '3/204', qty: 4, cmc: 1, priceEur: 3.20 },
+          { name: 'Rapunzel — Gifted with Healing', setCode: 'TFC', number: '18/204', qty: 4, cmc: 4, priceEur: 32.00 },
+          { name: 'A Whole New World', setCode: 'TFC', number: '195/204', qty: 4, cmc: 5, priceEur: 9.50 },
+          { name: 'Grab Your Sword', setCode: 'TFC', number: '198/204', qty: 4, cmc: 5, priceEur: 4.10 }
+        ]
+      },
+      {
+        id: 'sug-lor-sapphire-steel',
+        game: 'lorcana',
+        styleTag: 'control',
+        name: 'Sapphire / Steel Ramp & Items',
+        format: 'Standard / Modern (60)',
+        targetCount: 60,
+        notes: 'Ramp ink with Fishbone Quill & Hiram Flaversham to drop Tamatoa & Lucky Dime.',
+        entries: [
+          { name: 'Hiram Flaversham — Toymaker', setCode: 'ROF', number: '149/204', qty: 4, cmc: 4, priceEur: 4.20 },
+          { name: 'Fishbone Quill', setCode: 'TFC', number: '168/204', qty: 4, cmc: 3, priceEur: 3.90 },
+          { name: 'Pawpsicle', setCode: 'ROF', number: '169/204', qty: 4, cmc: 1, priceEur: 0.85 },
+          { name: 'Tamatoa — So Shiny!', setCode: 'TFC', number: '159/204', qty: 3, cmc: 8, priceEur: 7.80 },
+          { name: 'Lucky Dime', setCode: 'INK', number: '169/204', qty: 2, cmc: 7, priceEur: 14.50 }
+        ]
+      },
+      {
+        id: 'sug-lor-emerald-steel',
+        game: 'lorcana',
+        styleTag: 'control',
+        name: 'Emerald / Steel Discard Tempo',
+        format: 'Standard / Modern (60)',
+        targetCount: 60,
+        notes: 'Strip the opponent hand with Prince John, Diablo & Ursula Deceiver.',
+        entries: [
+          { name: 'Diablo — Devoted Herald', setCode: 'URR', number: '70/204', qty: 4, cmc: 3, priceEur: 26.00 },
+          { name: 'Prince John — Greediest of All', setCode: 'ROF', number: '89/204', qty: 4, cmc: 3, priceEur: 5.50 },
+          { name: 'Ursula — Deceiver of All', setCode: 'INK', number: '91/204', qty: 4, cmc: 3, priceEur: 14.00 },
+          { name: 'Bucky — Squirrel Squeak Tutor', setCode: 'ROF', number: '73/204', qty: 4, cmc: 2, priceEur: 1.40 },
+          { name: 'Let the Storm Rage On', setCode: 'ROF', number: '197/204', qty: 4, cmc: 3, priceEur: 3.10 }
+        ]
+      },
+      {
+        id: 'sug-lor-hyper-aggro',
+        game: 'lorcana',
+        styleTag: 'aggro',
+        name: 'Amber / Amethyst Hyper Aggro Lore',
+        format: 'Standard / Modern (60)',
+        targetCount: 60,
+        notes: 'Race to 20 Lore by turn 5 with 2-lore 1-drops and Baloo bodyguards.',
+        entries: [
+          { name: 'Lilo — Making a Wish', setCode: 'TFC', number: '9/204', qty: 4, cmc: 1, priceEur: 3.60 },
+          { name: 'Maleficent — Biding Her Time', setCode: 'TFC', number: '48/204', qty: 4, cmc: 1, priceEur: 4.20 },
+          { name: 'Pinocchio — Star Attraction', setCode: 'ROF', number: '56/204', qty: 4, cmc: 2, priceEur: 2.90 },
+          { name: 'Simba — Protective Cub', setCode: 'TFC', number: '20/204', qty: 4, cmc: 2, priceEur: 0.70 },
+          { name: 'Arthur — Wizard’s Apprentice', setCode: 'ROF', number: '35/204', qty: 3, cmc: 3, priceEur: 6.80 }
         ]
       }
     ];
@@ -1566,6 +1809,7 @@
     let uploadedManualDataUrl = '';
     let marketActiveGame = 'pokemon';
     let marketFeedItems = [];
+    let suggestedShuffleSeed = 0;
 
     const DEFAULT_CARDS = [
       { id: 'c-1', game: 'pokemon', apiSource: 'tcgdex', apiId: 'sv03.5-199', name: 'Charizard ex', setName: 'Scarlet & Violet — 151', setCode: 'MEW', number: '199/165', rarity: 'Special Illustration Rare', finish: 'Holofoil', language: 'EN', condition: 'NM', qty: 1, priceEur: 184.50, typeLine: 'Stage 2 Pokémon • Tera Fire • 330 HP', cmc: 2, artist: 'miki kudo', notes: '', binderId: 'binder-pkm', image: 'https://assets.tcgdex.net/en/sv/sv03.5/199/high.webp' },
@@ -2975,11 +3219,12 @@
       deckLibraryBrowseMode = mode;
       document.getElementById('deckModeMyBtn').classList.toggle('active', mode === 'my');
       document.getElementById('deckModeSugBtn').classList.toggle('active', mode === 'suggested');
+      document.getElementById('suggestedFilterBar').classList.toggle('hidden', mode !== 'suggested');
       document.getElementById('deckShelfHeading').textContent = mode === 'suggested'
         ? 'Suggested Decks Matched to Your Vault'
         : 'Deck Builder & Collection Checker';
       document.getElementById('deckShelfSubheading').textContent = mode === 'suggested'
-        ? 'Archetypes ranked by how many cards you already own in your collection. Click "+ Build Deck" to copy & customize.'
+        ? '18 archetypes across MTG, Pokémon & Lorcana ranked by your owned cards. Click "+ Build Deck" to copy & customize.'
         : 'Build Commander, 60-card Standard, Pokémon or Lorcana decks and see immediately which cards you own vs. need.';
       renderDeckView();
     }
@@ -3067,10 +3312,15 @@
       const grid = document.getElementById('deckShelfGrid');
 
       if (deckLibraryBrowseMode === 'suggested') {
-        const templates = (deckFilterGame === 'all'
-          ? SUGGESTED_DECK_TEMPLATES
-          : SUGGESTED_DECK_TEMPLATES.filter(t => t.game === deckFilterGame)
-        ).map(tpl => {
+        const styleFilter = document.getElementById('sugStyleFilter')?.value || 'all';
+        let templates = SUGGESTED_DECK_TEMPLATES.filter(t => {
+          if (deckFilterGame !== 'all' && t.game !== deckFilterGame) return false;
+          if (styleFilter === 'commander' && !t.format.toLowerCase().includes('commander')) return false;
+          if (styleFilter === '60card' && !t.format.includes('60')) return false;
+          if (styleFilter === 'aggro' && t.styleTag !== 'aggro') return false;
+          if (styleFilter === 'control' && t.styleTag !== 'control') return false;
+          return true;
+        }).map((tpl, idx) => {
           let totalCards = 0, ownedCards = 0, missingCost = 0;
           tpl.entries.forEach(e => {
             totalCards += e.qty;
@@ -3079,11 +3329,14 @@
             missingCost += Math.max(0, e.qty - have) * Number(e.priceEur || 0);
           });
           const pct = totalCards > 0 ? Math.round((ownedCards / totalCards) * 100) : 0;
-          return { tpl, totalCards, ownedCards, missingCost, pct };
-        }).sort((a, b) => b.pct - a.pct);
+          const tieOrder = suggestedShuffleSeed > 0 ? ((idx * 7 + suggestedShuffleSeed) % 100) : 0;
+          return { tpl, totalCards, ownedCards, missingCost, pct, tieOrder };
+        });
+
+        templates.sort((a, b) => (b.pct - a.pct) || (a.tieOrder - b.tieOrder));
 
         if (!templates.length) {
-          grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 12px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">No suggested templates in this game filter.</div>`;
+          grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 12px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">No suggested templates match this game/archetype filter.</div>`;
           return;
         }
 
@@ -3116,7 +3369,7 @@
 
       const list = deckFilterGame === 'all' ? decks : decks.filter(d => d.game === deckFilterGame);
       if (!list.length) {
-        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 12px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">No decks yet. Click <strong>+ New Deck</strong> or check <strong>✦ Suggested Decks</strong> to start from an archetype matched to your collection!</div>`;
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 12px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">No decks yet. Click <strong>+ New Deck</strong> or check <strong>✦ Suggested Decks (18)</strong> to start from an archetype matched to your collection!</div>`;
         return;
       }
       grid.innerHTML = list.map(d => {
@@ -3318,22 +3571,36 @@
     document.getElementById('localSearch').addEventListener('input', renderCollection);
     document.getElementById('localVariantFilter').addEventListener('change', renderCollection);
     document.getElementById('localSortSelect').addEventListener('change', renderCollection);
-    document.getElementById('clearLocalFiltersBtn').addEventListener('click', () => { document.getElementById('localSearch').value = ''; document.getElementById('localVariantFilter').value = 'all'; document.getElementById('localSortSelect').value = 'recent'; renderCollection(); });
+    document.getElementById('clearLocalFiltersBtn').addEventListener('click', () => {
+      document.getElementById('localSearch').value = '';
+      document.getElementById('localVariantFilter').value = 'all';
+      document.getElementById('localSortSelect').value = 'recent';
+      renderCollection();
+    });
+    document.getElementById('wishVariantFilter').addEventListener('change', renderWishListView);
+    document.getElementById('clearWishFiltersBtn').addEventListener('click', () => {
+      wishFilterGame = 'all';
+      document.getElementById('wishLocalSearch').value = '';
+      document.getElementById('wishVariantFilter').value = 'all';
+      renderWishListView();
+    });
     document.getElementById('mode-grid').addEventListener('click', () => setLayoutMode('grid'));
     document.getElementById('mode-table').addEventListener('click', () => setLayoutMode('table'));
     document.getElementById('backToBinderShelfBtn').addEventListener('click', backToBinderShelf);
     document.getElementById('editCurrentBinderBtn').addEventListener('click', () => openBinderEditorModal(activeBinderId));
+    document.getElementById('openNewBinderBtn').addEventListener('click', () => openBinderEditorModal(null));
     document.getElementById('prevSpreadBtn').addEventListener('click', () => flipBinderPage(-1));
     document.getElementById('nextSpreadBtn').addEventListener('click', () => flipBinderPage(1));
-    document.getElementById('addSheetBtn').addEventListener('click', () => { const b = binders.find(x => x.id === activeBinderId); b.totalPages += 2; saveState(); renderBinderView(); });
-    document.getElementById('openNewBinderBtn').addEventListener('click', () => openBinderEditorModal(null));
+    document.getElementById('addSheetBtn').addEventListener('click', () => { const binder = binders.find(b => b.id === activeBinderId); if (binder) { binder.totalPages += 2; saveState(); renderBinderView(); } });
+    document.getElementById('deleteBinderBtn').addEventListener('click', () => { if (!editingBinderId) return; if (binders.length <= 1) return alert('You must keep at least one binder.'); binders = binders.filter(b => b.id !== editingBinderId); saveState(); renderBinderView(); document.getElementById('newBinderModal').classList.add('hidden'); });
     document.getElementById('createBinderConfirmBtn').addEventListener('click', () => {
       const game = document.getElementById('newBinderGame').value;
-      const name = document.getElementById('newBinderName').value.trim() || `Custom ${GAMES[game].short} Binder`;
+      const name = document.getElementById('newBinderName').value.trim();
+      if (!name) return alert('Please enter a binder name.');
       const sheets = Math.max(1, parseInt(document.getElementById('newBinderSheets').value, 10) || 2);
-      if (editingBinderId) { const ex = binders.find(b => b.id === editingBinderId); if (ex) { ex.game = game; ex.name = name; ex.gridSize = selectedNewGridSize; ex.totalPages = sheets * 2; } }
-      else { const nb = { id: 'binder-' + Date.now(), game, name, gridSize: selectedNewGridSize, totalPages: sheets * 2, slots: {} }; binders.push(nb); activeBinderId = nb.id; binderViewSubMode = 'reader'; }
-      saveState(); document.getElementById('newBinderModal').classList.add('hidden'); renderAll();
+      if (editingBinderId) { const existing = binders.find(b => b.id === editingBinderId); if (existing) { existing.game = game; existing.name = name; existing.gridSize = selectedNewGridSize; existing.totalPages = sheets * 2; } }
+      else { const newB = { id: 'binder-' + Date.now(), game, name, gridSize: selectedNewGridSize, totalPages: sheets * 2, slots: {} }; binders.push(newB); activeBinderId = newB.id; currentSpreadIndex = 0; binderViewSubMode = 'reader'; }
+      saveState(); renderBinderView(); document.getElementById('newBinderModal').classList.add('hidden');
     });
 
     document.getElementById('apiGameSelect').addEventListener('change', (e) => {
@@ -3341,26 +3608,17 @@
       document.getElementById('apiSetInput').value = '';
       populateSetDatalistForGame(g);
       populateGameFilterDropdowns(g);
-      window._rawApiSearchResults = [];
-      window._lastSearchResults = [];
-      document.getElementById('apiResultCountBadge').textContent = 'Ready';
     });
-    document.getElementById('executeApiSearchBtn').addEventListener('click', executeLiveCardSearch);
-    document.getElementById('apiSearchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') executeLiveCardSearch(); });
-    document.getElementById('apiSetInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') executeLiveCardSearch(); });
-    document.getElementById('apiSetInput').addEventListener('change', () => {
-      if (document.getElementById('apiSetInput').value.trim()) executeLiveCardSearch();
-    });
-    document.getElementById('apiEraFilter').addEventListener('change', applySortAndFiltersToSearchResults);
     document.getElementById('apiVariantFilter').addEventListener('change', () => {
-      const v = document.getElementById('apiVariantFilter').value;
-      if (v !== 'all' && !(window._rawApiSearchResults || []).length) {
-        executeLiveCardSearch();
-      } else {
+      if (window._rawApiSearchResults && window._rawApiSearchResults.length) {
         applySortAndFiltersToSearchResults();
+      } else {
+        executeLiveCardSearch();
       }
     });
+    document.getElementById('apiEraFilter').addEventListener('change', applySortAndFiltersToSearchResults);
     document.getElementById('apiSortSelect').addEventListener('change', applySortAndFiltersToSearchResults);
+    document.getElementById('executeApiSearchBtn').addEventListener('click', executeLiveCardSearch);
     document.getElementById('clearApiSearchBtn').addEventListener('click', () => {
       document.getElementById('apiSearchInput').value = '';
       document.getElementById('apiSetInput').value = '';
@@ -3370,45 +3628,34 @@
       window._rawApiSearchResults = [];
       window._lastSearchResults = [];
       document.getElementById('apiResultCountBadge').textContent = 'Ready';
-      document.getElementById('apiSearchResults').innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 14px; font-size:12px; color:var(--text-dim);">Search by <strong>Card Name</strong>, select a <strong>Set</strong>, or filter by <strong>Rarity</strong>.</div>`;
+      document.getElementById('apiSearchResults').innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 14px; font-size:12px; color:var(--text-dim);">Filters cleared. Search by <strong>Card Name</strong>, select a <strong>Set</strong> for the complete list, or pick a specific <strong>Rarity / Treatment</strong>.</div>`;
     });
-
+    document.getElementById('apiSearchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') executeLiveCardSearch(); });
+    document.getElementById('apiSetInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') executeLiveCardSearch(); });
     document.getElementById('saveManualCardBtn').addEventListener('click', () => saveManualCustomCard('collection'));
     document.getElementById('saveManualWishBtn').addEventListener('click', () => saveManualCustomCard('wishlist'));
+    document.getElementById('manImageFile').addEventListener('change', (e) => { const file = e.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { uploadedManualDataUrl = reader.result; document.getElementById('manUploadStatus').textContent = `✓ Attached "${file.name}"`; }; reader.readAsDataURL(file); });
+    document.getElementById('photoScanInput').addEventListener('change', (e) => handleCardPhotoScan(e.target.files?.[0]));
+    document.getElementById('runPhotoQueryBtn').addEventListener('click', () => { const q = document.getElementById('photoDetectedQuery').value.trim(); document.getElementById('apiGameSelect').value = document.getElementById('photoGameSelect').value; document.getElementById('apiSearchInput').value = q; setAddModalMode('api'); executeLiveCardSearch(); });
+
     document.getElementById('deckModeMyBtn').addEventListener('click', () => setDeckLibraryBrowseMode('my'));
     document.getElementById('deckModeSugBtn').addEventListener('click', () => setDeckLibraryBrowseMode('suggested'));
-    document.getElementById('openNewDeckBtn').addEventListener('click', () => { document.getElementById('newDeckModal').classList.remove('hidden'); });
-    document.getElementById('confirmCreateDeckBtn').addEventListener('click', () => {
-      const game = document.getElementById('newDeckGame').value;
-      const name = document.getElementById('newDeckName').value.trim() || `Custom ${GAMES[game].short} Deck`;
-      const [format, countStr] = document.getElementById('newDeckFormat').value.split('|');
-      const nd = { id: 'deck-' + Date.now(), game, name, format, targetCount: Number(countStr) || 60, notes: '', entries: [] };
-      decks.unshift(nd); activeDeckId = nd.id; deckViewSubMode = 'reader'; saveState();
-      document.getElementById('newDeckModal').classList.add('hidden'); renderDeckView();
+    document.getElementById('sugStyleFilter').addEventListener('change', renderDeckShelf);
+    document.getElementById('shuffleSuggestedBtn').addEventListener('click', () => {
+      suggestedShuffleSeed += 1;
+      renderDeckShelf();
     });
+    document.getElementById('openNewDeckBtn').addEventListener('click', () => { document.getElementById('newDeckName').value = ''; document.getElementById('newDeckModal').classList.remove('hidden'); });
+    document.getElementById('confirmCreateDeckBtn').addEventListener('click', () => { const game = document.getElementById('newDeckGame').value; const name = document.getElementById('newDeckName').value.trim(); if (!name) return alert('Enter a deck name.'); const [fmt, targetStr] = document.getElementById('newDeckFormat').value.split('|'); const newDeck = { id: 'deck-' + Date.now(), game, name, format: fmt, targetCount: Number(targetStr || 60), notes: '', entries: [] }; decks.unshift(newDeck); activeDeckId = newDeck.id; deckViewSubMode = 'reader'; saveState(); renderDeckView(); document.getElementById('newDeckModal').classList.add('hidden'); });
     document.getElementById('backToDeckShelfBtn').addEventListener('click', () => { deckViewSubMode = 'library'; renderDeckView(); });
     document.getElementById('addMissingToWishBtn').addEventListener('click', sendMissingDeckCardsToWishList);
-    document.getElementById('deleteCurrentDeckBtn').addEventListener('click', () => {
-      decks = decks.filter(d => d.id !== activeDeckId);
-      deckViewSubMode = 'library';
-      saveState();
-      renderDeckView();
-    });
+    document.getElementById('deleteCurrentDeckBtn').addEventListener('click', () => { decks = decks.filter(d => d.id !== activeDeckId); deckViewSubMode = 'library'; saveState(); renderDeckView(); });
+    document.getElementById('deckNotesInput').addEventListener('input', (e) => { const d = decks.find(x => x.id === activeDeckId); if (d) { d.notes = e.target.value; saveState(); } });
+    document.getElementById('deckSrcColBtn').addEventListener('click', () => { deckAddSource = 'vault'; document.getElementById('deckSrcColBtn').classList.add('active'); document.getElementById('deckSrcApiBtn').classList.remove('active'); renderDeckPicker(); });
+    document.getElementById('deckSrcApiBtn').addEventListener('click', () => { deckAddSource = 'api'; document.getElementById('deckSrcApiBtn').classList.add('active'); document.getElementById('deckSrcColBtn').classList.remove('active'); renderDeckPicker(); });
     document.getElementById('deckAddSearchBtn').addEventListener('click', renderDeckPicker);
-    document.getElementById('deckSrcColBtn').addEventListener('click', () => {
-      deckAddSource = 'vault';
-      document.getElementById('deckSrcColBtn').classList.add('active');
-      document.getElementById('deckSrcApiBtn').classList.remove('active');
-      renderDeckPicker();
-    });
-    document.getElementById('deckSrcApiBtn').addEventListener('click', () => {
-      deckAddSource = 'api';
-      document.getElementById('deckSrcApiBtn').classList.add('active');
-      document.getElementById('deckSrcColBtn').classList.remove('active');
-      renderDeckPicker();
-    });
-    document.getElementById('photoScanInput').addEventListener('change', (e) => handleCardPhotoScan(e.target.files?.[0]));
-    document.getElementById('runPhotoQueryBtn').addEventListener('click', () => { const q = document.getElementById('photoDetectedQuery').value.trim(); if (q) { document.getElementById('apiSearchInput').value = q; setAddModalMode('api'); executeLiveCardSearch(); } });
+    document.getElementById('deckAddSearchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') renderDeckPicker(); });
+    document.addEventListener('keydown', (e) => { if (activeTab === 'binders' && binderViewSubMode === 'reader' && document.getElementById('liveSearchModal').classList.contains('hidden')) { if (e.key === 'ArrowLeft') flipBinderPage(-1); if (e.key === 'ArrowRight') flipBinderPage(1); } });
 
     function renderAll() {
       renderGameHubs();
