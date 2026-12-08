@@ -313,7 +313,7 @@
     .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.82); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; padding: 16px; }
     .modal-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 20px; width: 100%; max-width: 960px; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85); }
     .modal-box.sm { max-width: 460px; }
-    .modal-box.md { max-width: 580px; }
+    .modal-box.md { max-width: 600px; }
 
     .modal-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .modal-body { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
@@ -341,7 +341,27 @@
 
     .detail-flex { display: flex; flex-wrap: wrap; gap: 18px; }
     .detail-art { width: 190px; aspect-ratio: 2.5 / 3.5; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); }
-    .detail-info { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 12px; }
+    .detail-info { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 12px; }
+
+    /* Custom Flag Dropdown */
+    .flag-select-wrap { position: relative; width: 100%; }
+    .flag-select-trigger {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 10px; font-size: 12px; color: var(--text-main);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; text-align: left;
+    }
+    .flag-select-trigger:hover { border-color: var(--neon); }
+    .flag-select-menu {
+      position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 60;
+      background: #16161d; border: 1px solid var(--border-hover); border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.85); padding: 4px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .flag-opt-btn {
+      width: 100%; padding: 6px 8px; border-radius: 7px; font-size: 12px;
+      display: flex; align-items: center; gap: 8px; text-align: left; color: var(--text-main);
+    }
+    .flag-opt-btn:hover, .flag-opt-btn.selected { background: #272732; color: var(--neon); }
+    .flag-svg { width: 18px; height: 13px; border-radius: 2px; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(255,255,255,0.15); }
 
     .modal-mode-bar { display: flex; gap: 6px; background: var(--bg-input); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
     .modal-mode-btn { flex: 1; padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 700; color: var(--text-muted); }
@@ -381,11 +401,10 @@
     .photo-scan-box { border: 1.5px dashed var(--neon-border); background: rgba(153, 255, 204, 0.04); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
     .photo-preview-img { max-height: 220px; border-radius: 10px; border: 1px solid var(--border); object-fit: contain; }
 
-    .info-chip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    @media (max-width: 540px) { .info-chip-grid { grid-template-columns: repeat(2, 1fr); } }
-    .info-chip { background: var(--bg-input); border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px; }
+    .info-chip-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .info-chip { background: var(--bg-input); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
     .info-chip-label { font-family: var(--font-mono); font-size: 9.5px; color: var(--text-dim); text-transform: uppercase; }
-    .info-chip-val { font-size: 12px; font-weight: 700; color: var(--text-main); margin-top: 2px; }
+    .info-chip-val { font-size: 13px; font-weight: 700; color: var(--text-main); margin-top: 2px; }
   </style>
 </head>
 <body>
@@ -881,13 +900,13 @@
           <div class="form-group">
             <label>Language</label>
             <select id="manLanguage" class="select-dark">
-              <option value="EN">🇬🇧 English (EN)</option>
-              <option value="PT">🇵🇹 Português (PT)</option>
-              <option value="JP">🇯🇵 Japanese (JP)</option>
-              <option value="ES">🇪🇸 Español (ES)</option>
-              <option value="FR">🇫🇷 Français (FR)</option>
-              <option value="DE">🇩🇪 Deutsch (DE)</option>
-              <option value="IT">🇮🇹 Italiano (IT)</option>
+              <option value="EN">English (EN)</option>
+              <option value="PT">Português (PT)</option>
+              <option value="JP">Japanese (JP)</option>
+              <option value="ES">Español (ES)</option>
+              <option value="FR">Français (FR)</option>
+              <option value="DE">Deutsch (DE)</option>
+              <option value="IT">Italiano (IT)</option>
             </select>
           </div>
           <div class="form-group">
@@ -1081,6 +1100,56 @@
       lorcana: { id: 'lorcana', name: 'Disney Lorcana', short: 'LOR', cls: 'lorcana', badgeCls: 'badge-lorcana', color: '#38bdf8', subtitle: 'Iconic, Enchanted & Foils' }
     };
 
+    // Game-specific Finish lists for Card Detail Modal
+    const GAME_FINISHES = {
+      pokemon: ['Normal', 'Holofoil', 'Reverse Holo', 'Poke Ball Foil', 'Master Ball Foil', 'Full Art / Illustration', 'Gold / Hyper'],
+      mtg: ['Non-Foil', 'Traditional Foil', 'Etched Foil', 'Surge Foil', 'Galaxy / Textured Foil', 'Borderless / Extended', 'Showcase / Retro'],
+      lorcana: ['Normal', 'Cold Foil', 'Enchanted', 'Iconic', 'Epic', 'Promo Foil']
+    };
+
+    // Crisp SVG Flag Definitions (guaranteed to display on Windows, Mac, Android & iOS)
+    const LANGUAGE_FLAGS = [
+      {
+        code: 'EN',
+        label: 'English',
+        svg: `<svg class="flag-svg" viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0,0 L60,40 M60,0 L0,40" stroke="#fff" stroke-width="7"/><path d="M0,0 L60,40 M60,0 L0,40" stroke="#C8102E" stroke-width="4"/><path d="M30,0 V40 M0,20 H60" stroke="#fff" stroke-width="11"/><path d="M30,0 V40 M0,20 H60" stroke="#C8102E" stroke-width="6"/></svg>`
+      },
+      {
+        code: 'PT',
+        label: 'Português',
+        svg: `<svg class="flag-svg" viewBox="0 0 60 40"><rect width="24" height="40" fill="#006600"/><rect x="24" width="36" height="40" fill="#FF0000"/><circle cx="24" cy="20" r="7" fill="#FFCC00"/><circle cx="24" cy="20" r="4.5" fill="#fff"/></svg>`
+      },
+      {
+        code: 'JP',
+        label: '日本語 (JP)',
+        svg: `<svg class="flag-svg" viewBox="0 0 60 40"><rect width="60" height="40" fill="#ffffff"/><circle cx="30" cy="20" r="10" fill="#BC002D"/></svg>`
+      },
+      {
+        code: 'ES',
+        label: 'Español',
+        svg: `<svg class="flag-svg" viewBox="0 0 60 40"><rect width="60" height="40" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/></svg>`
+      },
+      {
+        code: 'FR',
+        label: 'Français',
+        svg: `<svg class="flag-svg" viewBox="0 0 60 40"><rect width="20" height="40" fill="#002395"/><rect x="20" width="20" height="40" fill="#ffffff"/><rect x="40" width="20" height="40" fill="#ED2939"/></svg>`
+      },
+      {
+        code: 'DE',
+        label: 'Deutsch',
+        svg: `<svg class="flag-svg" viewBox="0 0 60 40"><rect width="60" height="13.3" fill="#000000"/><rect y="13.3" width="60" height="13.4" fill="#DD0000"/><rect y="26.7" width="60" height="13.3" fill="#FFCE00"/></svg>`
+      },
+      {
+        code: 'IT',
+        label: 'Italiano',
+        svg: `<svg class="flag-svg" viewBox="0 0 60 40"><rect width="20" height="40" fill="#009246"/><rect x="20" width="20" height="40" fill="#ffffff"/><rect x="40" width="20" height="40" fill="#CE2B37"/></svg>`
+      }
+    ];
+
+    function getLanguageFlagObj(code) {
+      return LANGUAGE_FLAGS.find(l => l.code === (code || 'EN')) || LANGUAGE_FLAGS[0];
+    }
+
     const GAME_ERAS = {
       pokemon: [
         { value: 'all', label: 'All Pokémon Eras' },
@@ -1259,8 +1328,8 @@
 
     const DEFAULT_CARDS = [
       { id: 'c-1', game: 'pokemon', apiSource: 'tcgdex', apiId: 'sv03.5-199', name: 'Charizard ex', setName: 'Scarlet & Violet — 151', setCode: 'MEW', number: '199/165', rarity: 'Special Illustration Rare', finish: 'Holofoil', language: 'EN', condition: 'NM', qty: 1, priceEur: 184.50, typeLine: 'Stage 2 Pokémon • Tera Fire • 330 HP', cmc: 2, artist: 'miki kudo', notes: '', binderId: 'binder-pkm', image: 'https://assets.tcgdex.net/en/sv/sv03.5/199/high.webp' },
-      { id: 'c-2', game: 'mtg', apiSource: 'scryfall', apiId: 'ltr-246', name: 'The One Ring', setName: 'The Lord of the Rings: Tales of Middle-earth', setCode: 'LTR', number: '246', rarity: 'Mythic Rare', finish: 'Foil', language: 'EN', condition: 'NM', qty: 1, priceEur: 74.90, typeLine: 'Legendary Artifact • {4}', cmc: 4, artist: 'Veko', notes: '', binderId: 'binder-mtg', image: 'https://cards.scryfall.io/normal/front/d/5/d5806e68-1054-458e-866d-1f2470f682b2.jpg' },
-      { id: 'c-7', game: 'lorcana', apiSource: 'lorcast', apiId: 'tfc-207', name: 'Elsa — Spirit of Winter', setName: 'The First Chapter', setCode: 'TFC', number: '207/204', rarity: 'Enchanted', finish: 'Iconic / Enchanted', language: 'EN', condition: 'MT', qty: 1, priceEur: 695.00, typeLine: 'Floodborn • Hero • Queen • Ink 8', cmc: 8, artist: 'Matthew Robert Davies', notes: '', binderId: 'binder-lorcana', image: 'https://cards.lorcast.io/card/digital/normal/crd_038e73eb72504065a0b23819f631d813.avif' }
+      { id: 'c-2', game: 'mtg', apiSource: 'scryfall', apiId: 'ltr-246', name: 'The One Ring', setName: 'The Lord of the Rings: Tales of Middle-earth', setCode: 'LTR', number: '246', rarity: 'Mythic Rare', finish: 'Traditional Foil', language: 'EN', condition: 'NM', qty: 1, priceEur: 74.90, typeLine: 'Legendary Artifact • {4}', cmc: 4, artist: 'Veko', notes: '', binderId: 'binder-mtg', image: 'https://cards.scryfall.io/normal/front/d/5/d5806e68-1054-458e-866d-1f2470f682b2.jpg' },
+      { id: 'c-7', game: 'lorcana', apiSource: 'lorcast', apiId: 'tfc-207', name: 'Elsa — Spirit of Winter', setName: 'The First Chapter', setCode: 'TFC', number: '207/204', rarity: 'Enchanted', finish: 'Enchanted', language: 'EN', condition: 'MT', qty: 1, priceEur: 695.00, typeLine: 'Floodborn • Hero • Queen • Ink 8', cmc: 8, artist: 'Matthew Robert Davies', notes: '', binderId: 'binder-lorcana', image: 'https://cards.lorcast.io/card/digital/normal/crd_038e73eb72504065a0b23819f631d813.avif' }
     ];
 
     const DEFAULT_BINDERS = [
@@ -2101,7 +2170,7 @@
                   setCode: c.set.toUpperCase(),
                   number: c.collector_number,
                   rarity: rarityCap,
-                  defaultFinish: 'Normal',
+                  defaultFinish: 'Non-Foil',
                   typeLine: c.type_line || '',
                   oracleText: c.oracle_text || '',
                   artist: c.artist || '',
@@ -2219,7 +2288,8 @@
         } catch (e) {}
       }
 
-      addCardToVaultAndBinder({ id: 'card-' + Date.now() + '-' + Math.floor(Math.random() * 999), ...item, finish: item.defaultFinish || 'Normal', language: 'EN', condition: 'NM', notes: '', qty: 1, binderId: '' });
+      const defaultFin = (GAME_FINISHES[item.game] || ['Normal'])[0];
+      addCardToVaultAndBinder({ id: 'card-' + Date.now() + '-' + Math.floor(Math.random() * 999), ...item, finish: item.defaultFinish || defaultFin, language: 'EN', condition: 'NM', notes: '', qty: 1, binderId: '' });
     }
 
     function saveManualCustomCard(destinationOverride = null) {
@@ -2237,7 +2307,8 @@
       const priceEur = parseFloat(document.getElementById('manPriceEur').value) || 0;
       const urlInput = document.getElementById('manImageUrl').value.trim();
       const image = uploadedManualDataUrl || urlInput || makeFallbackCardArt(game, name, setCode, number, rarity);
-      addCardToVaultAndBinder({ id: 'card-man-' + Date.now(), game, apiSource: 'manual', apiId: '', name, setName, setCode, number, rarity, finish: 'Normal', language, condition, notes, qty: 1, priceEur, binderId: '', image });
+      const defaultFin = (GAME_FINISHES[game] || ['Normal'])[0];
+      addCardToVaultAndBinder({ id: 'card-man-' + Date.now(), game, apiSource: 'manual', apiId: '', name, setName, setCode, number, rarity, finish: defaultFin, language, condition, notes, qty: 1, priceEur, binderId: '', image });
       document.getElementById('manName').value = '';
       document.getElementById('manImageUrl').value = '';
       uploadedManualDataUrl = '';
@@ -2268,9 +2339,13 @@
       const meta = GAMES[card.game];
       const gameBinders = binders.filter(b => b.game === card.game);
       const binderOptions = `<option value="" ${!card.binderId ? 'selected' : ''}>None (Loose / Unassigned)</option>` + gameBinders.map(b => `<option value="${b.id}" ${b.id === card.binderId ? 'selected' : ''}>${b.name}</option>`).join('');
-      const langs = [['EN', '🇬🇧 EN'], ['PT', '🇵🇹 PT'], ['JP', '🇯🇵 JP'], ['ES', '🇪🇸 ES'], ['FR', '🇫🇷 FR'], ['DE', '🇩🇪 DE'], ['IT', '🇮🇹 IT']];
       const conds = [['MT', 'Mint (MT)'], ['NM', 'Near Mint (NM)'], ['EX', 'Excellent (EX)'], ['GD', 'Good (GD)'], ['LP', 'Light Played (LP)'], ['PL', 'Played (PL)'], ['PO', 'Poor (PO)']];
-      const finishes = ['Normal', 'Holofoil', 'Reverse Holo', 'Foil', 'Etched Foil', 'Cold Foil', 'Enchanted', 'Iconic'];
+
+      // Game-specific Finish list (plus existing custom finish if any)
+      const baseFinishes = [...(GAME_FINISHES[card.game] || ['Normal'])];
+      if (card.finish && !baseFinishes.includes(card.finish)) baseFinishes.unshift(card.finish);
+
+      const currentLangObj = getLanguageFlagObj(card.language || 'EN');
       const mktUnit = Number(card.priceEur || 0);
       const cmGameSlug = card.game === 'pokemon' ? 'Pokemon' : (card.game === 'mtg' ? 'Magic' : 'Lorcana');
       const cmSearchUrl = `https://www.cardmarket.com/en/${cmGameSlug}/Products/Search?searchString=${encodeURIComponent(card.name)}`;
@@ -2288,14 +2363,33 @@
               <button type="button" class="btn-secondary" data-close="cardDetailModal">✕</button>
             </div>
             <div class="info-chip-grid">
-              <div class="info-chip"><div class="info-chip-label">Type</div><div class="info-chip-val">${card.typeLine || card.rarity}</div></div>
               <div class="info-chip"><div class="info-chip-label">Artist</div><div class="info-chip-val">${card.artist || 'Official'}</div></div>
-              <div class="info-chip"><div class="info-chip-label">Total Value (${card.qty}×)</div><div class="info-chip-val mono"><span style="color:var(--neon);">€${(mktUnit * card.qty).toFixed(2)}</span></div></div>
+              <div class="info-chip"><div class="info-chip-label">Market Value</div><div class="info-chip-val mono"><span style="color:var(--neon);" id="detailHeaderMarketVal">€${mktUnit.toFixed(2)}</span></div></div>
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
-              <div class="form-group"><label>Language</label><select id="editLang" class="select-dark">${langs.map(([c, l]) => `<option value="${c}" ${(card.language || 'EN') === c ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+              <div class="form-group">
+                <label>Language</label>
+                <div class="flag-select-wrap" id="detailLangWrap">
+                  <input type="hidden" id="editLang" value="${currentLangObj.code}" />
+                  <button type="button" class="flag-select-trigger" id="editLangTrigger">
+                    <span style="display:flex; align-items:center; gap:7px; min-width:0; overflow:hidden;">
+                      ${currentLangObj.svg}
+                      <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${currentLangObj.label}</span>
+                    </span>
+                    <span style="color:var(--text-dim); font-size:10px;">▼</span>
+                  </button>
+                  <div class="flag-select-menu hidden" id="editLangMenu">
+                    ${LANGUAGE_FLAGS.map(l => `
+                      <button type="button" class="flag-opt-btn ${l.code === currentLangObj.code ? 'selected' : ''}" data-pick-lang="${l.code}">
+                        ${l.svg}
+                        <span>${l.label}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
               <div class="form-group"><label>Condition</label><select id="editCond" class="select-dark">${conds.map(([c, l]) => `<option value="${c}" ${(card.condition || 'NM') === c ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-              <div class="form-group"><label>Finish</label><select id="editFinish" class="select-dark">${finishes.map(f => `<option value="${f}" ${(card.finish || 'Normal') === f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+              <div class="form-group"><label>Finish</label><select id="editFinish" class="select-dark">${baseFinishes.map(f => `<option value="${f}" ${(card.finish || baseFinishes[0]) === f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
               <div class="form-group"><label>Market Value (€)</label><input type="number" step="0.01" id="editPriceEur" value="${mktUnit.toFixed(2)}" class="input-dark mono" style="color:var(--neon); font-weight:800;" /></div>
@@ -2310,6 +2404,16 @@
           </div>
         </div>
       `;
+
+      const priceInput = document.getElementById('editPriceEur');
+      const headerValEl = document.getElementById('detailHeaderMarketVal');
+      if (priceInput && headerValEl) {
+        priceInput.addEventListener('input', () => {
+          const val = parseFloat(priceInput.value);
+          headerValEl.textContent = `€${isNaN(val) ? '0.00' : val.toFixed(2)}`;
+        });
+      }
+
       document.getElementById('cardDetailModal').classList.remove('hidden');
     }
 
@@ -2472,13 +2576,42 @@
 
     // ==================== EVENT DELEGATION ====================
     document.addEventListener('click', (e) => {
+      // Custom Flag Dropdown handling
+      const langTrigger = e.target.closest('#editLangTrigger');
+      if (langTrigger) {
+        e.stopPropagation();
+        document.getElementById('editLangMenu')?.classList.toggle('hidden');
+        return;
+      }
+      const pickLangBtn = e.target.closest('[data-pick-lang]');
+      if (pickLangBtn) {
+        e.stopPropagation();
+        const code = pickLangBtn.dataset.pickLang;
+        const langObj = getLanguageFlagObj(code);
+        const hiddenInput = document.getElementById('editLang');
+        const triggerBtn = document.getElementById('editLangTrigger');
+        const menuEl = document.getElementById('editLangMenu');
+        if (hiddenInput) hiddenInput.value = langObj.code;
+        if (triggerBtn) {
+          triggerBtn.innerHTML = `<span style="display:flex; align-items:center; gap:7px; min-width:0; overflow:hidden;">${langObj.svg}<span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${langObj.label}</span></span><span style="color:var(--text-dim); font-size:10px;">▼</span>`;
+        }
+        if (menuEl) {
+          menuEl.querySelectorAll('.flag-opt-btn').forEach(b => b.classList.toggle('selected', b.dataset.pickLang === code));
+          menuEl.classList.add('hidden');
+        }
+        return;
+      }
+      if (!e.target.closest('#detailLangWrap')) {
+        document.getElementById('editLangMenu')?.classList.add('hidden');
+      }
+
       const dGameBtn = e.target.closest('[data-dgame]'); if (dGameBtn) return setDeckGameTab(dGameBtn.dataset.dgame);
       const openDeckBtn = e.target.closest('[data-open-deck]'); if (openDeckBtn) { activeDeckId = openDeckBtn.dataset.openDeck; deckViewSubMode = 'reader'; return renderDeckView(); }
       const deckQtyBtn = e.target.closest('[data-deck-qty]'); if (deckQtyBtn) { const deck = decks.find(d => d.id === activeDeckId); const idx = Number(deckQtyBtn.dataset.deckQty); if (deck?.entries[idx]) { deck.entries[idx].qty += Number(deckQtyBtn.dataset.delta); if (deck.entries[idx].qty <= 0) deck.entries.splice(idx, 1); saveState(); renderDeckEditor(); } return; }
       const deckAddBtn = e.target.closest('[data-deck-add-idx]'); if (deckAddBtn) { const item = window._deckPickerItems?.[Number(deckAddBtn.dataset.deckAddIdx)]; if (item) addCardEntryToActiveDeck(item); return; }
       const wFilterBtn = e.target.closest('[data-wfilter]'); if (wFilterBtn) { wishFilterGame = wFilterBtn.dataset.wfilter; return renderWishListView(); }
       const removeWishBtn = e.target.closest('[data-remove-wish]'); if (removeWishBtn) { wishlist = wishlist.filter(w => w.id !== removeWishBtn.dataset.removeWish); saveState(); return renderWishListView(); }
-      const acquireWishBtn = e.target.closest('[data-acquire-wish]'); if (acquireWishBtn) { const item = wishlist.find(w => w.id === acquireWishBtn.dataset.acquireWish); if (item) { wishlist = wishlist.filter(w => w.id !== item.id); addModalDestination = 'collection'; addCardToVaultAndBinder({ ...item, id: 'card-' + Date.now(), finish: 'Holofoil', language: 'EN', condition: 'NM', notes: '', qty: 1, binderId: '' }); renderWishListView(); } return; }
+      const acquireWishBtn = e.target.closest('[data-acquire-wish]'); if (acquireWishBtn) { const item = wishlist.find(w => w.id === acquireWishBtn.dataset.acquireWish); if (item) { wishlist = wishlist.filter(w => w.id !== item.id); addModalDestination = 'collection'; const defaultFin = (GAME_FINISHES[item.game] || ['Normal'])[0]; addCardToVaultAndBinder({ ...item, id: 'card-' + Date.now(), finish: defaultFin, language: 'EN', condition: 'NM', notes: '', qty: 1, binderId: '' }); renderWishListView(); } return; }
       const tabBtn = e.target.closest('[data-tab]'); if (tabBtn) return switchTab(tabBtn.dataset.tab);
       const gameHubBtn = e.target.closest('[data-select-game]'); if (gameHubBtn) return selectHomeGame(gameHubBtn.dataset.selectGame);
       const openBinderBtn = e.target.closest('[data-open-binder]'); if (openBinderBtn) return openSpecificBinder(openBinderBtn.dataset.openBinder);
