@@ -295,7 +295,6 @@
     .binder-rings { position: absolute; left: 50%; top: 24px; bottom: 24px; transform: translateX(-50%); display: flex; flex-direction: column; justify-content: space-around; z-index: 15; pointer-events: none; }
     .ring-loop { width: 16px; height: 28px; border-radius: 999px; border: 2px solid #71717a; background: #121216; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8); }
     .binder-page { background: linear-gradient(135deg, #131319 0%, #0c0c10 100%); border: 1px solid #262632; border-radius: 16px; padding: 14px; box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.75); transition: transform 0.25s ease, opacity 0.22s ease; }
-    .binder-page.turning { transform: scale(0.985); opacity: 0.65; }
     .page-meta { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); margin-bottom: 10px; }
     .pocket-grid { display: grid; gap: 9px; }
     .pocket-slot { position: relative; aspect-ratio: 2.5 / 3.5; border-radius: 10px; background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: 0.18s; }
@@ -772,7 +771,7 @@
       <div class="modal-head">
         <div>
           <h3 style="font-size:16px; font-weight:800;" id="addModalTitle">Add Card to Collection</h3>
-          <p style="font-size:11px; color:var(--text-muted);" id="addModalSub">Search by card name, load an entire set, and sort by set order, era, or Cardmarket value</p>
+          <p style="font-size:11px; color:var(--text-muted);" id="addModalSub">Search by card name, load an entire set, and filter by game-specific traits</p>
         </div>
         <button class="btn-secondary" data-close="liveSearchModal">✕</button>
       </div>
@@ -784,32 +783,27 @@
           <button type="button" class="modal-mode-btn" id="tabAddManual" data-add-mode="manual">✍️ Manual Entry</button>
         </div>
 
-        <!-- Primary Search Row: Game + Card Name + Full Set Picker -->
         <div class="search-row" id="apiSearchRow">
           <select id="apiGameSelect" class="select-dark">
             <option value="pokemon">Pokémon TCG</option>
             <option value="mtg">Magic: The Gathering</option>
             <option value="lorcana">Disney Lorcana</option>
           </select>
-          <input type="text" id="apiSearchInput" class="input-dark search-grow" placeholder="Card name (optional if Set is selected)..." />
+          <input type="text" id="apiSearchInput" class="input-dark search-grow" placeholder="Card name (optional if Set or Rarity is chosen)..." />
           <input type="text" id="apiSetInput" class="input-dark" style="min-width:210px;" list="apiSetDatalist" placeholder="Select or type Set for full list..." />
           <datalist id="apiSetDatalist"></datalist>
           <button type="button" class="btn-neon" id="executeApiSearchBtn">Search</button>
           <button type="button" class="btn-secondary" id="clearApiSearchBtn" title="Clear all search filters">✕ Clear</button>
         </div>
 
-        <!-- Refined Filters & Sort Bar: Era/Antiguidade, Version/Rarity, Order in Set & Market Value -->
+        <!-- Game-Specific Dynamic Filters & Sort Bar -->
         <div class="search-subbar" id="apiRefineSubbar">
           <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-            <select id="apiEraFilter" class="select-dark" title="Filter by era / release year">
-              <option value="all">All Eras (Antiguidade)</option>
-              <option value="vintage">Vintage (1993 – 2003)</option>
-              <option value="classic">Classic / Retro (2004 – 2013)</option>
-              <option value="modern">Modern (2014 – 2020)</option>
-              <option value="recent">Recent / Current (2021 – Present)</option>
+            <select id="apiEraFilter" class="select-dark" title="Game-specific era / chapter filter">
+              <option value="all">All Eras</option>
             </select>
 
-            <select id="apiVariantFilter" class="select-dark" title="Filter by game-specific card type / rarity">
+            <select id="apiVariantFilter" class="select-dark" title="Game-specific rarity / treatment filter">
               <option value="all">All Versions / Rarities</option>
             </select>
 
@@ -828,7 +822,7 @@
 
       <div id="apiSearchResults" class="api-grid">
         <div style="grid-column:1/-1; text-align:center; padding:44px 14px; font-size:12px; color:var(--text-dim);">
-          Search by <strong>Card Name</strong> (e.g. <em>Charizard</em>, <em>Lightning Bolt</em>, <em>Elsa</em>) or choose a <strong>Set</strong> to browse the complete set in numerical order.
+          Search by <strong>Card Name</strong>, select a <strong>Set</strong> for the complete list, or pick a specific <strong>Rarity / Treatment</strong> (such as <em>Iconic</em>, <em>Enchanted</em>, <em>SIR</em>, or <em>Mythic</em>).
         </div>
       </div>
 
@@ -1047,7 +1041,7 @@
 
   <script>
     // =========================================================================
-    // SUPABASE CONFIGURATION (INTEGRATED)
+    // SUPABASE CONFIGURATION
     // =========================================================================
     const SUPABASE_URL = 'https://rusycyzmtmrvcdebysxm.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_vblgTykU3e_snYvfatt4ng_XxtWOdb3';
@@ -1072,9 +1066,34 @@
       lorcana: { id: 'lorcana', name: 'Disney Lorcana', short: 'LOR', cls: 'lorcana', badgeCls: 'badge-lorcana', color: '#38bdf8', subtitle: 'Iconic, Enchanted & Foils' }
     };
 
+    // Game-specific Era / Set Group filters
+    const GAME_ERAS = {
+      pokemon: [
+        { value: 'all', label: 'All Pokémon Eras' },
+        { value: 'pkm_sv', label: 'Scarlet & Violet (2023–Present)' },
+        { value: 'pkm_swsh', label: 'Sword & Shield (2020–2023)' },
+        { value: 'pkm_sm_xy', label: 'Sun & Moon / XY (2014–2019)' },
+        { value: 'pkm_classic', label: 'EX / DP / BW Era (2003–2013)' },
+        { value: 'pkm_wotc', label: 'WOTC Vintage (1999–2003)' }
+      ],
+      mtg: [
+        { value: 'all', label: 'All MTG Eras' },
+        { value: 'mtg_recent', label: 'Modern Horizons / Recent (2021–Present)' },
+        { value: 'mtg_modern', label: 'Modern Frame Era (2003–2020)' },
+        { value: 'mtg_old', label: 'Old Border / Pre-Modern (1993–2003)' }
+      ],
+      lorcana: [
+        { value: 'all', label: 'All Lorcana Chapters' },
+        { value: 'lor_y3', label: 'Year 3 / Wilds Unknown & Recent (2025–2026)' },
+        { value: 'lor_y2', label: 'Year 2 / Shimmering Skies – Reign of Jafar' },
+        { value: 'lor_y1', label: 'Year 1 / First Chapter – Ursula’s Return' }
+      ]
+    };
+
+    // Game-specific Card Type / Rarity / Finish filters
     const GAME_CARD_TYPES = {
       pokemon: [
-        { value: 'all', label: 'All Pokémon Versions' },
+        { value: 'all', label: 'All Pokémon Rarities' },
         { value: 'normal', label: 'Regular / Non-Holo' },
         { value: 'holo', label: 'Holofoil / Reverse Holo' },
         { value: 'ex_v', label: 'ex / GX / V / VMAX / VSTAR' },
@@ -1084,7 +1103,7 @@
         { value: 'promo', label: 'Promo' }
       ],
       mtg: [
-        { value: 'all', label: 'All MTG Versions' },
+        { value: 'all', label: 'All MTG Rarities & Frames' },
         { value: 'nonfoil', label: 'Regular / Non-Foil' },
         { value: 'foil', label: 'Foil / Etched Foil' },
         { value: 'borderless', label: 'Borderless / Extended Art' },
@@ -1094,21 +1113,31 @@
         { value: 'uncommon_common', label: 'Uncommon / Common' }
       ],
       lorcana: [
-        { value: 'all', label: 'All Lorcana Versions' },
-        { value: 'regular', label: 'Regular (Non-Foil)' },
-        { value: 'cold_foil', label: 'Cold Foil' },
-        { value: 'enchanted', label: 'Enchanted (Alt-Art)' },
+        { value: 'all', label: 'All Lorcana Rarities' },
         { value: 'iconic', label: 'Iconic (Alt-Art)' },
+        { value: 'enchanted', label: 'Enchanted (Alt-Art)' },
         { value: 'epic', label: 'Epic' },
         { value: 'legendary', label: 'Legendary' },
-        { value: 'super_rare', label: 'Super Rare' }
+        { value: 'super_rare', label: 'Super Rare' },
+        { value: 'cold_foil', label: 'Cold Foil' },
+        { value: 'regular', label: 'Regular (Non-Foil)' }
       ],
       all: [
-        { value: 'all', label: 'All Versions (Select a game for specific types)' },
+        { value: 'all', label: 'All Versions' },
         { value: 'foil', label: 'Foil / Holofoil / Alt-Art' },
         { value: 'regular', label: 'Regular / Non-Foil' }
       ]
     };
+
+    function populateGameFilterDropdowns(gameKey) {
+      const eraSel = document.getElementById('apiEraFilter');
+      if (eraSel) {
+        const eras = GAME_ERAS[gameKey] || GAME_ERAS.pokemon;
+        eraSel.innerHTML = eras.map(e => `<option value="${e.value}">${e.label}</option>`).join('');
+        eraSel.value = 'all';
+      }
+      populateGameVariantSelect('apiVariantFilter', gameKey, false);
+    }
 
     function populateGameVariantSelect(selectId, gameKey, keepValue = false) {
       const sel = document.getElementById(selectId);
@@ -1140,17 +1169,40 @@
         if (variantVal === 'rare') return / rare /i.test(blob) && !/mythic/i.test(blob);
         if (variantVal === 'uncommon_common') return /uncommon|common/i.test(blob);
       } else if (gameKey === 'lorcana') {
-        if (variantVal === 'regular') return /regular|non-foil/i.test(blob) || ((card.finish || '').toLowerCase() === 'normal' && !/iconic|enchanted|epic|foil/i.test(blob));
-        if (variantVal === 'cold_foil') return /cold foil| foil /i.test(blob) && !/iconic|enchanted/i.test(blob);
-        if (variantVal === 'enchanted') return /enchanted/i.test(blob);
         if (variantVal === 'iconic') return /iconic/i.test(blob);
+        if (variantVal === 'enchanted') return /enchanted/i.test(blob);
         if (variantVal === 'epic') return /epic/i.test(blob);
         if (variantVal === 'legendary') return /legendary/i.test(blob);
         if (variantVal === 'super_rare') return /super rare/i.test(blob);
+        if (variantVal === 'cold_foil') return /cold foil| foil /i.test(blob) && !/iconic|enchanted/i.test(blob);
+        if (variantVal === 'regular') return /regular|non-foil/i.test(blob) || ((card.finish || '').toLowerCase() === 'normal' && !/iconic|enchanted|epic|foil/i.test(blob));
       } else {
         if (variantVal === 'foil') return /foil|holo|iconic|enchanted|secret|illustration/i.test(blob);
         if (variantVal === 'regular') return !/foil|holo|iconic|enchanted/i.test(blob);
       }
+      return true;
+    }
+
+    function matchesEraFilter(releaseDateStr, eraFilter) {
+      if (!eraFilter || eraFilter === 'all') return true;
+      if (!releaseDateStr) return true;
+      const year = parseInt(String(releaseDateStr).slice(0, 4), 10);
+      if (isNaN(year)) return true;
+
+      if (eraFilter === 'pkm_sv') return year >= 2023;
+      if (eraFilter === 'pkm_swsh') return year >= 2020 && year <= 2022;
+      if (eraFilter === 'pkm_sm_xy') return year >= 2014 && year <= 2019;
+      if (eraFilter === 'pkm_classic') return year >= 2004 && year <= 2013;
+      if (eraFilter === 'pkm_wotc') return year >= 1996 && year <= 2003;
+
+      if (eraFilter === 'mtg_recent') return year >= 2021;
+      if (eraFilter === 'mtg_modern') return year >= 2003 && year <= 2020;
+      if (eraFilter === 'mtg_old') return year >= 1993 && year <= 2002;
+
+      if (eraFilter === 'lor_y3') return year >= 2025;
+      if (eraFilter === 'lor_y2') return year === 2024;
+      if (eraFilter === 'lor_y1') return year <= 2023;
+
       return true;
     }
 
@@ -1193,9 +1245,9 @@
     let uploadedManualDataUrl = '';
 
     const DEFAULT_CARDS = [
-      { id: 'c-1', game: 'pokemon', apiSource: 'tcgdex', apiId: 'sv03.5-199', name: 'Charizard ex', setName: 'Scarlet & Violet — 151', setCode: 'MEW', number: '199/165', rarity: 'Special Illustration Rare', finish: 'Holofoil', language: 'EN', condition: 'NM', qty: 1, costEur: 115.00, priceEur: 184.50, typeLine: 'Stage 2 Pokémon • Tera Fire • 330 HP', cmc: 2, artist: 'miki kudo', oracleText: 'Ability — Infernal Reign', notes: '', binderId: 'binder-pkm', image: 'https://assets.tcgdex.net/en/sv/sv03.5/199/high.webp' },
-      { id: 'c-2', game: 'mtg', apiSource: 'scryfall', apiId: 'ltr-246', name: 'The One Ring', setName: 'The Lord of the Rings: Tales of Middle-earth', setCode: 'LTR', number: '246', rarity: 'Mythic Rare', finish: 'Foil', language: 'EN', condition: 'NM', qty: 1, costEur: 52.00, priceEur: 74.90, typeLine: 'Legendary Artifact • {4}', cmc: 4, artist: 'Veko', oracleText: 'Indestructible', notes: '', binderId: 'binder-mtg', image: 'https://cards.scryfall.io/normal/front/d/5/d5806e68-1054-458e-866d-1f2470f682b2.jpg' },
-      { id: 'c-7', game: 'lorcana', apiSource: 'lorcana', apiId: 'tfc-207', name: 'Elsa — Spirit of Winter', setName: 'The First Chapter', setCode: 'TFC', number: '207/204', rarity: 'Enchanted', finish: 'Iconic / Enchanted', language: 'EN', condition: 'MT', qty: 1, costEur: 520.00, priceEur: 695.00, typeLine: 'Floodborn • Hero • Queen • Ink 8', cmc: 8, artist: 'Matthew Robert Davies', oracleText: 'Shift 6', notes: '', binderId: 'binder-lorcana', image: 'https://lorcana-api.com/images/elsa/spirit_of_winter/elsa-spirit_of_winter-large.png' }
+      { id: 'c-1', game: 'pokemon', apiSource: 'tcgdex', apiId: 'sv03.5-199', name: 'Charizard ex', setName: 'Scarlet & Violet — 151', setCode: 'MEW', number: '199/165', rarity: 'Special Illustration Rare', finish: 'Holofoil', language: 'EN', condition: 'NM', qty: 1, priceEur: 184.50, typeLine: 'Stage 2 Pokémon • Tera Fire • 330 HP', cmc: 2, artist: 'miki kudo', notes: '', binderId: 'binder-pkm', image: 'https://assets.tcgdex.net/en/sv/sv03.5/199/high.webp' },
+      { id: 'c-2', game: 'mtg', apiSource: 'scryfall', apiId: 'ltr-246', name: 'The One Ring', setName: 'The Lord of the Rings: Tales of Middle-earth', setCode: 'LTR', number: '246', rarity: 'Mythic Rare', finish: 'Foil', language: 'EN', condition: 'NM', qty: 1, priceEur: 74.90, typeLine: 'Legendary Artifact • {4}', cmc: 4, artist: 'Veko', notes: '', binderId: 'binder-mtg', image: 'https://cards.scryfall.io/normal/front/d/5/d5806e68-1054-458e-866d-1f2470f682b2.jpg' },
+      { id: 'c-7', game: 'lorcana', apiSource: 'lorcast', apiId: 'tfc-207', name: 'Elsa — Spirit of Winter', setName: 'The First Chapter', setCode: 'TFC', number: '207/204', rarity: 'Enchanted', finish: 'Iconic / Enchanted', language: 'EN', condition: 'MT', qty: 1, priceEur: 695.00, typeLine: 'Floodborn • Hero • Queen • Ink 8', cmc: 8, artist: 'Matthew Robert Davies', notes: '', binderId: 'binder-lorcana', image: 'https://cards.lorcast.io/card/digital/normal/crd_038e73eb72504065a0b23819f631d813.avif' }
     ];
 
     const DEFAULT_BINDERS = [
@@ -1227,32 +1279,41 @@
     }
 
     async function loadVaultFromSupabase(userId) {
-      if (!sb || !userId) return;
-      updateCloudBadge('☁ Syncing...');
-      const { data, error } = await sb
-        .from('user_vaults')
-        .select('vault_data')
-        .eq('user_id', userId)
-        .maybeSingle();
-
-      if (error) {
-        console.error('Supabase load error:', error);
-        updateCloudBadge('⚠ Cloud Error', false);
+      if (!sb || !userId) {
+        renderAll();
         return;
       }
+      updateCloudBadge('☁ Syncing...');
+      try {
+        const { data, error } = await sb
+          .from('user_vaults')
+          .select('vault_data')
+          .eq('user_id', userId)
+          .maybeSingle();
 
-      if (data && data.vault_data && Array.isArray(data.vault_data.cards)) {
-        cards = data.vault_data.cards;
-        binders = Array.isArray(data.vault_data.binders) ? data.vault_data.binders : DEFAULT_BINDERS;
-        wishlist = Array.isArray(data.vault_data.wishlist) ? data.vault_data.wishlist : [];
-        decks = Array.isArray(data.vault_data.decks) ? data.vault_data.decks : [];
-        localStorage.setItem('bm_dex_pc_cards_v2', JSON.stringify(cards));
-        localStorage.setItem('bm_dex_pc_binders_v2', JSON.stringify(binders));
-        localStorage.setItem('bm_dex_pc_wishlist_v1', JSON.stringify(wishlist));
-        localStorage.setItem('bm_dex_pc_decks_v1', JSON.stringify(decks));
-        updateCloudBadge('☁ Cloud Synced');
-      } else {
-        await pushVaultToSupabase();
+        if (error) {
+          console.error('Supabase load error:', error);
+          updateCloudBadge('⚠ Cloud Error', false);
+          renderAll();
+          return;
+        }
+
+        if (data && data.vault_data && Array.isArray(data.vault_data.cards)) {
+          cards = data.vault_data.cards;
+          binders = Array.isArray(data.vault_data.binders) ? data.vault_data.binders : DEFAULT_BINDERS;
+          wishlist = Array.isArray(data.vault_data.wishlist) ? data.vault_data.wishlist : [];
+          decks = Array.isArray(data.vault_data.decks) ? data.vault_data.decks : [];
+          localStorage.setItem('bm_dex_pc_cards_v2', JSON.stringify(cards));
+          localStorage.setItem('bm_dex_pc_binders_v2', JSON.stringify(binders));
+          localStorage.setItem('bm_dex_pc_wishlist_v1', JSON.stringify(wishlist));
+          localStorage.setItem('bm_dex_pc_decks_v1', JSON.stringify(decks));
+          updateCloudBadge('☁ Cloud Synced');
+        } else {
+          await pushVaultToSupabase();
+        }
+      } catch (e) {
+        console.error('Vault sync exception:', e);
+        updateCloudBadge('⚠ Sync Retry', false);
       }
       renderAll();
     }
@@ -1301,13 +1362,16 @@
       currentUser = userObj;
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
+
+      // Render immediately so Home collections are never blank after login
+      renderAll();
+
       if (userObj) {
         document.getElementById('loggedUserEmailLabel').textContent = `Signed in as ${userObj.email}`;
         loadVaultFromSupabase(userObj.id);
       } else {
         document.getElementById('loggedUserEmailLabel').textContent = 'Offline Local Mode';
         updateCloudBadge('Local Only', false);
-        renderAll();
       }
     }
 
@@ -1342,7 +1406,11 @@
 
       try {
         if (authMode === 'signup') {
-          const { data, error } = await sb.auth.signUp({ email, password });
+          const { data, error } = await sb.auth.signUp({
+            email,
+            password,
+            options: { emailRedirectTo: window.location.origin + window.location.pathname }
+          });
           if (error) throw error;
           if (data.session && data.user) {
             enterAppShell(data.user);
@@ -1368,15 +1436,22 @@
       document.getElementById('authScreen').classList.remove('hidden');
     });
 
-    // Check existing session on startup
+    // Startup session check + auth state listener
     (async function initAuth() {
       populateGameVariantSelect('localVariantFilter', activeGame, false);
       populateGameVariantSelect('wishVariantFilter', wishFilterGame, false);
+      populateGameFilterDropdowns(activeGame);
+
       if (sb) {
+        sb.auth.onAuthStateChange((event, session) => {
+          if (event === 'SIGNED_IN' && session?.user && !currentUser) {
+            enterAppShell(session.user);
+          }
+        });
+
         const { data } = await sb.auth.getSession();
         if (data?.session?.user) {
           enterAppShell(data.session.user);
-          return;
         }
       }
     })();
@@ -1395,6 +1470,7 @@
         const mb = document.getElementById(`mnav-${t}`);
         if (mb) mb.classList.toggle('active', t === tab);
       });
+      if (tab === 'collection') { renderGameHubs(); renderCollection(); }
       if (tab === 'binders') { binderViewSubMode = 'library'; setBinderGameTab('all'); }
       if (tab === 'decks') { deckViewSubMode = 'library'; renderDeckView(); }
       if (tab === 'wishlist') renderWishListView();
@@ -1491,11 +1567,12 @@
       grid.innerHTML = filtered.map(card => {
         const isFoil = (card.finish || '').toLowerCase().includes('foil') || (card.finish || '').toLowerCase().includes('enchanted') || (card.finish || '').toLowerCase().includes('iconic') || (card.finish || '').toLowerCase().includes('holo');
         const binder = binders.find(b => b.id === card.binderId);
+        const fallbackImg = makeFallbackCardArt(card.game, card.name, card.setCode, card.number, card.rarity);
         return `
           <button type="button" class="tcg-card" data-open-card="${card.id}">
             <div style="width:100%;">
               <div class="card-art-wrap ${isFoil ? 'foil-shimmer' : ''}">
-                <img src="${card.image}" alt="${card.name}" loading="lazy" />
+                <img src="${card.image}" alt="${card.name}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}';" />
                 <span class="qty-badge">×${card.qty}</span>
                 <div class="card-bottom-tags">
                   <span class="mini-tag">${card.rarity || card.condition}</span>
@@ -1518,9 +1595,10 @@
       tbody.innerHTML = filtered.map(card => {
         const binder = binders.find(b => b.id === card.binderId);
         const unit = getCardUnitPrice(card);
+        const fallbackImg = makeFallbackCardArt(card.game, card.name, card.setCode, card.number, card.rarity);
         return `
           <tr class="clickable-row" data-open-card="${card.id}">
-            <td><div class="td-card"><img src="${card.image}" class="td-thumb" /><div><div>${card.name}</div><div style="font-size:10px; color:var(--text-dim); font-weight:400;">${card.rarity}</div></div></div></td>
+            <td><div class="td-card"><img src="${card.image}" class="td-thumb" onerror="this.onerror=null;this.src='${fallbackImg}';" /><div><div>${card.name}</div><div style="font-size:10px; color:var(--text-dim); font-weight:400;">${card.rarity}</div></div></div></td>
             <td style="color:var(--text-muted);">${card.setCode} #${card.number}</td>
             <td>${card.finish} • <span class="mono">${card.condition || 'NM'}</span></td>
             <td style="color:var(--text-muted);">${binder ? binder.name : '—'}</td>
@@ -1737,7 +1815,7 @@
       }).join('');
     }
 
-    // ==================== REFINED LIVE API SEARCH (TCGdex + Scryfall + Lorcast) ====================
+    // ==================== REFINED LIVE API SEARCH ====================
     function setAddModalMode(mode) {
       document.getElementById('tabAddApi').classList.toggle('active', mode === 'api');
       document.getElementById('tabAddPhoto').classList.toggle('active', mode === 'photo');
@@ -1815,21 +1893,9 @@
       document.getElementById('saveManualCardBtn').textContent = destination === 'wishlist' ? '+ Add Custom Card to Wish List' : '+ Add Custom Card to Vault';
       setAddModalMode('api');
       populateSetDatalistForGame(targetGame);
-      populateGameVariantSelect('apiVariantFilter', targetGame, false);
+      populateGameFilterDropdowns(targetGame);
       document.getElementById('liveSearchModal').classList.remove('hidden');
       document.getElementById('apiSearchInput').focus();
-    }
-
-    function matchesEraFilter(releaseDateStr, eraFilter) {
-      if (!eraFilter || eraFilter === 'all') return true;
-      if (!releaseDateStr) return true;
-      const year = parseInt(String(releaseDateStr).slice(0, 4), 10);
-      if (isNaN(year)) return true;
-      if (eraFilter === 'vintage') return year >= 1993 && year <= 2003;
-      if (eraFilter === 'classic') return year >= 2004 && year <= 2013;
-      if (eraFilter === 'modern') return year >= 2014 && year <= 2020;
-      if (eraFilter === 'recent') return year >= 2021;
-      return true;
     }
 
     function applySortAndFiltersToSearchResults() {
@@ -1865,7 +1931,7 @@
       countBadge.textContent = `${items.length} ${items.length === 1 ? 'card' : 'cards'}`;
 
       if (!items.length) {
-        resultsEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 16px; font-size:12px; color:var(--text-muted);">No cards match these filters. Try clearing Era/Version filters or use <strong>✍️ Manual Entry</strong>.</div>`;
+        resultsEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 16px; font-size:12px; color:var(--text-muted);">No cards match these filters. Try clearing Era/Rarity filters or use <strong>✍️ Manual Entry</strong>.</div>`;
         return;
       }
 
@@ -1880,11 +1946,11 @@
               </div>
             </div>
             <div style="font-size:12px; font-weight:700; margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${item.name}">${item.name}</div>
-            <div style="font-size:10px; color:var(--text-muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.setCode} #${item.number} • ${item.releaseDate ? item.releaseDate.slice(0, 4) : ''}</div>
+            <div style="font-size:10px; color:var(--text-muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.setCode} #${item.number} ${item.releaseDate ? '• ' + item.releaseDate.slice(0, 4) : ''}</div>
           </div>
           <div style="display:flex; align-items:center; justify-content:space-between; padding-top:6px; border-top:1px solid var(--border);">
             <span class="mono" style="font-size:11px; font-weight:800; color:var(--neon);">${item.priceEur > 0 ? formatMoney(item.priceEur) : 'N/A'}</span>
-            <span class="mono" style="font-size:9.5px; color:var(--text-dim); max-width:85px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${item.rarity || ''}</span>
+            <span class="mono" style="font-size:9.5px; color:var(--text-dim); max-width:95px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${item.rarity || ''}</span>
           </div>
         </div>
       `).join('');
@@ -1894,8 +1960,11 @@
       const game = document.getElementById('apiGameSelect').value;
       const query = document.getElementById('apiSearchInput').value.trim();
       const rawSet = document.getElementById('apiSetInput').value.trim();
-      if (!query && !rawSet) {
-        alert('Type a Card Name or select a Set first.');
+      const variantSelected = document.getElementById('apiVariantFilter')?.value || 'all';
+
+      // Allow searching directly by rarity (e.g. "Iconic" or "Enchanted" in Lorcana) even if name & set are blank
+      if (!query && !rawSet && variantSelected === 'all') {
+        alert('Type a Card Name, select a Set, or choose a specific Rarity filter.');
         return;
       }
 
@@ -1910,7 +1979,6 @@
         let items = [];
 
         if (game === 'pokemon') {
-          // 1) If a Set was specified, fetch the COMPLETE set from TCGdex
           if (setInfo.code) {
             const setRes = await fetch(`https://api.tcgdex.net/v2/en/sets/${encodeURIComponent(setInfo.code.toLowerCase())}`);
             if (setRes.ok) {
@@ -1938,15 +2006,13 @@
                   image: imgUrl
                 };
               });
-
-              // Fetch pricing in background batches for the visible set so EUR sorting works accurately
               enrichTcgdexSetPrices(items);
             }
           }
 
-          // 2) If searching by Card Name without a set (or if set lookup returned empty), query TCGdex cards endpoint
-          if (!items.length && query) {
-            const nameRes = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(query)}`);
+          if (!items.length) {
+            const searchTerm = query || (variantSelected === 'ir_sir' ? 'ex' : variantSelected === 'ex_v' ? 'ex' : 'a');
+            const nameRes = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(searchTerm)}`);
             if (nameRes.ok) {
               const list = await nameRes.json();
               const sliced = (Array.isArray(list) ? list : []).slice(0, 120);
@@ -1986,10 +2052,15 @@
           if (query) scryParts.push(query);
           if (setInfo.code) scryParts.push(`e:${setInfo.code.toLowerCase()}`);
           else if (setInfo.nameOnly) scryParts.push(`e:"${setInfo.nameOnly}"`);
+          if (!scryParts.length && variantSelected !== 'all') {
+            if (variantSelected === 'mythic') scryParts.push('r:mythic');
+            else if (variantSelected === 'borderless') scryParts.push('is:borderless');
+            else if (variantSelected === 'showcase') scryParts.push('is:showcase');
+            else scryParts.push('r:rare');
+          }
 
           let nextUrl = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(scryParts.join(' '))}&unique=prints&order=set`;
           let pageGuard = 0;
-          // Fetch up to 3 pages (up to 525 cards) so complete sets load in full
           while (nextUrl && pageGuard < 3) {
             const res = await fetch(nextUrl);
             if (!res.ok) break;
@@ -2026,9 +2097,18 @@
           const p1 = [];
           if (query) p1.push(query);
           if (setInfo.code) p1.push(`set:${setInfo.code.toLowerCase()}`);
-          let nextUrl = `https://api.lorcast.com/v0/cards/search?q=${encodeURIComponent(p1.join(' '))}`;
+
+          // Direct server-side rarity query for Lorcast so Iconic / Enchanted / Epic cards are always returned!
+          if (variantSelected === 'iconic') p1.push('rarity:iconic');
+          else if (variantSelected === 'enchanted') p1.push('rarity:enchanted');
+          else if (variantSelected === 'epic') p1.push('rarity:epic');
+          else if (variantSelected === 'legendary') p1.push('rarity:legendary');
+          else if (variantSelected === 'super_rare') p1.push('rarity:super_rare');
+
+          const qStr = p1.join(' ') || 'a';
+          let nextUrl = `https://api.lorcast.com/v0/cards/search?q=${encodeURIComponent(qStr)}`;
           let pageGuard = 0;
-          while (nextUrl && pageGuard < 3) {
+          while (nextUrl && pageGuard < 5) {
             const res0 = await fetch(nextUrl);
             if (!res0.ok) break;
             const data0 = await res0.json();
@@ -2065,8 +2145,7 @@
     }
 
     async function enrichTcgdexSetPrices(items) {
-      // Enrich first 100 cards of a full Pokémon set with live Cardmarket EUR prices & rarity
-      const batch = items.slice(0, 100);
+      const batch = items.slice(0, 120);
       await Promise.all(
         batch.map(async (item) => {
           try {
@@ -2106,7 +2185,6 @@
       if (!item) return;
       if (destinationOverride) addModalDestination = destinationOverride;
 
-      // If Pokémon card came from a full-set listing and still lacks price/rarity details, fetch full details before saving
       if (item.game === 'pokemon' && item.apiId && (!item.priceEur || item.rarity === 'Card')) {
         try {
           const res = await fetch(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(item.apiId)}`);
@@ -2120,7 +2198,7 @@
         } catch (e) {}
       }
 
-      addCardToVaultAndBinder({ id: 'card-' + Date.now() + '-' + Math.floor(Math.random() * 999), ...item, finish: item.defaultFinish || 'Normal', language: 'EN', condition: 'NM', notes: '', costEur: item.priceEur || 0, qty: 1, binderId: '' });
+      addCardToVaultAndBinder({ id: 'card-' + Date.now() + '-' + Math.floor(Math.random() * 999), ...item, finish: item.defaultFinish || 'Normal', language: 'EN', condition: 'NM', notes: '', qty: 1, binderId: '' });
     }
 
     function saveManualCustomCard(destinationOverride = null) {
@@ -2138,7 +2216,7 @@
       const priceEur = parseFloat(document.getElementById('manPriceEur').value) || 0;
       const urlInput = document.getElementById('manImageUrl').value.trim();
       const image = uploadedManualDataUrl || urlInput || makeFallbackCardArt(game, name, setCode, number, rarity);
-      addCardToVaultAndBinder({ id: 'card-man-' + Date.now(), game, apiSource: 'manual', apiId: '', name, setName, setCode, number, rarity, finish: 'Normal', language, condition, notes, costEur: priceEur, qty: 1, priceEur, binderId: '', image });
+      addCardToVaultAndBinder({ id: 'card-man-' + Date.now(), game, apiSource: 'manual', apiId: '', name, setName, setCode, number, rarity, finish: 'Normal', language, condition, notes, qty: 1, priceEur, binderId: '', image });
       document.getElementById('manName').value = '';
       document.getElementById('manImageUrl').value = '';
       uploadedManualDataUrl = '';
@@ -2162,6 +2240,7 @@
       btn.textContent = '↻ Sync Live Prices'; btn.disabled = false;
     }
 
+    // ==================== CARD DETAIL MODAL (WITHOUT "PAID / VALOR PAGO") ====================
     function openCardDetail(cardId) {
       const card = cards.find(c => c.id === cardId);
       if (!card) return;
@@ -2171,16 +2250,15 @@
       const langs = [['EN', '🇬🇧 EN'], ['PT', '🇵🇹 PT'], ['JP', '🇯🇵 JP'], ['ES', '🇪🇸 ES'], ['FR', '🇫🇷 FR'], ['DE', '🇩🇪 DE'], ['IT', '🇮🇹 IT']];
       const conds = [['MT', 'Mint (MT)'], ['NM', 'Near Mint (NM)'], ['EX', 'Excellent (EX)'], ['GD', 'Good (GD)'], ['LP', 'Light Played (LP)'], ['PL', 'Played (PL)'], ['PO', 'Poor (PO)']];
       const finishes = ['Normal', 'Holofoil', 'Reverse Holo', 'Foil', 'Etched Foil', 'Cold Foil', 'Enchanted', 'Iconic'];
-      const costUnit = Number(card.costEur ?? card.priceEur ?? 0);
       const mktUnit = Number(card.priceEur || 0);
-      const pnl = (mktUnit - costUnit) * (card.qty || 1);
       const cmGameSlug = card.game === 'pokemon' ? 'Pokemon' : (card.game === 'mtg' ? 'Magic' : 'Lorcana');
       const cmSearchUrl = `https://www.cardmarket.com/en/${cmGameSlug}/Products/Search?searchString=${encodeURIComponent(card.name)}`;
+      const fallbackImg = makeFallbackCardArt(card.game, card.name, card.setCode, card.number, card.rarity);
 
       document.getElementById('cardDetailContent').innerHTML = `
         <div class="detail-flex">
           <div style="display:flex; flex-direction:column; gap:8px; align-items:center;">
-            <img src="${card.image}" class="detail-art" />
+            <img src="${card.image}" class="detail-art" onerror="this.onerror=null;this.src='${fallbackImg}';" />
             <a href="${cmSearchUrl}" target="_blank" rel="noopener" class="btn-secondary" style="width:100%; text-align:center; text-decoration:none; color:var(--neon); font-size:11px;">↗ View on Cardmarket</a>
           </div>
           <div class="detail-info">
@@ -2191,17 +2269,16 @@
             <div class="info-chip-grid">
               <div class="info-chip"><div class="info-chip-label">Type</div><div class="info-chip-val">${card.typeLine || card.rarity}</div></div>
               <div class="info-chip"><div class="info-chip-label">Artist</div><div class="info-chip-val">${card.artist || 'Official'}</div></div>
-              <div class="info-chip"><div class="info-chip-label">Total (${card.qty}×)</div><div class="info-chip-val mono"><span style="color:var(--neon);">€${(mktUnit * card.qty).toFixed(2)}</span> <span class="${pnl >= 0 ? 'pos' : 'neg'}">(${pnl >= 0 ? '+' : ''}€${pnl.toFixed(2)})</span></div></div>
+              <div class="info-chip"><div class="info-chip-label">Total Value (${card.qty}×)</div><div class="info-chip-val mono"><span style="color:var(--neon);">€${(mktUnit * card.qty).toFixed(2)}</span></div></div>
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
               <div class="form-group"><label>Language</label><select id="editLang" class="select-dark">${langs.map(([c, l]) => `<option value="${c}" ${(card.language || 'EN') === c ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
               <div class="form-group"><label>Condition</label><select id="editCond" class="select-dark">${conds.map(([c, l]) => `<option value="${c}" ${(card.condition || 'NM') === c ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
               <div class="form-group"><label>Finish</label><select id="editFinish" class="select-dark">${finishes.map(f => `<option value="${f}" ${(card.finish || 'Normal') === f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
             </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr 0.8fr; gap:8px;">
-              <div class="form-group"><label>Market (€)</label><input type="number" step="0.01" id="editPriceEur" value="${mktUnit.toFixed(2)}" class="input-dark mono" style="color:var(--neon); font-weight:800;" /></div>
-              <div class="form-group"><label>Paid (€)</label><input type="number" step="0.01" id="editCostEur" value="${costUnit.toFixed(2)}" class="input-dark mono" /></div>
-              <div class="form-group"><label>Qty</label><input type="number" id="editQty" min="1" value="${card.qty}" class="input-dark mono" /></div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div class="form-group"><label>Market Value (€)</label><input type="number" step="0.01" id="editPriceEur" value="${mktUnit.toFixed(2)}" class="input-dark mono" style="color:var(--neon); font-weight:800;" /></div>
+              <div class="form-group"><label>Quantity</label><input type="number" id="editQty" min="1" value="${card.qty}" class="input-dark mono" /></div>
             </div>
             <div class="form-group"><label>Assigned Binder</label><select id="editBinder" class="select-dark">${binderOptions}</select></div>
             <div class="form-group"><label>Notes</label><textarea id="editNotes" class="input-dark" rows="2">${card.notes || ''}</textarea></div>
@@ -2380,7 +2457,7 @@
       const deckAddBtn = e.target.closest('[data-deck-add-idx]'); if (deckAddBtn) { const item = window._deckPickerItems?.[Number(deckAddBtn.dataset.deckAddIdx)]; if (item) addCardEntryToActiveDeck(item); return; }
       const wFilterBtn = e.target.closest('[data-wfilter]'); if (wFilterBtn) { wishFilterGame = wFilterBtn.dataset.wfilter; return renderWishListView(); }
       const removeWishBtn = e.target.closest('[data-remove-wish]'); if (removeWishBtn) { wishlist = wishlist.filter(w => w.id !== removeWishBtn.dataset.removeWish); saveState(); return renderWishListView(); }
-      const acquireWishBtn = e.target.closest('[data-acquire-wish]'); if (acquireWishBtn) { const item = wishlist.find(w => w.id === acquireWishBtn.dataset.acquireWish); if (item) { wishlist = wishlist.filter(w => w.id !== item.id); addModalDestination = 'collection'; addCardToVaultAndBinder({ ...item, id: 'card-' + Date.now(), finish: 'Holofoil', language: 'EN', condition: 'NM', notes: '', costEur: item.priceEur || 0, qty: 1, binderId: '' }); renderWishListView(); } return; }
+      const acquireWishBtn = e.target.closest('[data-acquire-wish]'); if (acquireWishBtn) { const item = wishlist.find(w => w.id === acquireWishBtn.dataset.acquireWish); if (item) { wishlist = wishlist.filter(w => w.id !== item.id); addModalDestination = 'collection'; addCardToVaultAndBinder({ ...item, id: 'card-' + Date.now(), finish: 'Holofoil', language: 'EN', condition: 'NM', notes: '', qty: 1, binderId: '' }); renderWishListView(); } return; }
       const tabBtn = e.target.closest('[data-tab]'); if (tabBtn) return switchTab(tabBtn.dataset.tab);
       const gameHubBtn = e.target.closest('[data-select-game]'); if (gameHubBtn) return selectHomeGame(gameHubBtn.dataset.selectGame);
       const openBinderBtn = e.target.closest('[data-open-binder]'); if (openBinderBtn) return openSpecificBinder(openBinderBtn.dataset.openBinder);
@@ -2395,7 +2472,7 @@
       const jumpBtn = e.target.closest('[data-jump-spread]'); if (jumpBtn) { currentSpreadIndex = Number(jumpBtn.dataset.jumpSpread); return renderBinderView(); }
       const gridChoice = e.target.closest('[data-grid]'); if (gridChoice) { selectedNewGridSize = Number(gridChoice.dataset.grid); document.querySelectorAll('[data-grid]').forEach(el => el.classList.remove('selected')); gridChoice.classList.add('selected'); return; }
       const importBtn = e.target.closest('[data-import-idx]'); if (importBtn) return importSearchedCard(Number(importBtn.dataset.importIdx), importBtn.dataset.importDest || null);
-      const saveCardBtn = e.target.closest('[data-save-card]'); if (saveCardBtn) { const card = cards.find(c => c.id === saveCardBtn.dataset.saveCard); if (card) { card.qty = Math.max(1, parseInt(document.getElementById('editQty').value, 10) || 1); card.language = document.getElementById('editLang').value; card.condition = document.getElementById('editCond').value; card.finish = document.getElementById('editFinish').value; card.notes = document.getElementById('editNotes').value.trim(); const newEur = parseFloat(document.getElementById('editPriceEur').value); if (!isNaN(newEur)) card.priceEur = newEur; const newCost = parseFloat(document.getElementById('editCostEur').value); if (!isNaN(newCost)) card.costEur = newCost; card.binderId = document.getElementById('editBinder').value; saveState(); renderAll(); } document.getElementById('cardDetailModal').classList.add('hidden'); return; }
+      const saveCardBtn = e.target.closest('[data-save-card]'); if (saveCardBtn) { const card = cards.find(c => c.id === saveCardBtn.dataset.saveCard); if (card) { card.qty = Math.max(1, parseInt(document.getElementById('editQty').value, 10) || 1); card.language = document.getElementById('editLang').value; card.condition = document.getElementById('editCond').value; card.finish = document.getElementById('editFinish').value; card.notes = document.getElementById('editNotes').value.trim(); const newEur = parseFloat(document.getElementById('editPriceEur').value); if (!isNaN(newEur)) card.priceEur = newEur; card.binderId = document.getElementById('editBinder').value; saveState(); renderAll(); } document.getElementById('cardDetailModal').classList.add('hidden'); return; }
       const delCardBtn = e.target.closest('[data-delete-card]'); if (delCardBtn) { const cid = delCardBtn.dataset.deleteCard; cards = cards.filter(c => c.id !== cid); binders.forEach(b => Object.keys(b.slots).forEach(k => { if (b.slots[k] === cid) delete b.slots[k]; })); saveState(); renderAll(); document.getElementById('cardDetailModal').classList.add('hidden'); return; }
     });
 
@@ -2432,7 +2509,10 @@
       const g = e.target.value;
       document.getElementById('apiSetInput').value = '';
       populateSetDatalistForGame(g);
-      populateGameVariantSelect('apiVariantFilter', g, false);
+      populateGameFilterDropdowns(g);
+      window._rawApiSearchResults = [];
+      window._lastSearchResults = [];
+      document.getElementById('apiResultCountBadge').textContent = 'Ready';
     });
     document.getElementById('executeApiSearchBtn').addEventListener('click', executeLiveCardSearch);
     document.getElementById('apiSearchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') executeLiveCardSearch(); });
@@ -2441,7 +2521,14 @@
       if (document.getElementById('apiSetInput').value.trim()) executeLiveCardSearch();
     });
     document.getElementById('apiEraFilter').addEventListener('change', applySortAndFiltersToSearchResults);
-    document.getElementById('apiVariantFilter').addEventListener('change', applySortAndFiltersToSearchResults);
+    document.getElementById('apiVariantFilter').addEventListener('change', () => {
+      const v = document.getElementById('apiVariantFilter').value;
+      if (v !== 'all' && !(window._rawApiSearchResults || []).length) {
+        executeLiveCardSearch();
+      } else {
+        applySortAndFiltersToSearchResults();
+      }
+    });
     document.getElementById('apiSortSelect').addEventListener('change', applySortAndFiltersToSearchResults);
     document.getElementById('clearApiSearchBtn').addEventListener('click', () => {
       document.getElementById('apiSearchInput').value = '';
@@ -2452,7 +2539,7 @@
       window._rawApiSearchResults = [];
       window._lastSearchResults = [];
       document.getElementById('apiResultCountBadge').textContent = 'Ready';
-      document.getElementById('apiSearchResults').innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 14px; font-size:12px; color:var(--text-dim);">Search by <strong>Card Name</strong> or choose a <strong>Set</strong> to browse the complete set.</div>`;
+      document.getElementById('apiSearchResults').innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 14px; font-size:12px; color:var(--text-dim);">Search by <strong>Card Name</strong>, select a <strong>Set</strong>, or filter by <strong>Rarity</strong>.</div>`;
     });
 
     document.getElementById('saveManualCardBtn').addEventListener('click', () => saveManualCustomCard('collection'));
