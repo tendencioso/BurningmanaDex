@@ -501,8 +501,17 @@
     .grid-choice { padding: 12px 8px; border-radius: 12px; background: var(--bg-input); border: 1px solid var(--border); text-align: center; }
     .grid-choice.selected { border-color: var(--neon); background: var(--neon-bg); }
 
-    .detail-flex { display: flex; flex-wrap: wrap; gap: 18px; }
-    .detail-art { width: 190px; aspect-ratio: 2.5 / 3.5; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); }
+   .detail-flex { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+    .detail-art {
+      width: 220px;
+      height: auto;
+      aspect-ratio: 2.5 / 3.5;
+      object-fit: contain;
+      background: var(--bg-obsidian);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
     .detail-info { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 12px; }
 
     /* Custom Flag Dropdown */
