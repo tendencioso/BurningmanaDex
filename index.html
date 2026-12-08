@@ -402,6 +402,33 @@
       border-radius: 999px; transition: width 0.3s ease;
     }
 
+
+    /* ==================== MARKET INVENTORY & SALES HUB ==================== */
+    .market-sub-tabs { display: flex; background: var(--bg-input); border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 4px; }
+    .market-sub-btn { padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; color: var(--text-muted); transition: 0.18s; }
+    .market-sub-btn:hover { color: var(--text-main); }
+    .market-sub-btn.active { background: #272732; color: var(--neon); }
+
+    .market-sales-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    @media (max-width: 960px) { .market-sales-kpis { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 540px) { .market-sales-kpis { grid-template-columns: 1fr; } }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 8px; border-radius: 999px;
+      font-family: var(--font-mono); font-size: 10px; font-weight: 800; text-transform: uppercase;
+    }
+    .status-listed { background: var(--neon-bg); color: var(--neon); border: 1px solid var(--neon-border); }
+    .status-reserved { background: rgba(250, 204, 21, 0.14); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.38); }
+    .status-sold { background: rgba(113, 113, 122, 0.18); color: var(--text-muted); border: 1px solid rgba(113, 113, 122, 0.35); }
+
+    .mkt-action-btn {
+      padding: 4px 8px; border-radius: 7px; background: #22222b; border: 1px solid #32323f;
+      font-size: 11px; font-weight: 700; color: var(--text-main); transition: 0.15s;
+    }
+    .mkt-action-btn:hover { border-color: var(--neon); color: var(--neon); }
+    .mkt-action-btn.del:hover { border-color: var(--danger); color: var(--danger); }
+
     /* Market KPI Grid & Quick Links */
     .market-kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
     .market-kpi-card {
@@ -1214,105 +1241,217 @@
         </div>
       </div>
 
-      <!-- ==================== VIEW 5: MARKET RADAR & OPPORTUNITIES ==================== -->
+      <!-- ==================== VIEW 5: MARKET RADAR & SALES HUB ==================== -->
       <div id="view-market" class="hidden" style="display:flex; flex-direction:column; gap:20px;">
-        <section class="workspace-box">
-          <div class="workspace-header">
-            <div class="ws-left">
-              <div class="ws-icon" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">€</div>
-              <div>
-                <div class="ws-title">
-                  <span>Market Radar &amp; Buying Planner</span>
-                  <span class="badge-game" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">Cardmarket EUR</span>
+        <div class="binder-toolbar">
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <div class="market-sub-tabs">
+              <button type="button" class="market-sub-btn active" id="mktTabRadarBtn">📡 Market Radar &amp; Drops</button>
+              <button type="button" class="market-sub-btn" id="mktTabSalesBtn">🏷️ My Listings &amp; Sales</button>
+            </div>
+          </div>
+          <div class="filter-right" id="mktSalesTopActions">
+            <button type="button" class="btn-secondary" id="btnCopyMarketList" title="Copy active listings formatted for Cardmarket / Discord / OLX">📋 Copy Active List</button>
+            <button type="button" class="btn-neon" id="btnOpenNewListingModal">+ List Card for Sale</button>
+          </div>
+        </div>
+
+        <!-- SUB-VIEW A: MARKET RADAR & BUYING PLANNER (Original) -->
+        <div id="marketRadarSubView" style="display:flex; flex-direction:column; gap:20px;">
+          <section class="workspace-box">
+            <div class="workspace-header">
+              <div class="ws-left">
+                <div class="ws-icon" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">€</div>
+                <div>
+                  <div class="ws-title">
+                    <span>Market Radar &amp; Buying Planner</span>
+                    <span class="badge-game" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">Cardmarket EUR</span>
+                  </div>
+                  <div class="ws-sub">Track Wish List price drops, explore live market movers, and calculate deck completion budgets</div>
                 </div>
-                <div class="ws-sub">Track Wish List price drops, explore live market movers, and calculate deck completion budgets</div>
+              </div>
+              <div class="ws-actions">
+                <button type="button" class="btn-neon" id="checkWishDropsBtn">↻ Check Price Drops</button>
               </div>
             </div>
-            <div class="ws-actions">
-              <button type="button" class="btn-neon" id="checkWishDropsBtn">↻ Check Price Drops</button>
-            </div>
-          </div>
 
-          <div class="market-kpi-grid" id="marketBudgetKpis"></div>
-        </section>
+            <div class="market-kpi-grid" id="marketBudgetKpis"></div>
+          </section>
 
-        <section class="workspace-box">
-          <div class="workspace-header">
-            <div class="ws-left">
-              <div class="ws-icon" style="background:rgba(52, 211, 153, 0.14); color:var(--emerald); border:1px solid rgba(52, 211, 153, 0.4);">↓</div>
-              <div>
-                <div class="ws-title">
-                  <span>Wish List Price Drops</span>
-                  <span class="badge-game" style="background:rgba(52, 211, 153, 0.14); color:var(--emerald); border:1px solid rgba(52, 211, 153, 0.4);" id="marketDropCountBadge">0 drops</span>
+          <section class="workspace-box">
+            <div class="workspace-header">
+              <div class="ws-left">
+                <div class="ws-icon" style="background:rgba(52, 211, 153, 0.14); color:var(--emerald); border:1px solid rgba(52, 211, 153, 0.4);">↓</div>
+                <div>
+                  <div class="ws-title">
+                    <span>Wish List Price Drops</span>
+                    <span class="badge-game" style="background:rgba(52, 211, 153, 0.14); color:var(--emerald); border:1px solid rgba(52, 211, 153, 0.4);" id="marketDropCountBadge">0 drops</span>
+                  </div>
+                  <div class="ws-sub">Cards on your Wish List whose current Cardmarket/API price dropped compared to your saved price</div>
                 </div>
-                <div class="ws-sub">Cards on your Wish List whose current Cardmarket/API price dropped compared to your saved price</div>
               </div>
             </div>
-          </div>
 
-          <div id="marketDropsGrid" class="cards-grid"></div>
-        </section>
+            <div id="marketDropsGrid" class="cards-grid"></div>
+          </section>
 
-        <section class="workspace-box">
-          <div class="workspace-header">
-            <div class="ws-left">
-              <div class="ws-icon" id="marketMoverGameIcon" style="background:var(--pkmn-bg); color:var(--pkmn); border:1px solid var(--pkmn-border);">PKM</div>
-              <div>
-                <div class="ws-title">
-                  <span>Market Movers &amp; Highlights</span>
+          <section class="workspace-box">
+            <div class="workspace-header">
+              <div class="ws-left">
+                <div class="ws-icon" id="marketMoverGameIcon" style="background:var(--pkmn-bg); color:var(--pkmn); border:1px solid var(--pkmn-border);">PKM</div>
+                <div>
+                  <div class="ws-title">
+                    <span>Market Movers &amp; Highlights</span>
+                  </div>
+                  <div class="ws-sub">Browse live high-demand chase cards, staples &amp; recent releases by game</div>
                 </div>
-                <div class="ws-sub">Browse live high-demand chase cards, staples &amp; recent releases by game</div>
+              </div>
+              <div class="filter-right">
+                <div class="binder-game-tabs">
+                  <button type="button" class="bg-tab active pkmn" id="mk-pokemon" data-mkgame="pokemon">Pokémon</button>
+                  <button type="button" class="bg-tab" id="mk-mtg" data-mkgame="mtg">MTG</button>
+                  <button type="button" class="bg-tab" id="mk-lorcana" data-mkgame="lorcana">Lorcana</button>
+                </div>
+                <select id="marketFeedCategory" class="select-dark">
+                  <option value="chase">Top Chase / Alt-Arts</option>
+                  <option value="staples">High-Demand / Staples</option>
+                  <option value="recent">Recent Releases</option>
+                </select>
+                <button type="button" class="btn-secondary" id="refreshMarketFeedBtn">↻ Refresh Feed</button>
               </div>
             </div>
-            <div class="filter-right">
-              <div class="binder-game-tabs">
-                <button type="button" class="bg-tab active pkmn" id="mk-pokemon" data-mkgame="pokemon">Pokémon</button>
-                <button type="button" class="bg-tab" id="mk-mtg" data-mkgame="mtg">MTG</button>
-                <button type="button" class="bg-tab" id="mk-lorcana" data-mkgame="lorcana">Lorcana</button>
-              </div>
-              <select id="marketFeedCategory" class="select-dark">
-                <option value="chase">Top Chase / Alt-Arts</option>
-                <option value="staples">High-Demand / Staples</option>
-                <option value="recent">Recent Releases</option>
-              </select>
-              <button type="button" class="btn-secondary" id="refreshMarketFeedBtn">↻ Refresh Feed</button>
-            </div>
-          </div>
 
-          <div id="marketMoversGrid" class="cards-grid"></div>
-        </section>
+            <div id="marketMoversGrid" class="cards-grid"></div>
+          </section>
 
-        <section class="workspace-box">
-          <div class="workspace-header" style="padding-bottom:10px;">
-            <div>
-              <h3 style="font-size:15px; font-weight:800;">Cardmarket Direct Shortcuts</h3>
-              <p style="font-size:11px; color:var(--text-muted);">Jump straight to Cardmarket Europe to compare seller prices, shipping &amp; trends</p>
+          <section class="workspace-box">
+            <div class="workspace-header" style="padding-bottom:10px;">
+              <div>
+                <h3 style="font-size:15px; font-weight:800;">Cardmarket Direct Shortcuts</h3>
+                <p style="font-size:11px; color:var(--text-muted);">Jump straight to Cardmarket Europe to compare seller prices, shipping &amp; trends</p>
+              </div>
             </div>
-          </div>
-          <div class="market-links-grid">
-            <a href="https://www.cardmarket.com/en/Pokemon/Products/Singles" target="_blank" rel="noopener" class="market-link-card">
-              <div>
-                <div style="font-size:13px; font-weight:800; color:var(--pkmn);">Pokémon TCG Singles</div>
-                <div style="font-size:11px; color:var(--text-muted);">Cardmarket Europe • Live Prices</div>
+            <div class="market-links-grid">
+              <a href="https://www.cardmarket.com/en/Pokemon/Products/Singles" target="_blank" rel="noopener" class="market-link-card">
+                <div>
+                  <div style="font-size:13px; font-weight:800; color:var(--pkmn);">Pokémon TCG Singles</div>
+                  <div style="font-size:11px; color:var(--text-muted);">Cardmarket Europe • Live Prices</div>
+                </div>
+                <span class="mono" style="color:var(--neon);">↗</span>
+              </a>
+              <a href="https://www.cardmarket.com/en/Magic/Products/Singles" target="_blank" rel="noopener" class="market-link-card">
+                <div>
+                  <div style="font-size:13px; font-weight:800; color:var(--mtg);">Magic: The Gathering Singles</div>
+                  <div style="font-size:11px; color:var(--text-muted);">Cardmarket Europe • Live Prices</div>
+                </div>
+                <span class="mono" style="color:var(--neon);">↗</span>
+              </a>
+              <a href="https://www.cardmarket.com/en/Lorcana/Products/Singles" target="_blank" rel="noopener" class="market-link-card">
+                <div>
+                  <div style="font-size:13px; font-weight:800; color:var(--lorcana);">Disney Lorcana Singles</div>
+                  <div style="font-size:11px; color:var(--text-muted);">Cardmarket Europe • Live Prices</div>
+                </div>
+                <span class="mono" style="color:var(--neon);">↗</span>
+              </a>
+            </div>
+          </section>
+        </div>
+
+        <!-- SUB-VIEW B: MY LISTINGS & SALES LEDGER -->
+        <div id="marketSalesSubView" class="hidden" style="display:flex; flex-direction:column; gap:20px;">
+          <section class="workspace-box">
+            <div class="workspace-header">
+              <div class="ws-left">
+                <div class="ws-icon" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">🏷️</div>
+                <div>
+                  <div class="ws-title">
+                    <span>Seller Stock &amp; Sales Ledger</span>
+                    <span class="badge-game" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">Cloud Synced</span>
+                  </div>
+                  <div class="ws-sub">Manage cards listed for sale, compare against Cardmarket EU Trend, and track net profit (5% fee calculated)</div>
+                </div>
               </div>
-              <span class="mono" style="color:var(--neon);">↗</span>
-            </a>
-            <a href="https://www.cardmarket.com/en/Magic/Products/Singles" target="_blank" rel="noopener" class="market-link-card">
-              <div>
-                <div style="font-size:13px; font-weight:800; color:var(--mtg);">Magic: The Gathering Singles</div>
-                <div style="font-size:11px; color:var(--text-muted);">Cardmarket Europe • Live Prices</div>
+              <div class="ws-actions">
+                <button type="button" class="btn-secondary" id="btnCopyMarketList2">📋 Copy Active List</button>
+                <button type="button" class="btn-neon" id="btnOpenNewListingModal2">+ List Card for Sale</button>
               </div>
-              <span class="mono" style="color:var(--neon);">↗</span>
-            </a>
-            <a href="https://www.cardmarket.com/en/Lorcana/Products/Singles" target="_blank" rel="noopener" class="market-link-card">
-              <div>
-                <div style="font-size:13px; font-weight:800; color:var(--lorcana);">Disney Lorcana Singles</div>
-                <div style="font-size:11px; color:var(--text-muted);">Cardmarket Europe • Live Prices</div>
+            </div>
+
+            <div class="market-sales-kpis">
+              <div class="market-kpi-card">
+                <div class="market-kpi-label">Active Listings</div>
+                <div class="market-kpi-val" id="salesKpiListedCount">0</div>
+                <div class="market-kpi-sub" id="salesKpiListedUnits">0 units available</div>
               </div>
-              <span class="mono" style="color:var(--neon);">↗</span>
-            </a>
-          </div>
-        </section>
+              <div class="market-kpi-card">
+                <div class="market-kpi-label">Stock Value Listed</div>
+                <div class="market-kpi-val" style="color:var(--neon);" id="salesKpiStockValue">€0.00</div>
+                <div class="market-kpi-sub">Total asking value</div>
+              </div>
+              <div class="market-kpi-card">
+                <div class="market-kpi-label">Completed Sales</div>
+                <div class="market-kpi-val" style="color:var(--emerald);" id="salesKpiSoldTotal">€0.00</div>
+                <div class="market-kpi-sub" id="salesKpiSoldCount">0 units sold</div>
+              </div>
+              <div class="market-kpi-card">
+                <div class="market-kpi-label">Net Profit (Sold)</div>
+                <div class="market-kpi-val" style="color:#facc15;" id="salesKpiNetProfit">€0.00</div>
+                <div class="market-kpi-sub">After 5% fee &amp; buy cost</div>
+              </div>
+            </div>
+
+            <div class="filter-bar">
+              <input type="text" id="salesSearchInput" class="input-dark search-grow" placeholder="Search card name, set or notes..." />
+              <div class="filter-right">
+                <select id="salesFilterGame" class="select-dark">
+                  <option value="all">All Games</option>
+                  <option value="pokemon">Pokémon TCG</option>
+                  <option value="mtg">Magic: The Gathering</option>
+                  <option value="lorcana">Disney Lorcana</option>
+                </select>
+                <select id="salesFilterStatus" class="select-dark">
+                  <option value="all">All Statuses</option>
+                  <option value="listed">For Sale</option>
+                  <option value="reserved">Reserved</option>
+                  <option value="sold">Sold</option>
+                </select>
+                <select id="salesFilterCondition" class="select-dark">
+                  <option value="all">All Conditions</option>
+                  <option value="MT">MT</option>
+                  <option value="NM">NM</option>
+                  <option value="EX">EX</option>
+                  <option value="GD">GD</option>
+                  <option value="LP">LP / PL</option>
+                </select>
+                <select id="salesSortSelect" class="select-dark">
+                  <option value="recent">Most Recent</option>
+                  <option value="price_desc">Price: High → Low (€ ↓)</option>
+                  <option value="price_asc">Price: Low → High (€ ↑)</option>
+                  <option value="diff_desc">Highest Margin vs Trend</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Card / Set</th>
+                    <th>Game</th>
+                    <th>Cond. / Lang</th>
+                    <th class="text-right">Qty</th>
+                    <th class="text-right">My Price</th>
+                    <th class="text-right">Trend EU</th>
+                    <th class="text-right">Net Profit</th>
+                    <th>Status</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="salesLedgerTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
       </div>
     </main>
 
@@ -1679,6 +1818,111 @@
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
           <button type="button" class="btn-secondary" data-close="newDeckModal">Cancel</button>
           <button type="button" class="btn-neon" id="confirmCreateDeckBtn">Create Deck</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT MARKET LISTING MODAL -->
+  <div id="marketListingModal" class="modal-backdrop hidden">
+    <div class="modal-box sm">
+      <div class="modal-head">
+        <h3 style="font-size:16px; font-weight:800;" id="mktModalTitle">List Card for Sale</h3>
+        <button type="button" class="btn-secondary" data-close="marketListingModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="mktEditId" />
+
+        <div class="form-group">
+          <label>Quick-Pick from My Vault (Optional — auto-fills details)</label>
+          <select id="mktVaultQuickPick" class="select-dark">
+            <option value="">-- Enter manually or choose a card from your Vault --</option>
+          </select>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Card Name *</label>
+            <input type="text" id="mktInputName" class="input-dark" placeholder="e.g. Charizard ex" />
+          </div>
+          <div class="form-group">
+            <label>Set / Number</label>
+            <input type="text" id="mktInputSet" class="input-dark" placeholder="e.g. MEW • #199/165" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Game (TCG)</label>
+            <select id="mktInputGame" class="select-dark">
+              <option value="pokemon">Pokémon TCG</option>
+              <option value="mtg">Magic: The Gathering</option>
+              <option value="lorcana">Disney Lorcana</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Listing Status</label>
+            <select id="mktInputStatus" class="select-dark">
+              <option value="listed">For Sale</option>
+              <option value="reserved">Reserved</option>
+              <option value="sold">Sold</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Condition &amp; Language</label>
+            <div style="display:flex; gap:8px;">
+              <select id="mktInputCond" class="select-dark" style="flex:1;">
+                <option value="MT">MT</option>
+                <option value="NM" selected>NM</option>
+                <option value="EX">EX</option>
+                <option value="GD">GD</option>
+                <option value="LP">LP</option>
+              </select>
+              <select id="mktInputLang" class="select-dark" style="flex:1;">
+                <option value="EN" selected>EN</option>
+                <option value="PT">PT</option>
+                <option value="JP">JP</option>
+                <option value="ES">ES</option>
+                <option value="FR">FR</option>
+                <option value="DE">DE</option>
+                <option value="IT">IT</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Quantity</label>
+            <input type="number" id="mktInputQty" class="input-dark mono" value="1" min="1" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>My Asking Price (€ EUR) *</label>
+            <input type="number" step="0.01" id="mktInputPrice" class="input-dark mono" placeholder="0.00" />
+          </div>
+          <div class="form-group">
+            <label>Cardmarket Trend (€) (Optional)</label>
+            <input type="number" step="0.01" id="mktInputTrend" class="input-dark mono" placeholder="0.00" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Buy / Acquisition Cost (€) (Optional)</label>
+            <input type="number" step="0.01" id="mktInputCost" class="input-dark mono" value="0.00" />
+          </div>
+          <div class="form-group">
+            <label>Notes (Foil, First Ed, Buyer...)</label>
+            <input type="text" id="mktInputNotes" class="input-dark" placeholder="e.g. Holofoil, sleeved" />
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+          <button type="button" class="btn-secondary" data-close="marketListingModal">Cancel</button>
+          <button type="button" class="btn-neon" id="btnSaveMarketListing">Save Listing</button>
         </div>
       </div>
     </div>
@@ -2386,6 +2630,8 @@
     let binders = JSON.parse(localStorage.getItem('bm_dex_pc_binders_v2')) || DEFAULT_BINDERS;
     let wishlist = JSON.parse(localStorage.getItem('bm_dex_pc_wishlist_v1')) || DEFAULT_WISHLIST;
     let decks = JSON.parse(localStorage.getItem('bm_dex_pc_decks_v1')) || DEFAULT_DECKS;
+    let marketListings = JSON.parse(localStorage.getItem('bm_dex_pc_market_v1')) || [];
+    let marketSubTab = 'radar';
     let deckFilterGame = 'all';
     let deckLibraryBrowseMode = 'my';
     let deckViewSubMode = 'library';
@@ -2576,10 +2822,13 @@
           binders = Array.isArray(data.vault_data.binders) ? data.vault_data.binders : DEFAULT_BINDERS;
           wishlist = Array.isArray(data.vault_data.wishlist) ? data.vault_data.wishlist : [];
           decks = Array.isArray(data.vault_data.decks) ? data.vault_data.decks : [];
+          marketListings = Array.isArray(data.vault_data.marketListings) ? data.vault_data.marketListings : [];
           localStorage.setItem('bm_dex_pc_cards_v2', JSON.stringify(cards));
           localStorage.setItem('bm_dex_pc_binders_v2', JSON.stringify(binders));
           localStorage.setItem('bm_dex_pc_wishlist_v1', JSON.stringify(wishlist));
           localStorage.setItem('bm_dex_pc_decks_v1', JSON.stringify(decks));
+      localStorage.setItem('bm_dex_pc_market_v1', JSON.stringify(marketListings));
+          localStorage.setItem('bm_dex_pc_market_v1', JSON.stringify(marketListings));
           updateCloudBadge('☁ Cloud Synced');
         } else {
           await pushVaultToSupabase();
@@ -2594,7 +2843,7 @@
     async function pushVaultToSupabase() {
       if (!sb || !currentUser) return;
       updateCloudBadge('☁ Saving...');
-      const payload = { cards, binders, wishlist, decks };
+      const payload = { cards, binders, wishlist, decks, marketListings };
       const { error } = await sb
         .from('user_vaults')
         .upsert({
@@ -4282,9 +4531,10 @@
             </div>
 
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px; flex-wrap:wrap;">
-              <div style="display:flex; gap:6px;">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="btn-secondary" style="color:var(--danger);" data-delete-card="${card.id}">Delete</button>
                 <button type="button" class="btn-secondary" data-duplicate-card="${card.id}" title="Create separate copy with different condition/language/finish">+ Duplicate Copy</button>
+                <button type="button" class="btn-secondary" style="color:var(--neon);" data-sell-vault-card="${card.id}" title="List this card for sale in Market">🏷️ Sell</button>
               </div>
               <button type="button" class="btn-neon" data-save-card="${card.id}">Save Changes</button>
             </div>
@@ -4389,7 +4639,7 @@
 
     // ==================== BACKUP & RESTORE ====================
     function exportCollectionBackup() {
-      const payload = { app: 'BurningMana Dex', exportedAt: new Date().toISOString(), cards, binders, wishlist, decks };
+      const payload = { app: 'BurningMana Dex', exportedAt: new Date().toISOString(), cards, binders, wishlist, decks, marketListings };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -4412,6 +4662,7 @@
           if (Array.isArray(data.binders)) binders = data.binders;
           if (Array.isArray(data.wishlist)) wishlist = data.wishlist;
           if (Array.isArray(data.decks)) decks = data.decks;
+          if (Array.isArray(data.marketListings)) marketListings = data.marketListings;
           saveState();
           updateMarketDropBadge();
           renderAll();
@@ -5295,6 +5546,43 @@
         return;
       }
 
+      const sellVaultBtn = e.target.closest('[data-sell-vault-card]');
+      if (sellVaultBtn) {
+        const card = cards.find(c => c.id === sellVaultBtn.dataset.sellVaultCard);
+        if (card) {
+          document.getElementById('cardDetailModal').classList.add('hidden');
+          openMarketListingModal(null, card);
+        }
+        return;
+      }
+
+      const mktSoldBtn = e.target.closest('[data-mkt-sold]');
+      if (mktSoldBtn) {
+        const item = marketListings.find(x => x.id === mktSoldBtn.dataset.mktSold);
+        if (item) {
+          item.status = 'sold';
+          saveState();
+          renderMarketSalesLedger();
+        }
+        return;
+      }
+
+      const mktEditBtn = e.target.closest('[data-mkt-edit]');
+      if (mktEditBtn) {
+        openMarketListingModal(mktEditBtn.dataset.mktEdit);
+        return;
+      }
+
+      const mktDelBtn = e.target.closest('[data-mkt-del]');
+      if (mktDelBtn) {
+        if (confirm('Remove this listing from your Market Ledger?')) {
+          marketListings = marketListings.filter(x => x.id !== mktDelBtn.dataset.mktDel);
+          saveState();
+          renderMarketSalesLedger();
+        }
+        return;
+      }
+
       const closeBtn = e.target.closest('[data-close]');
       if (closeBtn) return document.getElementById(closeBtn.dataset.close).classList.add('hidden');
     });
@@ -5640,12 +5928,263 @@
       }
     });
 
+
+    // ==================== MARKET SALES & STOCK LEDGER ====================
+    function setMarketSubTab(sub) {
+      marketSubTab = sub;
+      document.getElementById('mktTabRadarBtn')?.classList.toggle('active', sub === 'radar');
+      document.getElementById('mktTabSalesBtn')?.classList.toggle('active', sub === 'sales');
+      document.getElementById('marketRadarSubView')?.classList.toggle('hidden', sub !== 'radar');
+      document.getElementById('marketSalesSubView')?.classList.toggle('hidden', sub !== 'sales');
+      if (sub === 'sales') renderMarketSalesLedger();
+      else renderMarketView();
+    }
+
+    function renderMarketSalesLedger() {
+      const tbody = document.getElementById('salesLedgerTableBody');
+      if (!tbody) return;
+
+      const q = (document.getElementById('salesSearchInput')?.value || '').toLowerCase().trim();
+      const fGame = document.getElementById('salesFilterGame')?.value || 'all';
+      const fStatus = document.getElementById('salesFilterStatus')?.value || 'all';
+      const fCond = document.getElementById('salesFilterCondition')?.value || 'all';
+      const sortBy = document.getElementById('salesSortSelect')?.value || 'recent';
+
+      let listedCount = 0;
+      let listedUnits = 0;
+      let stockVal = 0;
+      let soldUnits = 0;
+      let soldTotal = 0;
+      let netProfitSold = 0;
+
+      marketListings.forEach(item => {
+        const qty = Number(item.qty || 1);
+        const price = Number(item.price || 0);
+        const cost = Number(item.cost || 0);
+        const rowTotal = price * qty;
+        const rowNet = ((price * 0.95) - cost) * qty;
+
+        if (item.status === 'listed' || item.status === 'reserved') {
+          listedCount++;
+          listedUnits += qty;
+          stockVal += rowTotal;
+        } else if (item.status === 'sold') {
+          soldUnits += qty;
+          soldTotal += rowTotal;
+          netProfitSold += rowNet;
+        }
+      });
+
+      document.getElementById('salesKpiListedCount').textContent = String(listedCount);
+      document.getElementById('salesKpiListedUnits').textContent = `${listedUnits} ${listedUnits === 1 ? 'unit' : 'units'} active`;
+      document.getElementById('salesKpiStockValue').textContent = `€${stockVal.toFixed(2)}`;
+      document.getElementById('salesKpiSoldTotal').textContent = `€${soldTotal.toFixed(2)}`;
+      document.getElementById('salesKpiSoldCount').textContent = `${soldUnits} ${soldUnits === 1 ? 'unit' : 'units'} sold`;
+      document.getElementById('salesKpiNetProfit').textContent = `€${netProfitSold.toFixed(2)}`;
+
+      let filtered = marketListings.filter(item => {
+        if (fGame !== 'all' && item.game !== fGame) return false;
+        if (fStatus !== 'all' && item.status !== fStatus) return false;
+        if (fCond !== 'all' && item.condition !== fCond) return false;
+        if (q && !(item.name || '').toLowerCase().includes(q) && !(item.set || '').toLowerCase().includes(q) && !(item.notes || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (sortBy === 'price_desc') filtered.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+      else if (sortBy === 'price_asc') filtered.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+      else if (sortBy === 'diff_desc') {
+        filtered.sort((a, b) => {
+          const da = a.trend > 0 ? ((a.price - a.trend) / a.trend) : -999;
+          const db = b.trend > 0 ? ((b.price - b.trend) / b.trend) : -999;
+          return db - da;
+        });
+      }
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-dim); padding:34px 12px;">No listings found. Click <strong>+ List Card for Sale</strong> or open any card in your Vault and click <strong>🏷️ Sell</strong>.</td></tr>`;
+        return;
+      }
+
+      const statusLabels = { listed: 'For Sale', reserved: 'Reserved', sold: 'Sold' };
+
+      tbody.innerHTML = filtered.map(item => {
+        const meta = GAMES[item.game] || GAMES.pokemon;
+        const langObj = getLanguageFlagObj(item.lang || 'EN');
+        const price = Number(item.price || 0);
+        const trend = Number(item.trend || 0);
+        const cost = Number(item.cost || 0);
+        const qty = Number(item.qty || 1);
+        const netTotal = ((price * 0.95) - cost) * qty;
+
+        let trendHtml = `<span style="color:var(--text-dim);">—</span>`;
+        if (trend > 0) {
+          const diffPct = (((price - trend) / trend) * 100).toFixed(1);
+          const cls = diffPct >= 0 ? 'pos' : 'neg';
+          const sign = diffPct > 0 ? '+' : '';
+          trendHtml = `<div class="mono">€${trend.toFixed(2)}</div><div class="mono ${cls}" style="font-size:10px;">${sign}${diffPct}%</div>`;
+        }
+
+        return `
+          <tr>
+            <td>
+              <div style="font-weight:700; color:#fff;">${item.name}</div>
+              <div style="font-size:10.5px; color:var(--text-muted);">${item.set || ''}${item.notes ? ` • ${item.notes}` : ''}</div>
+            </td>
+            <td><span class="badge-game ${meta.badgeCls}">${meta.short}</span></td>
+            <td><span style="display:inline-flex; align-items:center; gap:6px;">${langObj.svg} <span class="mono">${item.condition || 'NM'}</span></span></td>
+            <td class="text-right mono" style="font-weight:700;">${qty}</td>
+            <td class="text-right mono" style="font-weight:800; color:#fff;">€${price.toFixed(2)}</td>
+            <td class="text-right">${trendHtml}</td>
+            <td class="text-right mono" style="font-weight:700; color:var(--emerald);">€${netTotal.toFixed(2)}</td>
+            <td><span class="status-pill status-${item.status}">${statusLabels[item.status] || 'For Sale'}</span></td>
+            <td class="text-right">
+              <div style="display:inline-flex; gap:4px; justify-content:flex-end;">
+                ${item.status !== 'sold' ? `<button type="button" class="mkt-action-btn" data-mkt-sold="${item.id}" title="Mark as Sold">✓ Sold</button>` : ''}
+                <button type="button" class="mkt-action-btn" data-mkt-edit="${item.id}" title="Edit Listing">✎</button>
+                <button type="button" class="mkt-action-btn del" data-mkt-del="${item.id}" title="Delete Listing">✕</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openMarketListingModal(editId = null, prefillVaultCard = null) {
+      const modal = document.getElementById('marketListingModal');
+      const quickPick = document.getElementById('mktVaultQuickPick');
+
+      quickPick.innerHTML = `<option value="">-- Enter manually or pick from your Vault (${cards.length} cards) --</option>` +
+        cards.map(c => `<option value="${c.id}">[${GAMES[c.game]?.short}] ${c.name} (${c.setCode} #${c.number}) • €${Number(c.priceEur || 0).toFixed(2)}</option>`).join('');
+
+      if (editId) {
+        const item = marketListings.find(x => x.id === editId);
+        if (!item) return;
+        document.getElementById('mktModalTitle').textContent = 'Edit Sale Listing';
+        document.getElementById('mktEditId').value = item.id;
+        document.getElementById('mktInputName').value = item.name || '';
+        document.getElementById('mktInputSet').value = item.set || '';
+        document.getElementById('mktInputGame').value = item.game || 'pokemon';
+        document.getElementById('mktInputStatus').value = item.status || 'listed';
+        document.getElementById('mktInputCond').value = item.condition || 'NM';
+        document.getElementById('mktInputLang').value = item.lang || 'EN';
+        document.getElementById('mktInputQty').value = item.qty || 1;
+        document.getElementById('mktInputPrice').value = Number(item.price || 0).toFixed(2);
+        document.getElementById('mktInputTrend').value = item.trend ? Number(item.trend).toFixed(2) : '';
+        document.getElementById('mktInputCost').value = Number(item.cost || 0).toFixed(2);
+        document.getElementById('mktInputNotes').value = item.notes || '';
+      } else if (prefillVaultCard) {
+        document.getElementById('mktModalTitle').textContent = 'List Vault Card for Sale';
+        document.getElementById('mktEditId').value = '';
+        quickPick.value = prefillVaultCard.id;
+        document.getElementById('mktInputName').value = prefillVaultCard.name || '';
+        document.getElementById('mktInputSet').value = `${prefillVaultCard.setName || ''} (${prefillVaultCard.setCode} #${prefillVaultCard.number})`;
+        document.getElementById('mktInputGame').value = prefillVaultCard.game || 'pokemon';
+        document.getElementById('mktInputStatus').value = 'listed';
+        document.getElementById('mktInputCond').value = prefillVaultCard.condition || 'NM';
+        document.getElementById('mktInputLang').value = prefillVaultCard.language || 'EN';
+        document.getElementById('mktInputQty').value = prefillVaultCard.qty || 1;
+        document.getElementById('mktInputPrice').value = Number(prefillVaultCard.priceEur || 0).toFixed(2);
+        document.getElementById('mktInputTrend').value = Number(prefillVaultCard.priceEur || 0).toFixed(2);
+        document.getElementById('mktInputCost').value = '0.00';
+        document.getElementById('mktInputNotes').value = prefillVaultCard.finish && prefillVaultCard.finish !== 'Normal' ? prefillVaultCard.finish : '';
+      } else {
+        document.getElementById('mktModalTitle').textContent = 'List Card for Sale';
+        document.getElementById('mktEditId').value = '';
+        document.getElementById('mktInputName').value = '';
+        document.getElementById('mktInputSet').value = '';
+        document.getElementById('mktInputGame').value = activeGame || 'pokemon';
+        document.getElementById('mktInputStatus').value = 'listed';
+        document.getElementById('mktInputCond').value = 'NM';
+        document.getElementById('mktInputLang').value = 'EN';
+        document.getElementById('mktInputQty').value = 1;
+        document.getElementById('mktInputPrice').value = '';
+        document.getElementById('mktInputTrend').value = '';
+        document.getElementById('mktInputCost').value = '0.00';
+        document.getElementById('mktInputNotes').value = '';
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function copyActiveMarketListings() {
+      const active = marketListings.filter(x => x.status === 'listed');
+      if (!active.length) {
+        alert('No active "For Sale" listings to copy yet.');
+        return;
+      }
+      const lines = active.map(c =>
+        `${c.qty}x ${c.name} (${c.set || GAMES[c.game]?.short || ''}) [${c.condition}/${c.lang}] - €${Number(c.price || 0).toFixed(2)}`
+      ).join('\n');
+      navigator.clipboard.writeText(lines).then(() => {
+        alert(`Copied ${active.length} active listing(s) to clipboard!`);
+      });
+    }
+
+    document.getElementById('mktTabRadarBtn')?.addEventListener('click', () => setMarketSubTab('radar'));
+    document.getElementById('mktTabSalesBtn')?.addEventListener('click', () => setMarketSubTab('sales'));
+    document.getElementById('btnOpenNewListingModal')?.addEventListener('click', () => openMarketListingModal(null));
+    document.getElementById('btnOpenNewListingModal2')?.addEventListener('click', () => openMarketListingModal(null));
+    document.getElementById('btnCopyMarketList')?.addEventListener('click', copyActiveMarketListings);
+    document.getElementById('btnCopyMarketList2')?.addEventListener('click', copyActiveMarketListings);
+
+    document.getElementById('mktVaultQuickPick')?.addEventListener('change', (e) => {
+      const c = cards.find(x => x.id === e.target.value);
+      if (!c) return;
+      document.getElementById('mktInputName').value = c.name || '';
+      document.getElementById('mktInputSet').value = `${c.setName || ''} (${c.setCode} #${c.number})`;
+      document.getElementById('mktInputGame').value = c.game || 'pokemon';
+      document.getElementById('mktInputCond').value = c.condition || 'NM';
+      document.getElementById('mktInputLang').value = c.language || 'EN';
+      document.getElementById('mktInputQty').value = c.qty || 1;
+      document.getElementById('mktInputPrice').value = Number(c.priceEur || 0).toFixed(2);
+      document.getElementById('mktInputTrend').value = Number(c.priceEur || 0).toFixed(2);
+      document.getElementById('mktInputNotes').value = c.finish && c.finish !== 'Normal' ? c.finish : '';
+    });
+
+    document.getElementById('btnSaveMarketListing')?.addEventListener('click', () => {
+      const name = (document.getElementById('mktInputName').value || '').trim();
+      if (!name) return alert('Please enter the card name.');
+
+      const editId = document.getElementById('mktEditId').value;
+      const payload = {
+        name,
+        set: (document.getElementById('mktInputSet').value || '').trim(),
+        game: document.getElementById('mktInputGame').value,
+        status: document.getElementById('mktInputStatus').value,
+        condition: document.getElementById('mktInputCond').value,
+        lang: document.getElementById('mktInputLang').value,
+        qty: Math.max(1, parseInt(document.getElementById('mktInputQty').value, 10) || 1),
+        price: Math.max(0, parseFloat(document.getElementById('mktInputPrice').value) || 0),
+        trend: Math.max(0, parseFloat(document.getElementById('mktInputTrend').value) || 0),
+        cost: Math.max(0, parseFloat(document.getElementById('mktInputCost').value) || 0),
+        notes: (document.getElementById('mktInputNotes').value || '').trim()
+      };
+
+      if (editId) {
+        const idx = marketListings.findIndex(x => x.id === editId);
+        if (idx !== -1) marketListings[idx] = { ...marketListings[idx], ...payload };
+      } else {
+        marketListings.unshift({ id: `mkt-${Date.now()}`, ...payload });
+      }
+
+      saveState();
+      document.getElementById('marketListingModal').classList.add('hidden');
+      switchTab('market');
+      setMarketSubTab('sales');
+    });
+
+    ['salesSearchInput', 'salesFilterGame', 'salesFilterStatus', 'salesFilterCondition', 'salesSortSelect'].forEach(id => {
+      document.getElementById(id)?.addEventListener('input', renderMarketSalesLedger);
+      document.getElementById(id)?.addEventListener('change', renderMarketSalesLedger);
+    });
+
     function renderAll() {
       renderGameHubs();
       renderCollection();
       renderBinderView();
       renderDeckView();
       renderWishListView();
+      renderMarketSalesLedger();
       updateMarketDropBadge();
     }
   </script>
