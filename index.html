@@ -1488,6 +1488,14 @@
             <option value="mtg">Magic: The Gathering</option>
             <option value="lorcana">Disney Lorcana</option>
           </select>
+          <select id="apiLangSelect" class="select-dark" title="Card Print Language">
+            <option value="all">🌐 All Languages</option>
+            <option value="EN">🇬🇧 English (EN)</option>
+            <option value="PT">🇵🇹 Português (PT)</option>
+            <option value="JP">🇯🇵 日本語 (JP)</option>
+            <option value="ZH">🇨🇳 中文 (ZH)</option>
+            <option value="KO">🇰🇷 한국어 (KO)</option>
+          </select>
           <input type="text" id="apiSearchInput" class="input-dark search-grow" placeholder="Card name (optional if Set or Rarity is chosen)..." />
           <input type="text" id="apiSetInput" class="input-dark" style="min-width:210px;" list="apiSetDatalist" placeholder="Select or type Set for full list..." />
           <datalist id="apiSetDatalist"></datalist>
@@ -1597,6 +1605,8 @@
                 <option value="EN">EN</option>
                 <option value="PT">PT</option>
                 <option value="JP">JP</option>
+                <option value="ZH">ZH</option>
+                <option value="KO">KO</option>
                 <option value="ES">ES</option>
                 <option value="FR">FR</option>
                 <option value="DE">DE</option>
@@ -1885,6 +1895,8 @@
                 <option value="EN" selected>EN</option>
                 <option value="PT">PT</option>
                 <option value="JP">JP</option>
+                <option value="ZH">ZH</option>
+                <option value="KO">KO</option>
                 <option value="ES">ES</option>
                 <option value="FR">FR</option>
                 <option value="DE">DE</option>
@@ -2376,6 +2388,16 @@
         svg: `<svg class="flag-svg" viewBox="0 0 60 40"><rect width="60" height="40" fill="#ffffff"/><circle cx="30" cy="20" r="10" fill="#BC002D"/></svg>`
       },
       {
+        code: 'ZH',
+        label: '中文 (Chinese)',
+        svg: `<svg class="flag-svg" viewBox="0 0 60 40"><rect width="60" height="40" fill="#DE2910"/><polygon points="12,5 13.8,10.5 19.5,10.5 14.9,13.8 16.6,19.2 12,15.9 7.4,19.2 9.1,13.8 4.5,10.5 10.2,10.5" fill="#FFDE00"/></svg>`
+      },
+      {
+        code: 'KO',
+        label: '한국어 (Korean)',
+        svg: `<svg class="flag-svg" viewBox="0 0 60 40"><rect width="60" height="40" fill="#ffffff"/><circle cx="30" cy="20" r="9" fill="#CD2E3A"/><path d="M21,20 A9,9 0 0,0 39,20 A4.5,4.5 0 0,0 30,20 A4.5,4.5 0 0,1 21,20 Z" fill="#0047A0"/></svg>`
+      },
+      {
         code: 'ES',
         label: 'Español',
         svg: `<svg class="flag-svg" viewBox="0 0 60 40"><rect width="60" height="40" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/></svg>`
@@ -2396,6 +2418,18 @@
         svg: `<svg class="flag-svg" viewBox="0 0 60 40"><rect width="20" height="40" fill="#009246"/><rect x="20" width="20" height="40" fill="#ffffff"/><rect x="40" width="20" height="40" fill="#CE2B37"/></svg>`
       }
     ];
+
+    function handleSmartCardImgError(imgEl, fallbackSvg) {
+      const currentSrc = imgEl.getAttribute('src') || '';
+      const tcgdexLangMatch = currentSrc.match(/^(https:\/\/assets\.tcgdex\.net\/)(pt|ja|zh-tw|zh-cn|ko|es|fr|de|it)(\/.+)$/i);
+      if (tcgdexLangMatch && !imgEl.dataset.triedEnFallback) {
+        imgEl.dataset.triedEnFallback = '1';
+        imgEl.src = `${tcgdexLangMatch[1]}en${tcgdexLangMatch[3]}`;
+        return;
+      }
+      imgEl.onerror = null;
+      imgEl.src = fallbackSvg;
+    }
 
     function getLanguageFlagObj(code) {
       return LANGUAGE_FLAGS.find(l => l.code === (code || 'EN')) || LANGUAGE_FLAGS[0];
@@ -3141,7 +3175,7 @@
           <div class="tcg-card" data-open-card="${card.id}">
             <div style="width:100%;">
               <div class="card-art-wrap ${isFoil ? 'foil-shimmer' : ''}">
-                <img src="${card.image}" alt="${card.name}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}';" />
+                <img src="${card.image}" alt="${card.name}" loading="lazy" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
                 <span class="lang-flag-pill" title="Language: ${langObj.label}">${langObj.svg}</span>
                 <span class="qty-badge">×${card.qty}</span>
                 <div class="card-bottom-tags">
@@ -3177,7 +3211,7 @@
         const allocText = allocs.length ? allocs.map(a => a.label).join(' • ') : 'Loose / Unassigned';
         return `
           <tr class="clickable-row" data-open-card="${card.id}">
-            <td><div class="td-card"><img src="${card.image}" class="td-thumb" onerror="this.onerror=null;this.src='${fallbackImg}';" /><div><div>${card.name}</div><div style="font-size:10px; color:var(--text-dim); font-weight:400;">${card.finish || 'Normal'} • ${card.rarity}</div></div></div></td>
+            <td><div class="td-card"><img src="${card.image}" class="td-thumb" onerror="handleSmartCardImgError(this, '${fallbackImg}')" /><div><div>${card.name}</div><div style="font-size:10px; color:var(--text-dim); font-weight:400;">${card.finish || 'Normal'} • ${card.rarity}</div></div></div></td>
             <td style="color:var(--text-muted);">${card.setCode} #${card.number}</td>
             <td><span style="display:inline-flex; align-items:center; gap:6px;">${langObj.svg} <span class="mono">${card.condition || 'NM'}</span></span></td>
             <td style="color:var(--text-muted); font-size:11px;">${allocText}</td>
@@ -3693,7 +3727,7 @@
             <div class="tcg-card" style="cursor:default;">
               <div style="width:100%;">
                 <div class="card-art-wrap foil-shimmer">
-                  <img src="${item.image}" alt="${item.name}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}';" />
+                  <img src="${item.image}" alt="${item.name}" loading="lazy" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
                   <div class="card-bottom-tags">
                     <span class="mini-tag">${item.rarity}</span>
                     <span class="mini-tag neon">${item.setCode} #${item.number}</span>
@@ -3951,26 +3985,56 @@
     const _setListCache = { pokemon: null, mtg: null, lorcana: null };
     const _setReleaseDateMap = {};
 
+    const TCGDEX_LANG_MAP = {
+      EN: 'en',
+      PT: 'pt',
+      JP: 'ja',
+      ZH: 'zh-tw',
+      KO: 'ko'
+    };
+
+    const SCRYFALL_LANG_MAP = {
+      EN: 'en',
+      PT: 'pt',
+      JP: 'ja',
+      ZH: 'zhs',
+      KO: 'ko'
+    };
+
     async function populateSetDatalistForGame(game) {
       const dl = document.getElementById('apiSetDatalist');
       if (!dl) return;
       dl.innerHTML = '';
+      const selectedLang = document.getElementById('apiLangSelect')?.value || 'all';
+      const cacheKey = `${game}:${selectedLang}`;
+
       try {
-        if (!_setListCache[game]) {
+        if (!_setListCache[cacheKey]) {
           if (game === 'pokemon') {
-            const r = await fetch('https://api.tcgdex.net/v2/en/sets');
+            const tcgLang = TCGDEX_LANG_MAP[selectedLang] || 'en';
+            const r = await fetch(`https://api.tcgdex.net/v2/${tcgLang}/sets`);
+            let combined = [];
             if (r.ok) {
               const arr = await r.json();
-              _setListCache.pokemon = (Array.isArray(arr) ? arr : []).reverse().map(s => {
+              combined = (Array.isArray(arr) ? arr : []).reverse().map(s => {
                 if (s.releaseDate) _setReleaseDateMap[`pokemon:${s.id.toLowerCase()}`] = s.releaseDate;
                 return { code: s.id, name: s.name, label: `${s.name} (${s.id.toUpperCase()})` };
               });
             }
+            if (selectedLang === 'JP' || selectedLang === 'all') {
+              const openSets = await fetchOpenTcgSets('pokemon');
+              openSets.filter(s => s._cat === 'pokemon-jp').forEach(s => {
+                if (!combined.some(x => x.code.toLowerCase() === s._code.toLowerCase())) {
+                  combined.push({ code: s._code, name: s._name, label: `${s._name} [JP] (${s._code})` });
+                }
+              });
+            }
+            _setListCache[cacheKey] = combined;
           } else if (game === 'mtg') {
             const r = await fetch('https://api.scryfall.com/sets');
             if (r.ok) {
               const d = await r.json();
-              _setListCache.mtg = (d.data || []).map(s => {
+              _setListCache[cacheKey] = (d.data || []).map(s => {
                 if (s.released_at) _setReleaseDateMap[`mtg:${s.code.toLowerCase()}`] = s.released_at;
                 return { code: s.code, name: s.name, label: `${s.name} (${s.code.toUpperCase()})` };
               });
@@ -3979,14 +4043,14 @@
             const r = await fetch('https://api.lorcast.com/v0/sets');
             if (r.ok) {
               const d = await r.json();
-              _setListCache.lorcana = (d.results || []).reverse().map(s => {
+              _setListCache[cacheKey] = (d.results || []).reverse().map(s => {
                 if (s.released_at) _setReleaseDateMap[`lorcana:${String(s.code).toLowerCase()}`] = s.released_at;
                 return { code: s.code, name: s.name, label: `${s.name} (${String(s.code).toUpperCase()})` };
               });
             }
           }
         }
-        dl.innerHTML = (_setListCache[game] || []).map(e => `<option value="${e.label}"></option>`).join('');
+        dl.innerHTML = (_setListCache[cacheKey] || []).map(e => `<option value="${e.label}"></option>`).join('');
       } catch (e) {}
     }
 
@@ -4062,7 +4126,7 @@
         <div class="api-item">
           <div>
             <div class="api-item-art-wrap ${item.isFoilVersion ? 'foil-shimmer' : ''}">
-              <img src="${item.image}" loading="lazy" onerror="this.onerror=null;this.src='${makeFallbackCardArt(item.game, item.name, item.setCode, item.number, item.rarity)}';" />
+              <img src="${item.image}" loading="lazy" onerror="handleSmartCardImgError(this, '${makeFallbackCardArt(item.game, item.name, item.setCode, item.number, item.rarity)}')" />
               ${item.isFoilVersion ? `<span class="qty-badge" style="color:var(--neon); border-color:var(--neon-border); font-size:9.5px;">✦ ${item.finish || 'Foil'}</span>` : ''}
               <div class="api-hover-overlay">
                 <button type="button" class="api-hover-btn col" data-import-idx="${idx}" data-import-dest="collection">+ Collection</button>
@@ -4082,6 +4146,7 @@
 
     async function executeLiveApiSearch() {
       const game = document.getElementById('apiGameSelect').value;
+      const selectedLang = document.getElementById('apiLangSelect')?.value || 'all';
       const query = (document.getElementById('apiSearchInput').value || '').trim();
       const rawSetVal = (document.getElementById('apiSetInput').value || '').trim();
       const setInfo = extractSetQueryInfo(rawSetVal, game);
@@ -4096,139 +4161,142 @@
         return;
       }
 
-      resultsEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:50px 14px; font-size:12px; color:var(--neon);" class="mono">Fetching all printings &amp; foil variants from ${GAMES[game].name} database...</div>`;
+      resultsEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:50px 14px; font-size:12px; color:var(--neon);" class="mono">Fetching ${selectedLang === 'all' ? 'Multi-Language' : selectedLang} printings from ${GAMES[game].name}...</div>`;
       countBadge.textContent = 'Loading...';
 
       let rawItems = [];
       try {
         if (game === 'pokemon') {
-          let baseCards = [];
-          let resolvedSetMeta = null;
+          const langsToQuery = selectedLang === 'all'
+            ? [
+                { code: 'EN', apiLang: 'en' },
+                { code: 'PT', apiLang: 'pt' },
+                { code: 'JP', apiLang: 'ja' },
+                { code: 'ZH', apiLang: 'zh-tw' },
+                { code: 'KO', apiLang: 'ko' }
+              ]
+            : [{ code: selectedLang, apiLang: TCGDEX_LANG_MAP[selectedLang] || 'en' }];
 
-          if (setInfo.code && !query) {
-            const setRes = await fetch(`https://api.tcgdex.net/v2/en/sets/${encodeURIComponent(setInfo.code.toLowerCase())}`);
-            if (setRes.ok) {
-              const setData = await setRes.json();
-              resolvedSetMeta = setData;
-              baseCards = (setData.cards || []).map(c => ({
-                id: c.id,
-                localId: c.localId,
-                name: c.name,
-                image: c.image,
-                set: { id: setData.id, name: setData.name, cardCount: setData.cardCount, releaseDate: setData.releaseDate }
-              }));
-            }
-          }
+          const perLangLimit = selectedLang === 'all' ? 22 : (setInfo.code && !query ? 240 : 75);
 
-          if (!baseCards.length) {
-            let url = 'https://api.tcgdex.net/v2/en/cards';
-            const params = [];
-            if (query) params.push(`name=${encodeURIComponent(query)}`);
-            if (setInfo.code) params.push(`set.id=${encodeURIComponent(setInfo.code.toLowerCase())}`);
-            else if (setInfo.nameOnly) params.push(`set.name=${encodeURIComponent(setInfo.nameOnly)}`);
-            if (params.length) url += `?${params.join('&')}`;
+          const langBatches = await Promise.all(
+            langsToQuery.map(async ({ code: langCode, apiLang }) => {
+              let baseCards = [];
+              let resolvedSetMeta = null;
 
-            const res = await fetch(url);
-            if (!res.ok) throw new Error('TCGdex failed');
-            const list = await res.json();
-            baseCards = Array.isArray(list) ? list : [];
-          }
-
-          const fetchLimit = setInfo.code && !query ? 260 : 80;
-          const sliced = baseCards.slice(0, fetchLimit);
-
-          const detailedList = await Promise.all(
-            sliced.map(async (b) => {
-              try {
-                const detailRes = await fetch(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(b.id)}`);
-                if (!detailRes.ok) return [b];
-                const d = await detailRes.json();
-                const cm = d.pricing?.cardmarket || {};
-                const normalEur = Number(cm.trend || cm.avg || cm.low || 0);
-                const holoEur = Number(cm['trend-holo'] || cm['avg-holo'] || cm['low-holo'] || 0);
-                const setId = (d.set?.id || resolvedSetMeta?.id || 'PKM').toUpperCase();
-                const setName = d.set?.name || resolvedSetMeta?.name || 'Pokémon TCG';
-                const totalCards = d.set?.cardCount?.official || resolvedSetMeta?.cardCount?.official || '?';
-                const releaseDate = d.set?.releaseDate || resolvedSetMeta?.releaseDate || _setReleaseDateMap[`pokemon:${setId.toLowerCase()}`] || '';
-                const imgUrl = d.image ? `${d.image}/high.webp` : makeFallbackCardArt('pokemon', d.name, setId, d.localId, d.rarity);
-                const variants = d.variants || {};
-
-                const commonMeta = {
-                  game: 'pokemon',
-                  apiSource: 'tcgdex',
-                  apiId: d.id,
-                  name: d.name,
-                  setName,
-                  setCode: setId,
-                  number: `${d.localId}/${totalCards}`,
-                  rarity: d.rarity || 'Common',
-                  releaseDate,
-                  typeLine: `${d.category || 'Pokémon'}${d.hp ? ' • ' + d.hp + ' HP' : ''}${(d.types || []).length ? ' • ' + d.types.join('/') : ''}`,
-                  cmc: (d.attacks?.[0]?.cost || []).length || 0,
-                  artist: d.illustrator || '',
-                  image: imgUrl
-                };
-
-                const expanded = [];
-                if (variants.normal !== false) {
-                  expanded.push({
-                    ...commonMeta,
-                    finish: 'Normal',
-                    isFoilVersion: false,
-                    variantLabel: `${d.rarity || 'Regular'} (Normal)`,
-                    priceEur: normalEur || holoEur
-                  });
+              if (setInfo.code && !query) {
+                const setRes = await fetch(`https://api.tcgdex.net/v2/${apiLang}/sets/${encodeURIComponent(setInfo.code.toLowerCase())}`);
+                if (setRes.ok) {
+                  const setData = await setRes.json();
+                  resolvedSetMeta = setData;
+                  baseCards = (setData.cards || []).map(c => ({
+                    id: c.id,
+                    localId: c.localId,
+                    name: c.name,
+                    image: c.image,
+                    set: { id: setData.id, name: setData.name, cardCount: setData.cardCount, releaseDate: setData.releaseDate }
+                  }));
                 }
-                if (variants.reverse) {
-                  expanded.push({
-                    ...commonMeta,
-                    finish: 'Reverse Holo',
-                    isFoilVersion: true,
-                    variantLabel: `${d.rarity || 'Reverse'} • Reverse Holo`,
-                    priceEur: holoEur || normalEur
-                  });
-                }
-                if (variants.holo || (variants.normal === false && !variants.reverse)) {
-                  expanded.push({
-                    ...commonMeta,
-                    finish: 'Holofoil',
-                    isFoilVersion: true,
-                    variantLabel: `${d.rarity || 'Holo'} • Holofoil`,
-                    priceEur: holoEur || normalEur
-                  });
-                }
-                return expanded.length ? expanded : [{
-                  ...commonMeta,
-                  finish: 'Normal',
-                  isFoilVersion: false,
-                  variantLabel: d.rarity || 'Regular',
-                  priceEur: normalEur || holoEur
-                }];
-              } catch (e) {
-                return [{
-                  game: 'pokemon',
-                  apiSource: 'tcgdex',
-                  apiId: b.id,
-                  name: b.name,
-                  setName: b.set?.name || 'Pokémon TCG',
-                  setCode: (b.set?.id || 'PKM').toUpperCase(),
-                  number: b.localId || '?',
-                  rarity: 'Card',
-                  finish: 'Normal',
-                  isFoilVersion: false,
-                  variantLabel: 'Regular',
-                  priceEur: 0,
-                  image: b.image ? `${b.image}/high.webp` : makeFallbackCardArt('pokemon', b.name, 'PKM', b.localId, 'Card')
-                }];
               }
+
+              if (!baseCards.length) {
+                let url = `https://api.tcgdex.net/v2/${apiLang}/cards`;
+                const params = [];
+                if (query) params.push(`name=${encodeURIComponent(query)}`);
+                if (setInfo.code) params.push(`set.id=${encodeURIComponent(setInfo.code.toLowerCase())}`);
+                else if (setInfo.nameOnly) params.push(`set.name=${encodeURIComponent(setInfo.nameOnly)}`);
+                if (params.length) url += `?${params.join('&')}`;
+
+                const res = await fetch(url);
+                if (!res.ok) return [];
+                const list = await res.json();
+                baseCards = Array.isArray(list) ? list : [];
+              }
+
+              const sliced = baseCards.slice(0, perLangLimit);
+              const detailed = await Promise.all(
+                sliced.map(async (b) => {
+                  try {
+                    const detailRes = await fetch(`https://api.tcgdex.net/v2/${apiLang}/cards/${encodeURIComponent(b.id)}`);
+                    if (!detailRes.ok) return [];
+                    const d = await detailRes.json();
+                    const cm = d.pricing?.cardmarket || {};
+                    const normalEur = Number(cm.trend || cm.avg || cm.low || 0);
+                    const holoEur = Number(cm['trend-holo'] || cm['avg-holo'] || cm['low-holo'] || 0);
+                    const setId = (d.set?.id || resolvedSetMeta?.id || 'PKM').toUpperCase();
+                    const setName = d.set?.name || resolvedSetMeta?.name || 'Pokémon TCG';
+                    const totalCards = d.set?.cardCount?.official || resolvedSetMeta?.cardCount?.official || '?';
+                    const releaseDate = d.set?.releaseDate || resolvedSetMeta?.releaseDate || _setReleaseDateMap[`pokemon:${setId.toLowerCase()}`] || '';
+
+                    const imgUrl = d.image
+                      ? `${d.image}/high.webp`
+                      : `https://assets.tcgdex.net/en/${(d.set?.serie?.id || setId.replace(/[0-9.]/g, '') || 'sv').toLowerCase()}/${setId.toLowerCase()}/${d.localId}/high.webp`;
+
+                    const variants = d.variants || {};
+                    const commonMeta = {
+                      game: 'pokemon',
+                      apiSource: `tcgdex:${apiLang}`,
+                      apiId: d.id,
+                      language: langCode,
+                      name: d.name,
+                      setName,
+                      setCode: setId,
+                      number: `${d.localId}/${totalCards}`,
+                      rarity: d.rarity || 'Common',
+                      releaseDate,
+                      typeLine: `${d.category || 'Pokémon'}${d.hp ? ' • ' + d.hp + ' HP' : ''}`,
+                      cmc: (d.attacks?.[0]?.cost || []).length || 0,
+                      artist: d.illustrator || '',
+                      image: imgUrl
+                    };
+
+                    const expanded = [];
+                    if (variants.normal !== false) {
+                      expanded.push({
+                        ...commonMeta,
+                        finish: 'Normal',
+                        isFoilVersion: false,
+                        variantLabel: `[${langCode}] ${d.rarity || 'Regular'} (Normal)`,
+                        priceEur: normalEur || holoEur
+                      });
+                    }
+                    if (variants.reverse) {
+                      expanded.push({
+                        ...commonMeta,
+                        finish: 'Reverse Holo',
+                        isFoilVersion: true,
+                        variantLabel: `[${langCode}] Reverse Holo`,
+                        priceEur: holoEur || normalEur
+                      });
+                    }
+                    if (variants.holo || (variants.normal === false && !variants.reverse)) {
+                      expanded.push({
+                        ...commonMeta,
+                        finish: 'Holofoil',
+                        isFoilVersion: true,
+                        variantLabel: `[${langCode}] Holofoil`,
+                        priceEur: holoEur || normalEur
+                      });
+                    }
+                    return expanded;
+                  } catch (e) {
+                    return [];
+                  }
+                })
+              );
+              return detailed.flat();
             })
           );
-          rawItems = detailedList.flat();
+
+          rawItems = langBatches.flat();
         } else if (game === 'mtg') {
           let scryParts = [];
           if (query) scryParts.push(query);
           if (setInfo.code) scryParts.push(`e:${setInfo.code.toLowerCase()}`);
           else if (setInfo.nameOnly) scryParts.push(`e:"${setInfo.nameOnly}"`);
+
+          if (selectedLang === 'all') scryParts.push('lang:any');
+          else scryParts.push(`lang:${SCRYFALL_LANG_MAP[selectedLang] || 'en'}`);
 
           if (eraFilter === 'mtg_recent') scryParts.push('year>=2021');
           else if (eraFilter === 'mtg_modern') scryParts.push('year>=2003 year<=2020');
@@ -4246,37 +4314,29 @@
           if (!res.ok) throw new Error('Scryfall empty');
           const data = await res.json();
 
-          let allData = data.data || [];
-          if (setInfo.code && !query && data.has_more && data.next_page) {
-            try {
-              const p2 = await fetch(data.next_page);
-              if (p2.ok) {
-                const d2 = await p2.json();
-                allData = allData.concat(d2.data || []);
-              }
-            } catch (e) {}
-          }
-
-          rawItems = allData.flatMap(c => {
+          rawItems = (data.data || []).flatMap(c => {
+            const scryLangRev = { en: 'EN', pt: 'PT', ja: 'JP', zhs: 'ZH', zht: 'ZH', ko: 'KO', es: 'ES', fr: 'FR', de: 'DE', it: 'IT' };
+            const cardLang = scryLangRev[c.lang] || (selectedLang !== 'all' ? selectedLang : 'EN');
             const normalPrice = parseFloat(c.prices?.eur || 0);
             const foilPrice = parseFloat(c.prices?.eur_foil || c.prices?.eur_etched || 0);
             const finishes = Array.isArray(c.finishes) && c.finishes.length ? c.finishes : ['nonfoil'];
             const rarityTitle = c.rarity ? (c.rarity.charAt(0).toUpperCase() + c.rarity.slice(1)) : 'Rare';
-            const frameTags = (c.frame_effects || []).map(f => f.charAt(0).toUpperCase() + f.slice(1)).join(', ');
             const artImg = c.image_uris?.normal || c.card_faces?.[0]?.image_uris?.normal || makeFallbackCardArt('mtg', c.name, c.set.toUpperCase(), c.collector_number, rarityTitle);
+            const displayName = c.printed_name || c.name;
 
             const baseObj = {
               game: 'mtg',
               apiSource: 'scryfall',
               apiId: c.id,
-              name: c.name,
+              language: cardLang,
+              name: displayName,
               setName: c.set_name,
               setCode: c.set.toUpperCase(),
               number: c.collector_number,
               rarity: rarityTitle,
               frameEffects: c.frame_effects || [],
               releaseDate: c.released_at || '',
-              typeLine: c.type_line || 'Magic Card',
+              typeLine: c.printed_type_line || c.type_line || 'Magic Card',
               cmc: Number(c.cmc || 0),
               artist: c.artist || '',
               image: artImg
@@ -4284,39 +4344,12 @@
 
             const expanded = [];
             if (finishes.includes('nonfoil')) {
-              expanded.push({
-                ...baseObj,
-                finish: 'Non-Foil',
-                isFoilVersion: false,
-                variantLabel: `${rarityTitle}${frameTags ? ' • ' + frameTags : ''} (Non-Foil)`,
-                priceEur: normalPrice || foilPrice
-              });
+              expanded.push({ ...baseObj, finish: 'Non-Foil', isFoilVersion: false, variantLabel: `[${cardLang}] ${rarityTitle} (Non-Foil)`, priceEur: normalPrice || foilPrice });
             }
             if (finishes.includes('foil')) {
-              expanded.push({
-                ...baseObj,
-                finish: 'Traditional Foil',
-                isFoilVersion: true,
-                variantLabel: `${rarityTitle}${frameTags ? ' • ' + frameTags : ''} • Foil`,
-                priceEur: foilPrice || normalPrice
-              });
+              expanded.push({ ...baseObj, finish: 'Traditional Foil', isFoilVersion: true, variantLabel: `[${cardLang}] ${rarityTitle} • Foil`, priceEur: foilPrice || normalPrice });
             }
-            if (finishes.includes('etched')) {
-              expanded.push({
-                ...baseObj,
-                finish: 'Etched Foil',
-                isFoilVersion: true,
-                variantLabel: `${rarityTitle} • Etched Foil`,
-                priceEur: foilPrice || normalPrice
-              });
-            }
-            return expanded.length ? expanded : [{
-              ...baseObj,
-              finish: 'Non-Foil',
-              isFoilVersion: false,
-              variantLabel: rarityTitle,
-              priceEur: normalPrice || foilPrice
-            }];
+            return expanded;
           });
         } else if (game === 'lorcana') {
           let lorParts = [];
@@ -4333,98 +4366,59 @@
           const res = await fetch(url);
           if (!res.ok) throw new Error('Lorcast empty');
           const data = await res.json();
-          let list = data.results || [];
-          if (setInfo.raw && !setInfo.code) {
-            const sLow = setInfo.nameOnly.toLowerCase();
-            list = list.filter(c => (c.set?.name || '').toLowerCase().includes(sLow));
-          }
+          const cardLang = selectedLang !== 'all' ? selectedLang : 'EN';
 
-          rawItems = list.flatMap(c => {
+          rawItems = (data.results || []).flatMap(c => {
             const fullName = c.version ? `${c.name} — ${c.version}` : c.name;
             const setCode = String(c.set?.code || 'LOR').toUpperCase();
             const num = String(c.collector_number || '1');
             const rarity = c.rarity || 'Common';
-            const rLow = rarity.toLowerCase();
-            const usdNorm = parseFloat(c.prices?.usd || 0);
-            const usdFoil = parseFloat(c.prices?.usd_foil || 0);
-            const eurNorm = Number((usdNorm * 0.92).toFixed(2));
-            const eurFoil = Number((usdFoil * 0.92).toFixed(2));
-            const isAltOnly = rLow.includes('iconic') || rLow.includes('enchanted') || rLow.includes('epic');
+            const eurNorm = Number((parseFloat(c.prices?.usd || 0) * 0.92).toFixed(2));
+            const eurFoil = Number((parseFloat(c.prices?.usd_foil || 0) * 0.92).toFixed(2));
 
             const baseLor = {
               game: 'lorcana',
               apiSource: 'lorcast',
               apiId: c.id,
+              language: cardLang,
               name: fullName,
               setName: c.set?.name || 'Disney Lorcana',
               setCode,
               number: num,
               rarity,
-              releaseDate: c.released_at || _setReleaseDateMap[`lorcana:${setCode.toLowerCase()}`] || '',
-              typeLine: `${(c.type || []).join(' ')}${c.ink ? ' • ' + c.ink + ' Ink' : ''}${c.cost !== undefined ? ' • Cost ' + c.cost : ''}`,
+              releaseDate: c.released_at || '',
+              typeLine: `${(c.type || []).join(' ')}`,
               cmc: Number(c.cost || 0),
               artist: (c.illustrators || []).join(', '),
               image: c.image_uris?.digital?.normal || makeFallbackCardArt('lorcana', fullName, setCode, num, rarity)
             };
 
-            if (isAltOnly) {
-              return [{
-                ...baseLor,
-                finish: rarity,
-                isFoilVersion: true,
-                variantLabel: `${rarity} (Foil)`,
-                priceEur: eurFoil || eurNorm
-              }];
-            }
-
             return [
-              {
-                ...baseLor,
-                finish: 'Normal',
-                isFoilVersion: false,
-                variantLabel: `${rarity} (Normal)`,
-                priceEur: eurNorm || eurFoil
-              },
-              {
-                ...baseLor,
-                finish: 'Cold Foil',
-                isFoilVersion: true,
-                variantLabel: `${rarity} • Cold Foil`,
-                priceEur: eurFoil || eurNorm
-              }
+              { ...baseLor, finish: 'Normal', isFoilVersion: false, variantLabel: `[${cardLang}] ${rarity} (Normal)`, priceEur: eurNorm || eurFoil },
+              { ...baseLor, finish: 'Cold Foil', isFoilVersion: true, variantLabel: `[${cardLang}] ${rarity} • Cold Foil`, priceEur: eurFoil || eurNorm }
             ];
           });
         }
 
-        if (!rawItems.length || (game === 'pokemon' && (rawSetVal.toLowerCase().includes('jp') || query.toLowerCase().includes('jp')))) {
-          countBadge.textContent = 'Checking Open TCG API...';
+        if (game === 'pokemon' && (selectedLang === 'JP' || selectedLang === 'all' || !rawItems.length)) {
           const openTcgExtra = await searchOpenTcgFallback(game, query, setInfo);
-          if (openTcgExtra.length) {
-            rawItems = [...rawItems, ...openTcgExtra];
-          }
+          const jpOnly = openTcgExtra.filter(x => x.apiSource === 'opentcg:pokemon-jp').map(x => ({ ...x, language: 'JP' }));
+          if (jpOnly.length) rawItems = [...rawItems, ...jpOnly];
         }
 
         window._rawApiSearchResults = rawItems;
         applySortAndFiltersToSearchResults();
       } catch (e) {
-        try {
-          countBadge.textContent = 'Checking Open TCG API...';
-          const fallbackItems = await searchOpenTcgFallback(game, query, setInfo);
-          if (fallbackItems.length) {
-            window._rawApiSearchResults = fallbackItems;
-            applySortAndFiltersToSearchResults();
-            return;
-          }
-        } catch (e2) {}
         window._rawApiSearchResults = [];
         countBadge.textContent = '0 results';
-        resultsEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 16px; font-size:12px; color:var(--text-muted);">No cards returned by API for this query. Try another spelling, select a Set from the dropdown, or switch to <strong>✍️ Manual Entry</strong>.</div>`;
+        resultsEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 16px; font-size:12px; color:var(--text-muted);">No cards returned by API for this query. Try another spelling, switch language, or use <strong>✍️ Manual Entry</strong>.</div>`;
       }
     }
 
     function importApiCard(idx, destination = 'collection') {
       const item = (window._lastSearchResults || [])[idx];
       if (!item) return;
+      const cardLang = item.language || (document.getElementById('apiLangSelect')?.value !== 'all' ? document.getElementById('apiLangSelect').value : 'EN');
 
       if (destination === 'wishlist') {
         const exists = wishlist.find(w => w.game === item.game && w.name === item.name && w.setCode === item.setCode && w.number === item.number && (w.finish || '') === (item.finish || ''));
@@ -4434,6 +4428,7 @@
             game: item.game,
             apiSource: item.apiSource || '',
             apiId: item.apiId || '',
+            language: cardLang,
             name: item.name,
             setName: item.setName,
             setCode: item.setCode,
@@ -4452,7 +4447,15 @@
         return;
       }
 
-      const existing = cards.find(c => c.game === item.game && c.name === item.name && c.setCode === item.setCode && c.number === item.number && (c.finish || 'Normal') === (item.finish || 'Normal'));
+      const existing = cards.find(c =>
+        c.game === item.game &&
+        c.name === item.name &&
+        c.setCode === item.setCode &&
+        c.number === item.number &&
+        (c.finish || 'Normal') === (item.finish || 'Normal') &&
+        (c.language || 'EN') === cardLang
+      );
+
       if (existing) {
         existing.qty += 1;
         if (item.priceEur > 0) existing.priceEur = item.priceEur;
@@ -4468,7 +4471,7 @@
           number: item.number,
           rarity: item.rarity,
           finish: item.finish || 'Normal',
-          language: 'EN',
+          language: cardLang,
           condition: 'NM',
           qty: 1,
           priceEur: item.priceEur || 0,
@@ -4591,7 +4594,7 @@
 
       document.getElementById('cardDetailContent').innerHTML = `
         <div class="detail-flex">
-          <img src="${card.image}" class="detail-art" onerror="this.onerror=null;this.src='${fallbackImg}';" />
+          <img src="${card.image}" class="detail-art" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
           <div class="detail-info">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
               <div>
@@ -6041,6 +6044,13 @@
       populateSetDatalistForGame(e.target.value);
       populateGameFilterDropdowns(e.target.value);
       if ((document.getElementById('apiSearchInput').value || '').trim()) executeLiveApiSearch();
+    });
+    document.getElementById('apiLangSelect')?.addEventListener('change', () => {
+      const game = document.getElementById('apiGameSelect').value;
+      populateSetDatalistForGame(game);
+      if ((document.getElementById('apiSearchInput').value || '').trim() || (document.getElementById('apiSetInput').value || '').trim()) {
+        executeLiveApiSearch();
+      }
     });
     document.getElementById('apiSetInput').addEventListener('change', () => {
       if ((document.getElementById('apiSetInput').value || '').trim()) executeLiveApiSearch();
