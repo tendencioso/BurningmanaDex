@@ -426,11 +426,40 @@
     .deck-builder-layout { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }
     @media (max-width: 960px) { .deck-builder-layout { grid-template-columns: 1fr; } }
     .deck-panel { background: var(--bg-input); border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-    .deck-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border); }
+    .deck-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border); transition: border-color 0.15s; }
+    .deck-row:hover { border-color: var(--neon-border); }
+    .deck-hover-name { cursor: pointer; transition: color 0.15s; }
+    .deck-row:hover .deck-hover-name { color: var(--neon); }
     .deck-status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
     .deck-status-owned { background: var(--emerald); box-shadow: 0 0 8px rgba(52, 211, 153, 0.6); }
     .deck-status-partial { background: #facc15; }
     .deck-status-missing { background: var(--danger); }
+
+    /* Floating Deck Card Hover Preview */
+    .deck-card-tooltip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      width: 225px;
+      background: rgba(14, 14, 18, 0.96);
+      border: 1px solid var(--neon-border);
+      border-radius: 14px;
+      padding: 8px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(153, 255, 204, 0.15);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: opacity 0.12s ease;
+    }
+    .deck-card-tooltip img {
+      width: 100%;
+      aspect-ratio: 2.5 / 3.5;
+      object-fit: cover;
+      border-radius: 9px;
+      background: var(--bg-obsidian);
+      display: block;
+    }
 
     .curve-bars { display: flex; align-items: flex-end; gap: 8px; height: 76px; padding: 8px 10px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; }
     .curve-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
@@ -446,6 +475,16 @@
   </style>
 </head>
 <body>
+
+  <!-- Floating Tooltip for Deck Card Hover -->
+  <div id="deckCardHoverTooltip" class="deck-card-tooltip hidden">
+    <img id="deckTooltipImg" src="" alt="Card preview" />
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:0 2px;">
+      <span id="deckTooltipName" style="font-size:11.5px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
+      <span id="deckTooltipPrice" class="mono" style="font-size:11px; font-weight:800; color:var(--neon); flex-shrink:0;"></span>
+    </div>
+    <div id="deckTooltipSub" class="mono" style="font-size:9.5px; color:var(--text-muted); padding:0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+  </div>
 
   <!-- ==================== USERNAME LOGIN / REGISTER SCREEN ==================== -->
   <div id="authScreen" class="auth-screen">
@@ -797,7 +836,7 @@
             <div class="deck-builder-layout">
               <div class="deck-panel">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:13px; font-weight:800;">Decklist</span>
+                  <span style="font-size:13px; font-weight:800;">Decklist <span style="font-size:11px; font-weight:400; color:var(--text-dim);">(hover card name to preview)</span></span>
                   <span class="mono" style="font-size:11px; color:var(--text-muted);" id="deckOwnedSummary">● Owned  ● Partial  ● Missing</span>
                 </div>
 
@@ -1263,7 +1302,7 @@
       lorcana: ['Normal', 'Cold Foil', 'Enchanted', 'Iconic', 'Epic', 'Promo Foil']
     };
 
-    // Expanded 18 Curated Archetype Blueprints across MTG, Pokémon TCG & Disney Lorcana
+    // 18 Curated Archetype Blueprints across MTG, Pokémon TCG & Disney Lorcana
     const SUGGESTED_DECK_TEMPLATES = [
       // --- MAGIC: THE GATHERING (8) ---
       {
@@ -1831,12 +1870,149 @@
     let wishlist = JSON.parse(localStorage.getItem('bm_dex_pc_wishlist_v1')) || DEFAULT_WISHLIST;
     let decks = JSON.parse(localStorage.getItem('bm_dex_pc_decks_v1')) || DEFAULT_DECKS;
     let deckFilterGame = 'all';
-    let deckLibraryBrowseMode = 'my'; // 'my' or 'suggested'
+    let deckLibraryBrowseMode = 'my';
     let deckViewSubMode = 'library';
     let activeDeckId = '';
     let deckAddSource = 'vault';
     let wishFilterGame = 'all';
     let addModalDestination = 'collection';
+
+    // ==================== DECK CARD HOVER PREVIEW ENGINE ====================
+    const _deckHoverImageCache = {};
+    let _activeHoverKey = '';
+
+    function positionDeckHoverTooltip(clientX, clientY) {
+      const tip = document.getElementById('deckCardHoverTooltip');
+      if (!tip || tip.classList.contains('hidden')) return;
+      const pad = 16;
+      const tipW = 225;
+      const tipH = 355;
+      let left = clientX + pad;
+      let top = clientY - 40;
+      if (left + tipW > window.innerWidth - 10) left = clientX - tipW - pad;
+      if (top + tipH > window.innerHeight - 10) top = window.innerHeight - tipH - 10;
+      if (top < 10) top = 10;
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    }
+
+    async function resolveLiveCardImageForHover(game, name, setCode, number, fallbackImg) {
+      const cacheKey = `${game}:${(name || '').toLowerCase().trim()}`;
+      if (_deckHoverImageCache[cacheKey]) return _deckHoverImageCache[cacheKey];
+
+      // 1. Check user's own collection first
+      const inVault = cards.find(c => c.game === game && (c.name || '').toLowerCase().trim() === (name || '').toLowerCase().trim() && c.image && !c.image.startsWith('data:image/svg+xml'));
+      if (inVault) {
+        _deckHoverImageCache[cacheKey] = inVault.image;
+        return inVault.image;
+      }
+
+      // 2. Fetch live image from game API
+      try {
+        if (game === 'mtg') {
+          const res = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(name)}`);
+          if (res.ok) {
+            const d = await res.json();
+            const url = d.image_uris?.normal || d.card_faces?.[0]?.image_uris?.normal;
+            if (url) {
+              _deckHoverImageCache[cacheKey] = url;
+              return url;
+            }
+          }
+        } else if (game === 'pokemon') {
+          const cleanName = name.replace(/’/g, "'");
+          const res = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(cleanName)}`);
+          if (res.ok) {
+            const list = await res.json();
+            const match = (Array.isArray(list) ? list : []).find(c => c.image) || null;
+            if (match?.image) {
+              const url = `${match.image}/high.webp`;
+              _deckHoverImageCache[cacheKey] = url;
+              return url;
+            }
+          }
+        } else if (game === 'lorcana') {
+          const baseName = name.split('—')[0].trim();
+          const res = await fetch(`https://api.lorcast.com/v0/cards/search?q=${encodeURIComponent(baseName)}`);
+          if (res.ok) {
+            const d = await res.json();
+            const results = d.results || [];
+            const exact = results.find(c => (c.version ? `${c.name} — ${c.version}` : c.name).toLowerCase() === name.toLowerCase()) || results[0];
+            const url = exact?.image_uris?.digital?.normal;
+            if (url) {
+              _deckHoverImageCache[cacheKey] = url;
+              return url;
+            }
+          }
+        }
+      } catch (e) {}
+
+      return fallbackImg;
+    }
+
+    async function showDeckCardHoverTooltip(rowEl, clientX, clientY) {
+      const game = rowEl.dataset.hoverGame || 'mtg';
+      const name = rowEl.dataset.hoverName || '';
+      const setCode = rowEl.dataset.hoverSet || '';
+      const number = rowEl.dataset.hoverNum || '';
+      const price = Number(rowEl.dataset.hoverPrice || 0);
+      const rawImg = rowEl.dataset.hoverImg || '';
+      const fallbackImg = makeFallbackCardArt(game, name, setCode, number, 'Deck Card');
+
+      const hoverKey = `${game}:${name}:${setCode}:${number}`;
+      _activeHoverKey = hoverKey;
+
+      const tip = document.getElementById('deckCardHoverTooltip');
+      const imgEl = document.getElementById('deckTooltipImg');
+      document.getElementById('deckTooltipName').textContent = name;
+      document.getElementById('deckTooltipPrice').textContent = price > 0 ? `€${price.toFixed(2)}` : '';
+      document.getElementById('deckTooltipSub').textContent = `${GAMES[game]?.short || ''} • ${setCode} #${number}`;
+
+      const hasRealImg = rawImg && !rawImg.startsWith('data:image/svg+xml');
+      imgEl.onerror = () => { imgEl.onerror = null; imgEl.src = fallbackImg; };
+      imgEl.src = hasRealImg ? rawImg : (_deckHoverImageCache[`${game}:${name.toLowerCase().trim()}`] || fallbackImg);
+
+      tip.classList.remove('hidden');
+      positionDeckHoverTooltip(clientX, clientY);
+
+      if (!hasRealImg) {
+        const resolved = await resolveLiveCardImageForHover(game, name, setCode, number, fallbackImg);
+        if (_activeHoverKey === hoverKey && !tip.classList.contains('hidden')) {
+          imgEl.src = resolved;
+          // Persist resolved image onto active deck entry if applicable
+          const deck = decks.find(d => d.id === activeDeckId);
+          const entry = deck?.entries?.find(e => e.name === name);
+          if (entry && resolved && !resolved.startsWith('data:image/svg+xml')) {
+            entry.image = resolved;
+          }
+        }
+      }
+    }
+
+    function hideDeckCardHoverTooltip() {
+      _activeHoverKey = '';
+      document.getElementById('deckCardHoverTooltip')?.classList.add('hidden');
+    }
+
+    document.addEventListener('mouseover', (e) => {
+      const hoverTarget = e.target.closest('[data-hover-name]');
+      if (hoverTarget) {
+        showDeckCardHoverTooltip(hoverTarget, e.clientX, e.clientY);
+      }
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (_activeHoverKey) {
+        positionDeckHoverTooltip(e.clientX, e.clientY);
+      }
+    });
+
+    document.addEventListener('mouseout', (e) => {
+      const hoverTarget = e.target.closest('[data-hover-name]');
+      if (hoverTarget && !hoverTarget.contains(e.relatedTarget)) {
+        hideDeckCardHoverTooltip();
+      }
+    });
 
     // ==================== CLOUD SYNC ENGINE ====================
     function updateCloudBadge(text, isOk = true) {
@@ -2049,6 +2225,7 @@
 
     function switchTab(tab) {
       activeTab = tab;
+      hideDeckCardHoverTooltip();
       ['collection', 'binders', 'decks', 'wishlist', 'market'].forEach(t => {
         const viewEl = document.getElementById(`view-${t}`);
         if (viewEl) viewEl.classList.toggle('hidden', t !== tab);
@@ -3302,6 +3479,7 @@
     }
 
     function renderDeckView() {
+      hideDeckCardHoverTooltip();
       const shelfView = document.getElementById('deckLibraryView');
       const editorView = document.getElementById('deckEditorView');
       if (deckViewSubMode === 'library') { shelfView.classList.remove('hidden'); editorView.classList.add('hidden'); renderDeckShelf(); return; }
@@ -3389,6 +3567,10 @@
       }).join('');
     }
 
+    function escapeHtmlAttr(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     function renderDeckEditor() {
       const deck = decks.find(d => d.id === activeDeckId) || decks[0];
       if (!deck) { deckViewSubMode = 'library'; return renderDeckView(); }
@@ -3416,7 +3598,26 @@
       rowsEl.innerHTML = !deck.entries.length ? `<div style="text-align:center; padding:30px; font-size:12px; color:var(--text-dim);">Deck is empty. Add cards on the right →</div>` : deck.entries.map((e, idx) => {
         const owned = getOwnedQtyForCardName(deck.game, e.name);
         const dotCls = owned >= e.qty ? 'deck-status-owned' : (owned > 0 ? 'deck-status-partial' : 'deck-status-missing');
-        return `<div class="deck-row"><div style="display:flex; align-items:center; gap:9px; min-width:0; flex:1;"><span class="deck-status-dot ${dotCls}"></span><div style="min-width:0;"><div style="font-size:12px; font-weight:700;">${e.qty}× ${e.name}</div><div class="mono" style="font-size:10px; color:var(--text-muted);">Owned: ${owned} • €${Number(e.priceEur || 0).toFixed(2)}</div></div></div><div style="display:flex; gap:5px;"><button type="button" class="btn-secondary" style="padding:3px 8px;" data-deck-qty="${idx}" data-delta="-1">−</button><button type="button" class="btn-secondary" style="padding:3px 8px;" data-deck-qty="${idx}" data-delta="1">+</button></div></div>`;
+        return `
+          <div class="deck-row"
+               data-hover-game="${escapeHtmlAttr(deck.game)}"
+               data-hover-name="${escapeHtmlAttr(e.name)}"
+               data-hover-set="${escapeHtmlAttr(e.setCode || '')}"
+               data-hover-num="${escapeHtmlAttr(e.number || '')}"
+               data-hover-price="${Number(e.priceEur || 0)}"
+               data-hover-img="${escapeHtmlAttr(e.image || '')}">
+            <div style="display:flex; align-items:center; gap:9px; min-width:0; flex:1;">
+              <span class="deck-status-dot ${dotCls}"></span>
+              <div style="min-width:0;">
+                <div class="deck-hover-name" style="font-size:12px; font-weight:700;">${e.qty}× ${e.name}</div>
+                <div class="mono" style="font-size:10px; color:var(--text-muted);">Owned: ${owned} • €${Number(e.priceEur || 0).toFixed(2)}</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:5px;">
+              <button type="button" class="btn-secondary" style="padding:3px 8px;" data-deck-qty="${idx}" data-delta="-1">−</button>
+              <button type="button" class="btn-secondary" style="padding:3px 8px;" data-deck-qty="${idx}" data-delta="1">+</button>
+            </div>
+          </div>`;
       }).join('');
       renderDeckPicker();
     }
@@ -3438,82 +3639,148 @@
       if (deckAddSource === 'vault') {
         const vaultMatches = cards.filter(c => c.game === deck.game && (!q || c.name.toLowerCase().includes(q.toLowerCase())));
         window._deckPickerItems = vaultMatches;
-        resultsEl.innerHTML = vaultMatches.map((c, i) => `<div class="deck-row"><div style="min-width:0;"><div style="font-size:12px; font-weight:700;">${c.name}</div><div class="mono" style="font-size:10px; color:var(--emerald);">In Vault: ×${c.qty}</div></div><button type="button" class="btn-neon" style="padding:5px 10px; font-size:11px;" data-deck-add-idx="${i}">+ Add</button></div>`).join('');
+        resultsEl.innerHTML = vaultMatches.map((c, i) => `
+          <div class="deck-row"
+               data-hover-game="${escapeHtmlAttr(deck.game)}"
+               data-hover-name="${escapeHtmlAttr(c.name)}"
+               data-hover-set="${escapeHtmlAttr(c.setCode || '')}"
+               data-hover-num="${escapeHtmlAttr(c.number || '')}"
+               data-hover-price="${Number(c.priceEur || 0)}"
+               data-hover-img="${escapeHtmlAttr(c.image || '')}">
+            <div style="min-width:0;">
+              <div class="deck-hover-name" style="font-size:12px; font-weight:700;">${c.name}</div>
+              <div class="mono" style="font-size:10px; color:var(--emerald);">In Vault: ×${c.qty}</div>
+            </div>
+            <button type="button" class="btn-neon" style="padding:5px 10px; font-size:11px;" data-deck-add-idx="${i}">+ Add</button>
+          </div>`).join('');
       } else if (q) {
         resultsEl.innerHTML = `<div class="mono" style="text-align:center; padding:26px; font-size:11px; color:var(--neon);">Searching...</div>`;
-        const r = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(q)}&unique=cards`);
-        const d = await r.json();
-        const apiList = (d.data || []).slice(0, 20).map(c => ({ name: c.name, setCode: c.set.toUpperCase(), number: c.collector_number, cmc: Number(c.cmc || 0), priceEur: parseFloat(c.prices?.eur || 0.50), image: c.image_uris?.normal }));
+        let apiList = [];
+        if (deck.game === 'mtg') {
+          const r = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(q)}&unique=cards`);
+          if (r.ok) {
+            const d = await r.json();
+            apiList = (d.data || []).slice(0, 20).map(c => ({
+              name: c.name,
+              setCode: c.set.toUpperCase(),
+              number: c.collector_number,
+              cmc: Number(c.cmc || 0),
+              priceEur: parseFloat(c.prices?.eur || 0.50),
+              image: c.image_uris?.normal || c.card_faces?.[0]?.image_uris?.normal || ''
+            }));
+          }
+        } else if (deck.game === 'pokemon') {
+          const r = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(q)}`);
+          if (r.ok) {
+            const list = await r.json();
+            apiList = (Array.isArray(list) ? list : []).slice(0, 20).map(c => ({
+              name: c.name,
+              setCode: (c.id || 'PKM').split('-')[0].toUpperCase(),
+              number: c.localId || '1',
+              cmc: 2,
+              priceEur: 0,
+              image: c.image ? `${c.image}/high.webp` : ''
+            }));
+          }
+        } else if (deck.game === 'lorcana') {
+          const r = await fetch(`https://api.lorcast.com/v0/cards/search?q=${encodeURIComponent(q)}`);
+          if (r.ok) {
+            const d = await r.json();
+            apiList = (d.results || []).slice(0, 20).map(c => ({
+              name: c.version ? `${c.name} — ${c.version}` : c.name,
+              setCode: String(c.set?.code || 'LOR').toUpperCase(),
+              number: String(c.collector_number || '1'),
+              cmc: Number(c.cost || 2),
+              priceEur: Number((parseFloat(c.prices?.usd || 0) * 0.92).toFixed(2)),
+              image: c.image_uris?.digital?.normal || ''
+            }));
+          }
+        }
         window._deckPickerItems = apiList;
-        resultsEl.innerHTML = apiList.map((c, i) => `<div class="deck-row"><div><div style="font-size:12px; font-weight:700;">${c.name}</div><div class="mono" style="font-size:10px; color:var(--text-muted);">€${c.priceEur.toFixed(2)}</div></div><button type="button" class="btn-neon" style="padding:5px 10px; font-size:11px;" data-deck-add-idx="${i}">+ Add</button></div>`).join('');
+        resultsEl.innerHTML = apiList.map((c, i) => `
+          <div class="deck-row"
+               data-hover-game="${escapeHtmlAttr(deck.game)}"
+               data-hover-name="${escapeHtmlAttr(c.name)}"
+               data-hover-set="${escapeHtmlAttr(c.setCode || '')}"
+               data-hover-num="${escapeHtmlAttr(c.number || '')}"
+               data-hover-price="${Number(c.priceEur || 0)}"
+               data-hover-img="${escapeHtmlAttr(c.image || '')}">
+            <div style="min-width:0;">
+              <div class="deck-hover-name" style="font-size:12px; font-weight:700;">${c.name}</div>
+              <div class="mono" style="font-size:10px; color:var(--text-muted);">${c.setCode} #${c.number} • €${Number(c.priceEur || 0).toFixed(2)}</div>
+            </div>
+            <button type="button" class="btn-neon" style="padding:5px 10px; font-size:11px;" data-deck-add-idx="${i}">+ Add</button>
+          </div>`).join('');
       }
     }
 
-    // ==================== PHOTO SCANNER ====================
-    function handleCardPhotoScan(file) {
-      if (!file) return;
-      const preview = document.getElementById('photoScanPreview');
-      const status = document.getElementById('photoScanStatus');
-      const refineRow = document.getElementById('photoManualRefineRow');
-      const queryInput = document.getElementById('photoDetectedQuery');
-      const reader = new FileReader();
-      reader.onload = async () => {
-        preview.src = reader.result; preview.classList.remove('hidden'); refineRow.classList.remove('hidden');
-        status.textContent = '⏳ Reading card title...';
-        let detectedText = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
-        try {
-          const fd = new FormData(); fd.append('file', file); fd.append('apikey', 'helloworld'); fd.append('language', 'eng');
-          const ocrRes = await fetch('https://api.ocr.space/parse/image', { method: 'POST', body: fd });
-          if (ocrRes.ok) {
-            const ocrData = await ocrRes.json();
-            const lines = (ocrData?.ParsedResults?.[0]?.ParsedText || '').split(/\r?\n/).map(l => l.trim()).filter(l => l.length >= 3);
-            if (lines.length) detectedText = lines[0];
-          }
-        } catch (e) {}
-        queryInput.value = detectedText;
-        status.textContent = `✓ Detected: "${detectedText}"`;
-      };
-      reader.readAsDataURL(file);
+    function renderAll() {
+      updateMarketDropBadge();
+      renderGameHubs();
+      renderCollection();
+      if (activeTab === 'binders') renderBinderView();
+      if (activeTab === 'decks') renderDeckView();
+      if (activeTab === 'wishlist') renderWishListView();
+      if (activeTab === 'market') renderMarketView();
     }
 
-    // ==================== EVENT DELEGATION ====================
+    // ==================== EVENT WIRING ====================
     document.addEventListener('click', (e) => {
       const langTrigger = e.target.closest('#editLangTrigger');
       if (langTrigger) {
-        e.stopPropagation();
         document.getElementById('editLangMenu')?.classList.toggle('hidden');
         return;
       }
+
       const pickLangBtn = e.target.closest('[data-pick-lang]');
       if (pickLangBtn) {
-        e.stopPropagation();
-        const code = pickLangBtn.dataset.pickLang;
-        const langObj = getLanguageFlagObj(code);
+        const chosenCode = pickLangBtn.dataset.pickLang;
+        const chosenObj = getLanguageFlagObj(chosenCode);
         const hiddenInput = document.getElementById('editLang');
         const triggerBtn = document.getElementById('editLangTrigger');
         const menuEl = document.getElementById('editLangMenu');
-        if (hiddenInput) hiddenInput.value = langObj.code;
+        if (hiddenInput) hiddenInput.value = chosenObj.code;
         if (triggerBtn) {
-          triggerBtn.innerHTML = `<span style="display:flex; align-items:center; gap:7px; min-width:0; overflow:hidden;">${langObj.svg}<span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${langObj.label}</span></span><span style="color:var(--text-dim); font-size:10px;">▼</span>`;
+          triggerBtn.innerHTML = `
+            <span style="display:flex; align-items:center; gap:7px; min-width:0; overflow:hidden;">
+              ${chosenObj.svg}
+              <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${chosenObj.label}</span>
+            </span>
+            <span style="color:var(--text-dim); font-size:10px;">▼</span>
+          `;
         }
-        if (menuEl) {
-          menuEl.querySelectorAll('.flag-opt-btn').forEach(b => b.classList.toggle('selected', b.dataset.pickLang === code));
-          menuEl.classList.add('hidden');
-        }
+        menuEl?.querySelectorAll('.flag-opt-btn').forEach(btn => btn.classList.toggle('selected', btn.dataset.pickLang === chosenCode));
+        menuEl?.classList.add('hidden');
         return;
       }
+
       if (!e.target.closest('#detailLangWrap')) {
         document.getElementById('editLangMenu')?.classList.add('hidden');
       }
 
-      const mkGameBtn = e.target.closest('[data-mkgame]');
-      if (mkGameBtn) return setMarketGameTab(mkGameBtn.dataset.mkgame);
+      const tabBtn = e.target.closest('[data-tab]');
+      if (tabBtn) return switchTab(tabBtn.dataset.tab);
+
+      const gameHub = e.target.closest('[data-select-game]');
+      if (gameHub) return selectHomeGame(gameHub.dataset.selectGame);
+
+      const closeTarget = e.target.closest('[data-close]');
+      if (closeTarget) return document.getElementById(closeTarget.dataset.close).classList.add('hidden');
+      if (e.target.classList.contains('modal-backdrop')) return e.target.classList.add('hidden');
+
+      const openCard = e.target.closest('[data-open-card]');
+      if (openCard && !e.target.closest('[data-remove-slot]')) return openCardDetail(openCard.dataset.openCard);
+
+      const importBtn = e.target.closest('[data-import-idx]');
+      if (importBtn) return importSearchedCard(Number(importBtn.dataset.importIdx), importBtn.dataset.importDest);
 
       const mkAddBtn = e.target.closest('[data-mk-add]');
       if (mkAddBtn) {
-        const item = marketFeedItems[Number(mkAddBtn.dataset.mkAdd)];
+        const idx = Number(mkAddBtn.dataset.mkAdd);
+        const dest = mkAddBtn.dataset.mkDest;
+        const item = marketFeedItems[idx];
         if (item) {
-          addModalDestination = mkAddBtn.dataset.mkDest || 'collection';
+          addModalDestination = dest;
           const defaultFin = (GAME_FINISHES[item.game] || ['Normal'])[0];
           addCardToVaultAndBinder({
             id: 'card-' + Date.now() + '-' + Math.floor(Math.random() * 999),
@@ -3525,49 +3792,131 @@
             qty: 1,
             binderId: ''
           });
-          if (activeTab === 'market') renderMarketView();
+          alert(`Added "${item.name}" to your ${dest === 'wishlist' ? 'Wish List' : 'Collection'}!`);
         }
         return;
       }
 
-      const adoptDeckBtn = e.target.closest('[data-adopt-deck]');
-      if (adoptDeckBtn) return adoptSuggestedDeck(adoptDeckBtn.dataset.adoptDeck);
+      const bGameBtn = e.target.closest('[data-bgame]');
+      if (bGameBtn) return setBinderGameTab(bGameBtn.dataset.bgame);
 
-      const dGameBtn = e.target.closest('[data-dgame]'); if (dGameBtn) return setDeckGameTab(dGameBtn.dataset.dgame);
-      const openDeckBtn = e.target.closest('[data-open-deck]'); if (openDeckBtn) { activeDeckId = openDeckBtn.dataset.openDeck; deckViewSubMode = 'reader'; return renderDeckView(); }
-      const deckQtyBtn = e.target.closest('[data-deck-qty]'); if (deckQtyBtn) { const deck = decks.find(d => d.id === activeDeckId); const idx = Number(deckQtyBtn.dataset.deckQty); if (deck?.entries[idx]) { deck.entries[idx].qty += Number(deckQtyBtn.dataset.delta); if (deck.entries[idx].qty <= 0) deck.entries.splice(idx, 1); saveState(); renderDeckEditor(); } return; }
-      const deckAddBtn = e.target.closest('[data-deck-add-idx]'); if (deckAddBtn) { const item = window._deckPickerItems?.[Number(deckAddBtn.dataset.deckAddIdx)]; if (item) addCardEntryToActiveDeck(item); return; }
-      const wFilterBtn = e.target.closest('[data-wfilter]'); if (wFilterBtn) { wishFilterGame = wFilterBtn.dataset.wfilter; return renderWishListView(); }
-      const removeWishBtn = e.target.closest('[data-remove-wish]'); if (removeWishBtn) { wishlist = wishlist.filter(w => w.id !== removeWishBtn.dataset.removeWish); saveState(); updateMarketDropBadge(); renderWishListView(); if (activeTab === 'market') renderMarketView(); return; }
-      const acquireWishBtn = e.target.closest('[data-acquire-wish]'); if (acquireWishBtn) { const item = wishlist.find(w => w.id === acquireWishBtn.dataset.acquireWish); if (item) { wishlist = wishlist.filter(w => w.id !== item.id); addModalDestination = 'collection'; const defaultFin = (GAME_FINISHES[item.game] || ['Normal'])[0]; addCardToVaultAndBinder({ ...item, id: 'card-' + Date.now(), finish: defaultFin, language: 'EN', condition: 'NM', notes: '', qty: 1, binderId: '' }); renderWishListView(); updateMarketDropBadge(); if (activeTab === 'market') renderMarketView(); } return; }
-      const tabBtn = e.target.closest('[data-tab]'); if (tabBtn) return switchTab(tabBtn.dataset.tab);
-      const gameHubBtn = e.target.closest('[data-select-game]'); if (gameHubBtn) return selectHomeGame(gameHubBtn.dataset.selectGame);
-      const openBinderBtn = e.target.closest('[data-open-binder]'); if (openBinderBtn) return openSpecificBinder(openBinderBtn.dataset.openBinder);
-      const editBinderBtn = e.target.closest('[data-edit-binder]'); if (editBinderBtn) return openBinderEditorModal(editBinderBtn.dataset.editBinder);
-      const bGameBtn = e.target.closest('[data-bgame]'); if (bGameBtn) return setBinderGameTab(bGameBtn.dataset.bgame);
-      const addModeBtn = e.target.closest('[data-add-mode]'); if (addModeBtn) return setAddModalMode(addModeBtn.dataset.addMode);
-      const closeBtn = e.target.closest('[data-close]'); if (closeBtn) return document.getElementById(closeBtn.dataset.close).classList.add('hidden');
-      const removeSlotBtn = e.target.closest('[data-remove-slot]'); if (removeSlotBtn) { e.stopPropagation(); const binder = binders.find(b => b.id === activeBinderId); if (binder) { delete binder.slots[Number(removeSlotBtn.dataset.removeSlot)]; saveState(); renderBinderView(); renderCollection(); } return; }
-      const openCardBtn = e.target.closest('[data-open-card]'); if (openCardBtn) return openCardDetail(openCardBtn.dataset.openCard);
-      const fillSlotBtn = e.target.closest('[data-fill-slot]'); if (fillSlotBtn) return openPocketPicker(Number(fillSlotBtn.dataset.fillSlot));
-      const assignBtn = e.target.closest('[data-assign-card]'); if (assignBtn) { const binder = binders.find(b => b.id === activeBinderId); if (binder && pendingPocketSlot !== null) { const cid = assignBtn.dataset.assignCard; binder.slots[pendingPocketSlot] = cid; const cardObj = cards.find(c => c.id === cid); if (cardObj) cardObj.binderId = binder.id; saveState(); renderBinderView(); renderGameHubs(); renderCollection(); } document.getElementById('pocketPickerModal').classList.add('hidden'); return; }
-      const jumpBtn = e.target.closest('[data-jump-spread]'); if (jumpBtn) { currentSpreadIndex = Number(jumpBtn.dataset.jumpSpread); return renderBinderView(); }
-      const gridChoice = e.target.closest('[data-grid]'); if (gridChoice) { selectedNewGridSize = Number(gridChoice.dataset.grid); document.querySelectorAll('[data-grid]').forEach(el => el.classList.remove('selected')); gridChoice.classList.add('selected'); return; }
-      const importBtn = e.target.closest('[data-import-idx]'); if (importBtn) return importSearchedCard(Number(importBtn.dataset.importIdx), importBtn.dataset.importDest || null);
-      const saveCardBtn = e.target.closest('[data-save-card]'); if (saveCardBtn) { const card = cards.find(c => c.id === saveCardBtn.dataset.saveCard); if (card) { card.qty = Math.max(1, parseInt(document.getElementById('editQty').value, 10) || 1); card.language = document.getElementById('editLang').value; card.condition = document.getElementById('editCond').value; card.finish = document.getElementById('editFinish').value; card.notes = document.getElementById('editNotes').value.trim(); const newEur = parseFloat(document.getElementById('editPriceEur').value); if (!isNaN(newEur)) card.priceEur = newEur; card.binderId = document.getElementById('editBinder').value; saveState(); renderAll(); } document.getElementById('cardDetailModal').classList.add('hidden'); return; }
-      const delCardBtn = e.target.closest('[data-delete-card]'); if (delCardBtn) { const cid = delCardBtn.dataset.deleteCard; cards = cards.filter(c => c.id !== cid); binders.forEach(b => Object.keys(b.slots).forEach(k => { if (b.slots[k] === cid) delete b.slots[k]; })); saveState(); renderAll(); document.getElementById('cardDetailModal').classList.add('hidden'); return; }
+      const openBinderBtn = e.target.closest('[data-open-binder]');
+      if (openBinderBtn) return openSpecificBinder(openBinderBtn.dataset.openBinder);
+
+      const editBinderBtn = e.target.closest('[data-edit-binder]');
+      if (editBinderBtn) return openBinderEditorModal(editBinderBtn.dataset.editBinder);
+
+      const jumpPill = e.target.closest('[data-jump-spread]');
+      if (jumpPill) { currentSpreadIndex = Number(jumpPill.dataset.jumpSpread); return renderBinderView(); }
+
+      const fillSlot = e.target.closest('[data-fill-slot]');
+      if (fillSlot) return openPocketPicker(Number(fillSlot.dataset.fillSlot));
+
+      const remSlot = e.target.closest('[data-remove-slot]');
+      if (remSlot) {
+        const b = binders.find(x => x.id === activeBinderId);
+        delete b.slots[Number(remSlot.dataset.removeSlot)];
+        saveState(); return renderBinderView();
+      }
+
+      const assignBtn = e.target.closest('[data-assign-card]');
+      if (assignBtn) {
+        const b = binders.find(x => x.id === activeBinderId);
+        b.slots[pendingPocketSlot] = assignBtn.dataset.assignCard;
+        saveState();
+        document.getElementById('pocketPickerModal').classList.add('hidden');
+        return renderBinderView();
+      }
+
+      const gridChoice = e.target.closest('[data-grid]');
+      if (gridChoice) {
+        selectedNewGridSize = Number(gridChoice.dataset.grid);
+        document.querySelectorAll('[data-grid]').forEach(el => el.classList.toggle('selected', el === gridChoice));
+        return;
+      }
+
+      const saveCardBtn = e.target.closest('[data-save-card]');
+      if (saveCardBtn) {
+        const c = cards.find(x => x.id === saveCardBtn.dataset.saveCard);
+        c.language = document.getElementById('editLang')?.value || 'EN';
+        c.condition = document.getElementById('editCond')?.value || 'NM';
+        c.finish = document.getElementById('editFinish')?.value || c.finish;
+        c.priceEur = Math.max(0, parseFloat(document.getElementById('editPriceEur').value) || 0);
+        c.qty = Math.max(1, parseInt(document.getElementById('editQty').value, 10) || 1);
+        c.binderId = document.getElementById('editBinder').value;
+        c.notes = document.getElementById('editNotes').value;
+        saveState();
+        document.getElementById('cardDetailModal').classList.add('hidden');
+        return renderAll();
+      }
+
+      const delCardBtn = e.target.closest('[data-delete-card]');
+      if (delCardBtn) {
+        cards = cards.filter(x => x.id !== delCardBtn.dataset.deleteCard);
+        saveState();
+        document.getElementById('cardDetailModal').classList.add('hidden');
+        return renderAll();
+      }
+
+      const wFilterBtn = e.target.closest('[data-wfilter]');
+      if (wFilterBtn) { wishFilterGame = wFilterBtn.dataset.wfilter; return renderWishListView(); }
+
+      const acquireWishBtn = e.target.closest('[data-acquire-wish]');
+      if (acquireWishBtn) {
+        const wItem = wishlist.find(w => w.id === acquireWishBtn.dataset.acquireWish);
+        if (wItem) {
+          cards.unshift({ ...wItem, id: 'card-' + Date.now(), finish: (GAME_FINISHES[wItem.game] || ['Normal'])[0], language: 'EN', condition: 'NM', notes: 'Acquired from Wish List', qty: 1, binderId: '' });
+          wishlist = wishlist.filter(w => w.id !== wItem.id);
+          saveState(); renderAll();
+        }
+        return;
+      }
+
+      const remWishBtn = e.target.closest('[data-remove-wish]');
+      if (remWishBtn) {
+        wishlist = wishlist.filter(w => w.id !== remWishBtn.dataset.removeWish);
+        saveState();
+        updateMarketDropBadge();
+        if (activeTab === 'market') renderMarketView();
+        return renderWishListView();
+      }
+
+      const mkGameBtn = e.target.closest('[data-mkgame]');
+      if (mkGameBtn) return setMarketGameTab(mkGameBtn.dataset.mkgame);
+
+      const dGameBtn = e.target.closest('[data-dgame]');
+      if (dGameBtn) return setDeckGameTab(dGameBtn.dataset.dgame);
+
+      const adoptSugBtn = e.target.closest('[data-adopt-deck]');
+      if (adoptSugBtn) return adoptSuggestedDeck(adoptSugBtn.dataset.adoptDeck);
+
+      const openDeckBtn = e.target.closest('[data-open-deck]');
+      if (openDeckBtn) { activeDeckId = openDeckBtn.dataset.openDeck; deckViewSubMode = 'reader'; return renderDeckView(); }
+
+      const deckQtyBtn = e.target.closest('[data-deck-qty]');
+      if (deckQtyBtn) {
+        const deck = decks.find(d => d.id === activeDeckId);
+        const idx = Number(deckQtyBtn.dataset.deckQty);
+        deck.entries[idx].qty += Number(deckQtyBtn.dataset.delta);
+        if (deck.entries[idx].qty <= 0) deck.entries.splice(idx, 1);
+        saveState(); return renderDeckEditor();
+      }
+
+      const deckAddBtn = e.target.closest('[data-deck-add-idx]');
+      if (deckAddBtn) return addCardEntryToActiveDeck(window._deckPickerItems[Number(deckAddBtn.dataset.deckAddIdx)]);
     });
 
     document.getElementById('openSearchTopBtn').addEventListener('click', () => openLiveSearchModal(activeGame, activeTab === 'wishlist' ? 'wishlist' : 'collection'));
-    document.getElementById('openWishSearchBtn').addEventListener('click', () => openLiveSearchModal(wishFilterGame !== 'all' ? wishFilterGame : activeGame, 'wishlist'));
-    document.getElementById('wishLocalSearch').addEventListener('input', renderWishListView);
-    document.getElementById('addForCurrentGameBtn').addEventListener('click', () => openLiveSearchModal(activeGame));
+    document.getElementById('addForCurrentGameBtn').addEventListener('click', () => openLiveSearchModal(activeGame, 'collection'));
+    document.getElementById('openWishSearchBtn').addEventListener('click', () => openLiveSearchModal(wishFilterGame === 'all' ? activeGame : wishFilterGame, 'wishlist'));
     document.getElementById('refreshPricesBtn').addEventListener('click', () => refreshAllLivePrices(false));
     document.getElementById('checkWishDropsBtn').addEventListener('click', () => refreshAllLivePrices(true));
-    document.getElementById('marketFeedCategory').addEventListener('change', fetchMarketMoversFeed);
     document.getElementById('refreshMarketFeedBtn').addEventListener('click', fetchMarketMoversFeed);
+    document.getElementById('marketFeedCategory').addEventListener('change', fetchMarketMoversFeed);
     document.getElementById('exportBackupBtn').addEventListener('click', exportBackupJSON);
     document.getElementById('importBackupFile').addEventListener('change', (e) => { importBackupJSON(e.target.files?.[0]); e.target.value = ''; });
+    document.getElementById('mode-grid').addEventListener('click', () => setLayoutMode('grid'));
+    document.getElementById('mode-table').addEventListener('click', () => setLayoutMode('table'));
     document.getElementById('localSearch').addEventListener('input', renderCollection);
     document.getElementById('localVariantFilter').addEventListener('change', renderCollection);
     document.getElementById('localSortSelect').addEventListener('change', renderCollection);
@@ -3577,47 +3926,20 @@
       document.getElementById('localSortSelect').value = 'recent';
       renderCollection();
     });
+    document.getElementById('wishLocalSearch').addEventListener('input', renderWishListView);
     document.getElementById('wishVariantFilter').addEventListener('change', renderWishListView);
     document.getElementById('clearWishFiltersBtn').addEventListener('click', () => {
       wishFilterGame = 'all';
       document.getElementById('wishLocalSearch').value = '';
-      document.getElementById('wishVariantFilter').value = 'all';
+      populateGameVariantSelect('wishVariantFilter', 'all', false);
       renderWishListView();
     });
-    document.getElementById('mode-grid').addEventListener('click', () => setLayoutMode('grid'));
-    document.getElementById('mode-table').addEventListener('click', () => setLayoutMode('table'));
-    document.getElementById('backToBinderShelfBtn').addEventListener('click', backToBinderShelf);
-    document.getElementById('editCurrentBinderBtn').addEventListener('click', () => openBinderEditorModal(activeBinderId));
-    document.getElementById('openNewBinderBtn').addEventListener('click', () => openBinderEditorModal(null));
-    document.getElementById('prevSpreadBtn').addEventListener('click', () => flipBinderPage(-1));
-    document.getElementById('nextSpreadBtn').addEventListener('click', () => flipBinderPage(1));
-    document.getElementById('addSheetBtn').addEventListener('click', () => { const binder = binders.find(b => b.id === activeBinderId); if (binder) { binder.totalPages += 2; saveState(); renderBinderView(); } });
-    document.getElementById('deleteBinderBtn').addEventListener('click', () => { if (!editingBinderId) return; if (binders.length <= 1) return alert('You must keep at least one binder.'); binders = binders.filter(b => b.id !== editingBinderId); saveState(); renderBinderView(); document.getElementById('newBinderModal').classList.add('hidden'); });
-    document.getElementById('createBinderConfirmBtn').addEventListener('click', () => {
-      const game = document.getElementById('newBinderGame').value;
-      const name = document.getElementById('newBinderName').value.trim();
-      if (!name) return alert('Please enter a binder name.');
-      const sheets = Math.max(1, parseInt(document.getElementById('newBinderSheets').value, 10) || 2);
-      if (editingBinderId) { const existing = binders.find(b => b.id === editingBinderId); if (existing) { existing.game = game; existing.name = name; existing.gridSize = selectedNewGridSize; existing.totalPages = sheets * 2; } }
-      else { const newB = { id: 'binder-' + Date.now(), game, name, gridSize: selectedNewGridSize, totalPages: sheets * 2, slots: {} }; binders.push(newB); activeBinderId = newB.id; currentSpreadIndex = 0; binderViewSubMode = 'reader'; }
-      saveState(); renderBinderView(); document.getElementById('newBinderModal').classList.add('hidden');
-    });
 
-    document.getElementById('apiGameSelect').addEventListener('change', (e) => {
-      const g = e.target.value;
-      document.getElementById('apiSetInput').value = '';
-      populateSetDatalistForGame(g);
-      populateGameFilterDropdowns(g);
-    });
-    document.getElementById('apiVariantFilter').addEventListener('change', () => {
-      if (window._rawApiSearchResults && window._rawApiSearchResults.length) {
-        applySortAndFiltersToSearchResults();
-      } else {
-        executeLiveCardSearch();
-      }
-    });
-    document.getElementById('apiEraFilter').addEventListener('change', applySortAndFiltersToSearchResults);
-    document.getElementById('apiSortSelect').addEventListener('change', applySortAndFiltersToSearchResults);
+    document.getElementById('tabAddApi').addEventListener('click', () => setAddModalMode('api'));
+    document.getElementById('tabAddPhoto').addEventListener('click', () => setAddModalMode('photo'));
+    document.getElementById('tabAddManual').addEventListener('click', () => setAddModalMode('manual'));
+    document.getElementById('saveManualCardBtn').addEventListener('click', () => saveManualCustomCard(addModalDestination));
+    document.getElementById('saveManualWishBtn').addEventListener('click', () => saveManualCustomCard('wishlist'));
     document.getElementById('executeApiSearchBtn').addEventListener('click', executeLiveCardSearch);
     document.getElementById('clearApiSearchBtn').addEventListener('click', () => {
       document.getElementById('apiSearchInput').value = '';
@@ -3628,15 +3950,62 @@
       window._rawApiSearchResults = [];
       window._lastSearchResults = [];
       document.getElementById('apiResultCountBadge').textContent = 'Ready';
-      document.getElementById('apiSearchResults').innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 14px; font-size:12px; color:var(--text-dim);">Filters cleared. Search by <strong>Card Name</strong>, select a <strong>Set</strong> for the complete list, or pick a specific <strong>Rarity / Treatment</strong>.</div>`;
+      document.getElementById('apiSearchResults').innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 14px; font-size:12px; color:var(--text-dim);">Filters cleared. Search by <strong>Card Name</strong>, select a <strong>Set</strong>, or pick a specific <strong>Rarity / Treatment</strong>.</div>`;
     });
     document.getElementById('apiSearchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') executeLiveCardSearch(); });
     document.getElementById('apiSetInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') executeLiveCardSearch(); });
-    document.getElementById('saveManualCardBtn').addEventListener('click', () => saveManualCustomCard('collection'));
-    document.getElementById('saveManualWishBtn').addEventListener('click', () => saveManualCustomCard('wishlist'));
-    document.getElementById('manImageFile').addEventListener('change', (e) => { const file = e.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { uploadedManualDataUrl = reader.result; document.getElementById('manUploadStatus').textContent = `✓ Attached "${file.name}"`; }; reader.readAsDataURL(file); });
-    document.getElementById('photoScanInput').addEventListener('change', (e) => handleCardPhotoScan(e.target.files?.[0]));
-    document.getElementById('runPhotoQueryBtn').addEventListener('click', () => { const q = document.getElementById('photoDetectedQuery').value.trim(); document.getElementById('apiGameSelect').value = document.getElementById('photoGameSelect').value; document.getElementById('apiSearchInput').value = q; setAddModalMode('api'); executeLiveCardSearch(); });
+    document.getElementById('apiSetInput').addEventListener('change', () => { if (document.getElementById('apiSetInput').value.trim()) executeLiveCardSearch(); });
+
+    document.getElementById('apiGameSelect').addEventListener('change', (e) => {
+      const g = e.target.value;
+      document.getElementById('apiSetInput').value = '';
+      populateSetDatalistForGame(g);
+      populateGameFilterDropdowns(g);
+      window._rawApiSearchResults = [];
+      document.getElementById('apiResultCountBadge').textContent = 'Ready';
+    });
+
+    document.getElementById('apiEraFilter').addEventListener('change', applySortAndFiltersToSearchResults);
+    document.getElementById('apiVariantFilter').addEventListener('change', () => {
+      if ((window._rawApiSearchResults || []).length > 0) applySortAndFiltersToSearchResults();
+      else executeLiveCardSearch();
+    });
+    document.getElementById('apiSortSelect').addEventListener('change', applySortAndFiltersToSearchResults);
+
+    document.getElementById('openNewBinderBtn').addEventListener('click', () => openBinderEditorModal(null));
+    document.getElementById('backToBinderShelfBtn').addEventListener('click', backToBinderShelf);
+    document.getElementById('editCurrentBinderBtn').addEventListener('click', () => openBinderEditorModal(activeBinderId));
+    document.getElementById('prevSpreadBtn').addEventListener('click', () => flipBinderPage(-1));
+    document.getElementById('nextSpreadBtn').addEventListener('click', () => flipBinderPage(1));
+    document.getElementById('addSheetBtn').addEventListener('click', () => {
+      const b = binders.find(x => x.id === activeBinderId);
+      b.totalPages += 2;
+      saveState(); renderBinderView();
+    });
+
+    document.getElementById('createBinderConfirmBtn').addEventListener('click', () => {
+      const game = document.getElementById('newBinderGame').value;
+      const name = document.getElementById('newBinderName').value.trim() || `${GAMES[game].name} Binder`;
+      const sheets = Math.max(1, parseInt(document.getElementById('newBinderSheets').value, 10) || 2);
+      if (editingBinderId) {
+        const existing = binders.find(b => b.id === editingBinderId);
+        if (existing) { existing.game = game; existing.name = name; existing.gridSize = selectedNewGridSize; existing.totalPages = sheets * 2; }
+      } else {
+        const nb = { id: 'binder-' + Date.now(), game, name, gridSize: selectedNewGridSize, totalPages: sheets * 2, slots: {} };
+        binders.push(nb); activeBinderId = nb.id; binderViewSubMode = 'reader';
+      }
+      saveState();
+      document.getElementById('newBinderModal').classList.add('hidden');
+      renderBinderView();
+    });
+
+    document.getElementById('deleteBinderBtn').addEventListener('click', () => {
+      if (!editingBinderId) return;
+      binders = binders.filter(b => b.id !== editingBinderId);
+      saveState();
+      document.getElementById('newBinderModal').classList.add('hidden');
+      backToBinderShelf();
+    });
 
     document.getElementById('deckModeMyBtn').addEventListener('click', () => setDeckLibraryBrowseMode('my'));
     document.getElementById('deckModeSugBtn').addEventListener('click', () => setDeckLibraryBrowseMode('suggested'));
@@ -3645,27 +4014,39 @@
       suggestedShuffleSeed += 1;
       renderDeckShelf();
     });
-    document.getElementById('openNewDeckBtn').addEventListener('click', () => { document.getElementById('newDeckName').value = ''; document.getElementById('newDeckModal').classList.remove('hidden'); });
-    document.getElementById('confirmCreateDeckBtn').addEventListener('click', () => { const game = document.getElementById('newDeckGame').value; const name = document.getElementById('newDeckName').value.trim(); if (!name) return alert('Enter a deck name.'); const [fmt, targetStr] = document.getElementById('newDeckFormat').value.split('|'); const newDeck = { id: 'deck-' + Date.now(), game, name, format: fmt, targetCount: Number(targetStr || 60), notes: '', entries: [] }; decks.unshift(newDeck); activeDeckId = newDeck.id; deckViewSubMode = 'reader'; saveState(); renderDeckView(); document.getElementById('newDeckModal').classList.add('hidden'); });
-    document.getElementById('backToDeckShelfBtn').addEventListener('click', () => { deckViewSubMode = 'library'; renderDeckView(); });
     document.getElementById('addMissingToWishBtn').addEventListener('click', sendMissingDeckCardsToWishList);
-    document.getElementById('deleteCurrentDeckBtn').addEventListener('click', () => { decks = decks.filter(d => d.id !== activeDeckId); deckViewSubMode = 'library'; saveState(); renderDeckView(); });
-    document.getElementById('deckNotesInput').addEventListener('input', (e) => { const d = decks.find(x => x.id === activeDeckId); if (d) { d.notes = e.target.value; saveState(); } });
+
+    document.getElementById('openNewDeckBtn').addEventListener('click', () => document.getElementById('newDeckModal').classList.remove('hidden'));
+    document.getElementById('backToDeckShelfBtn').addEventListener('click', () => { deckViewSubMode = 'library'; renderDeckView(); });
+    document.getElementById('confirmCreateDeckBtn').addEventListener('click', () => {
+      const game = document.getElementById('newDeckGame').value;
+      const name = document.getElementById('newDeckName').value.trim() || `${GAMES[game].name} Deck`;
+      const [format, targetStr] = document.getElementById('newDeckFormat').value.split('|');
+      const nd = { id: 'deck-' + Date.now(), game, name, format, targetCount: Number(targetStr || 60), notes: '', entries: [] };
+      decks.unshift(nd); activeDeckId = nd.id; deckViewSubMode = 'reader';
+      saveState(); document.getElementById('newDeckModal').classList.add('hidden'); renderDeckView();
+    });
+    document.getElementById('deleteCurrentDeckBtn').addEventListener('click', () => {
+      decks = decks.filter(d => d.id !== activeDeckId); saveState(); deckViewSubMode = 'library'; renderDeckView();
+    });
+    document.getElementById('deckNotesInput').addEventListener('input', (e) => {
+      const d = decks.find(x => x.id === activeDeckId); if (d) { d.notes = e.target.value; saveState(); }
+    });
     document.getElementById('deckSrcColBtn').addEventListener('click', () => { deckAddSource = 'vault'; document.getElementById('deckSrcColBtn').classList.add('active'); document.getElementById('deckSrcApiBtn').classList.remove('active'); renderDeckPicker(); });
     document.getElementById('deckSrcApiBtn').addEventListener('click', () => { deckAddSource = 'api'; document.getElementById('deckSrcApiBtn').classList.add('active'); document.getElementById('deckSrcColBtn').classList.remove('active'); renderDeckPicker(); });
     document.getElementById('deckAddSearchBtn').addEventListener('click', renderDeckPicker);
     document.getElementById('deckAddSearchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') renderDeckPicker(); });
-    document.addEventListener('keydown', (e) => { if (activeTab === 'binders' && binderViewSubMode === 'reader' && document.getElementById('liveSearchModal').classList.contains('hidden')) { if (e.key === 'ArrowLeft') flipBinderPage(-1); if (e.key === 'ArrowRight') flipBinderPage(1); } });
 
-    function renderAll() {
-      renderGameHubs();
-      renderCollection();
-      updateMarketDropBadge();
-      if (activeTab === 'binders') renderBinderView();
-      if (activeTab === 'decks') renderDeckView();
-      if (activeTab === 'wishlist') renderWishListView();
-      if (activeTab === 'market') renderMarketView();
-    }
+    document.getElementById('manImageFile').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        uploadedManualDataUrl = ev.target.result;
+        document.getElementById('manUploadStatus').textContent = `✓ Image attached (${file.name})`;
+      };
+      reader.readAsDataURL(file);
+    });
   </script>
 </body>
 </html>
