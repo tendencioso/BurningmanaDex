@@ -978,7 +978,7 @@
             <span>Combined Multi-TCG Collection Value:</span>
             <strong class="mono" style="color:#fff; font-size:14px; margin-left:4px;" id="grandTotalValue">€0.00</strong>
           </div>
-          <div class="mono" style="font-size:11px;" id="lastSyncText">Cardmarket EUR • TCGdex • Scryfall • Lorcast API</div>
+          <div class="mono" style="font-size:11px;" id="lastSyncText">Cardmarket EUR • TCGdex • Scryfall • Lorcast • Open TCG API</div>
         </div>
       </div>
 
@@ -3822,6 +3822,132 @@
       document.getElementById('manualCardForm').classList.toggle('hidden', mode !== 'manual');
     }
 
+    // =========================================================================
+    // OPEN TCG API (TCGTracking.com) — ADDITIONAL CATALOG, JP SETS & FALLBACK
+    // =========================================================================
+    const OPEN_TCG_BASE = 'https://openapi.tcgtracking.com/v1';
+    const _openTcgSetsCache = {};
+    const _openTcgCardsCache = {};
+
+    function getOpenTcgCategories(game) {
+      if (game === 'pokemon') return ['pokemon', 'pokemon-jp'];
+      if (game === 'mtg') return ['magic'];
+      if (game === 'lorcana') return ['lorcana'];
+      return [];
+    }
+
+    async function fetchOpenTcgSets(game) {
+      if (_openTcgSetsCache[game]) return _openTcgSetsCache[game];
+      const cats = getOpenTcgCategories(game);
+      const allSets = [];
+      for (const cat of cats) {
+        try {
+          const res = await fetch(`${OPEN_TCG_BASE}/${cat}/sets`);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const list = Array.isArray(data) ? data : (data.sets || data.data || []);
+          list.forEach(s => {
+            allSets.push({
+              ...s,
+              _cat: cat,
+              _code: String(s.code || s.id || s.abbreviation || '').toUpperCase(),
+              _name: s.name || s.title || ''
+            });
+          });
+        } catch (e) {}
+      }
+      _openTcgSetsCache[game] = allSets;
+      return allSets;
+    }
+
+    async function searchOpenTcgFallback(game, query, setInfo) {
+      const results = [];
+      const sets = await fetchOpenTcgSets(game);
+      const qLow = (query || '').toLowerCase();
+      const targetSetCode = (setInfo?.code || '').toUpperCase();
+      const targetSetName = (setInfo?.nameOnly || '').toLowerCase();
+
+      let candidateSets = sets.filter(s => {
+        if (targetSetCode && s._code === targetSetCode) return true;
+        if (targetSetName && s._name.toLowerCase().includes(targetSetName)) return true;
+        return !targetSetCode && !targetSetName;
+      });
+
+      if (!targetSetCode && !targetSetName) {
+        candidateSets = candidateSets.slice(0, 8);
+      }
+
+      for (const s of candidateSets.slice(0, 8)) {
+        const cacheKey = `${s._cat}:${s.id || s._code}`;
+        try {
+          if (!_openTcgCardsCache[cacheKey]) {
+            const setIdentifier = s.id || s._code;
+            const [cardsRes, priceRes] = await Promise.all([
+              fetch(`${OPEN_TCG_BASE}/${s._cat}/sets/${encodeURIComponent(setIdentifier)}/cards`),
+              fetch(`${OPEN_TCG_BASE}/${s._cat}/sets/${encodeURIComponent(setIdentifier)}/pricing`).catch(() => null)
+            ]);
+            if (!cardsRes.ok) continue;
+            const cData = await cardsRes.json();
+            const pData = priceRes && priceRes.ok ? await priceRes.json() : {};
+            const cardList = Array.isArray(cData) ? cData : (cData.cards || cData.data || []);
+            const priceMap = pData.prices || pData.pricing || pData || {};
+            _openTcgCardsCache[cacheKey] = { cardList, priceMap };
+          }
+
+          const { cardList, priceMap } = _openTcgCardsCache[cacheKey];
+          const matched = cardList.filter(c => !qLow || (c.name || '').toLowerCase().includes(qLow));
+
+          matched.forEach(c => {
+            const pEntry = priceMap[c.id] || priceMap[String(c.product_id)] || {};
+            const normUsd = Number(pEntry.normal?.mkt || pEntry.mkt || pEntry.low || 0);
+            const foilUsd = Number(pEntry.foil?.mkt || pEntry.holofoil?.mkt || pEntry['reverse-holofoil']?.mkt || 0);
+            const normEur = normUsd > 0 ? Number((normUsd * 0.92).toFixed(2)) : 0;
+            const foilEur = foilUsd > 0 ? Number((foilUsd * 0.92).toFixed(2)) : 0;
+            const setCode = s._code || String(game).toUpperCase();
+            const num = String(c.number || c.collector_number || '?');
+            const isJp = s._cat === 'pokemon-jp';
+
+            const baseObj = {
+              game,
+              apiSource: `opentcg:${s._cat}`,
+              apiId: String(c.id || c.product_id || `${setCode}-${num}`),
+              cardmarketId: c.cardmarket_id || null,
+              name: isJp ? `${c.name} [JP]` : c.name,
+              setName: s._name || GAMES[game].name,
+              setCode,
+              number: num,
+              rarity: c.rarity || 'Card',
+              releaseDate: s.release_date || s.released_at || '',
+              typeLine: c.type || c.supertype || 'Open TCG Catalog',
+              cmc: Number(c.cmc || c.cost || 0),
+              artist: c.artist || '',
+              image: c.image || c.image_url || makeFallbackCardArt(game, c.name, setCode, num, c.rarity || 'Card')
+            };
+
+            results.push({
+              ...baseObj,
+              finish: 'Normal',
+              isFoilVersion: false,
+              variantLabel: `${baseObj.rarity} • OpenTCG`,
+              priceEur: normEur || foilEur
+            });
+
+            if (foilEur > 0) {
+              results.push({
+                ...baseObj,
+                finish: 'Holofoil',
+                isFoilVersion: true,
+                variantLabel: `${baseObj.rarity} • Foil (OpenTCG)`,
+                priceEur: foilEur
+              });
+            }
+          });
+        } catch (e) {}
+      }
+
+      return results;
+    }
+
     const _setListCache = { pokemon: null, mtg: null, lorcana: null };
     const _setReleaseDateMap = {};
 
@@ -4270,9 +4396,26 @@
           });
         }
 
+        if (!rawItems.length || (game === 'pokemon' && (rawSetVal.toLowerCase().includes('jp') || query.toLowerCase().includes('jp')))) {
+          countBadge.textContent = 'Checking Open TCG API...';
+          const openTcgExtra = await searchOpenTcgFallback(game, query, setInfo);
+          if (openTcgExtra.length) {
+            rawItems = [...rawItems, ...openTcgExtra];
+          }
+        }
+
         window._rawApiSearchResults = rawItems;
         applySortAndFiltersToSearchResults();
       } catch (e) {
+        try {
+          countBadge.textContent = 'Checking Open TCG API...';
+          const fallbackItems = await searchOpenTcgFallback(game, query, setInfo);
+          if (fallbackItems.length) {
+            window._rawApiSearchResults = fallbackItems;
+            applySortAndFiltersToSearchResults();
+            return;
+          }
+        } catch (e2) {}
         window._rawApiSearchResults = [];
         countBadge.textContent = '0 results';
         resultsEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 16px; font-size:12px; color:var(--text-muted);">No cards returned by API for this query. Try another spelling, select a Set from the dropdown, or switch to <strong>✍️ Manual Entry</strong>.</div>`;
@@ -4605,6 +4748,17 @@
                 const usd = parseFloat(isFoil ? (exact.prices?.usd_foil || exact.prices?.usd || 0) : (exact.prices?.usd || exact.prices?.usd_foil || 0));
                 if (usd > 0) fetchedEur = Number((usd * 0.92).toFixed(2));
               }
+            }
+          } else if ((item.apiSource || '').startsWith('opentcg:')) {
+            const cat = item.apiSource.split(':')[1] || 'pokemon';
+            const res = await fetch(`${OPEN_TCG_BASE}/${cat}/sets/${encodeURIComponent(item.setCode)}/pricing`);
+            if (res.ok) {
+              const pData = await res.json();
+              const priceMap = pData.prices || pData.pricing || pData || {};
+              const pEntry = priceMap[item.apiId] || {};
+              const isFoil = (item.finish || '').toLowerCase().includes('foil') || (item.finish || '').toLowerCase().includes('holo');
+              const usd = Number(isFoil ? (pEntry.foil?.mkt || pEntry.holofoil?.mkt || pEntry.normal?.mkt || 0) : (pEntry.normal?.mkt || pEntry.mkt || 0));
+              if (usd > 0) fetchedEur = Number((usd * 0.92).toFixed(2));
             }
           }
         } catch (e) {}
