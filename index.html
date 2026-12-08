@@ -1,0 +1,2483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BurningMana Dex — Multi-TCG Cloud Vault &amp; Binder Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-obsidian: #09090b;
+      --bg-surface: #121216;
+      --bg-card: #18181f;
+      --bg-input: #0e0e12;
+      --border: #272732;
+      --border-hover: #3f3f50;
+      --text-main: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --text-dim: #71717a;
+      --neon: #99FFCC;
+      --neon-bg: rgba(153, 255, 204, 0.12);
+      --neon-border: rgba(153, 255, 204, 0.35);
+      --mana: #f97316;
+      --pkmn: #facc15;
+      --pkmn-bg: rgba(250, 204, 21, 0.14);
+      --pkmn-border: rgba(250, 204, 21, 0.38);
+      --mtg: #c084fc;
+      --mtg-bg: rgba(168, 85, 247, 0.16);
+      --mtg-border: rgba(168, 85, 247, 0.42);
+      --lorcana: #38bdf8;
+      --lorcana-bg: rgba(56, 189, 248, 0.15);
+      --lorcana-border: rgba(56, 189, 248, 0.4);
+      --danger: #fb7185;
+      --emerald: #34d399;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-obsidian);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      min-height: 100vh;
+      padding-bottom: 76px;
+    }
+
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+
+    .hidden { display: none !important; }
+    .mono { font-family: var(--font-mono); }
+
+    /* Auth Screen */
+    .auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 15%, rgba(153, 255, 204, 0.08), transparent 45%), var(--bg-obsidian);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .auth-tab {
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .auth-tab.active {
+      background: #272732;
+      color: var(--neon);
+    }
+    .auth-msg {
+      font-size: 12px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(251, 113, 133, 0.12);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: var(--danger);
+    }
+    .auth-msg.ok {
+      background: var(--neon-bg);
+      border-color: var(--neon-border);
+      color: var(--neon);
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 9, 11, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 20px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: linear-gradient(135deg, #f97316, #f59e0b, #34d399);
+      padding: 1.5px; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 16px rgba(249, 115, 22, 0.25);
+    }
+    .brand-logo-inner {
+      width: 100%; height: 100%; background: var(--bg-obsidian);
+      border-radius: 9.5px; display: flex; align-items: center; justify-content: center;
+    }
+    .brand-title { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+    .brand-title span.accent { color: var(--neon); }
+    .live-pill {
+      font-size: 10px; font-family: var(--font-mono); text-transform: uppercase;
+      padding: 2px 6px; border-radius: 5px; background: var(--neon-bg);
+      color: var(--neon); border: 1px solid var(--neon-border);
+    }
+    .brand-sub { font-size: 11px; color: var(--text-muted); }
+
+    .nav-tabs {
+      display: flex; background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px; gap: 4px;
+    }
+    .nav-btn { padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--text-muted); transition: 0.18s; }
+    .nav-btn:hover { color: var(--text-main); }
+    .nav-btn.active { background: #272732; color: #fff; }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+
+    .btn-primary {
+      padding: 8px 14px; border-radius: 10px;
+      background: linear-gradient(90deg, #f97316, #f59e0b);
+      color: #09090b; font-size: 12px; font-weight: 800;
+      box-shadow: 0 4px 16px rgba(249, 115, 22, 0.25); transition: 0.18s;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+
+    .btn-secondary {
+      padding: 7px 12px; border-radius: 10px; background: #22222b;
+      border: 1px solid #32323f; font-size: 12px; font-weight: 600;
+      color: var(--text-main); transition: 0.18s;
+    }
+    .btn-secondary:hover { background: #2c2c38; }
+    .btn-secondary:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .btn-neon {
+      padding: 7px 13px; border-radius: 10px; background: var(--neon);
+      color: #09090b; font-size: 12px; font-weight: 800; transition: 0.18s;
+    }
+    .btn-neon:hover { opacity: 0.9; }
+
+    main {
+      max-width: 1320px; margin: 0 auto; padding: 20px;
+      display: flex; flex-direction: column; gap: 20px;
+    }
+
+    /* 3 Separated Game Vault Hubs */
+    .game-hubs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .hub-card {
+      text-align: left; background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px; transition: 0.2s;
+      display: flex; flex-direction: column; gap: 12px; opacity: 0.85;
+    }
+    .hub-card:hover { border-color: var(--border-hover); opacity: 1; }
+    .hub-card.active { background: var(--bg-card); opacity: 1; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
+    .hub-card.active.pkmn { border-color: var(--pkmn); box-shadow: 0 0 0 1px var(--pkmn), 0 12px 28px rgba(250, 204, 21, 0.1); }
+    .hub-card.active.mtg { border-color: var(--mtg); box-shadow: 0 0 0 1px var(--mtg), 0 12px 28px rgba(168, 85, 247, 0.12); }
+    .hub-card.active.lorcana { border-color: var(--lorcana); box-shadow: 0 0 0 1px var(--lorcana), 0 12px 28px rgba(56, 189, 248, 0.12); }
+
+    .hub-top { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+    .hub-title-wrap { display: flex; align-items: center; gap: 8px; }
+    .hub-title { font-size: 16px; font-weight: 800; color: #fff; }
+    .badge-game { font-family: var(--font-mono); font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px; text-transform: uppercase; }
+    .badge-pkmn { background: var(--pkmn-bg); color: var(--pkmn); border: 1px solid var(--pkmn-border); }
+    .badge-mtg { background: var(--mtg-bg); color: var(--mtg); border: 1px solid var(--mtg-border); }
+    .badge-lorcana { background: var(--lorcana-bg); color: var(--lorcana); border: 1px solid var(--lorcana-border); }
+
+    .active-tag { font-family: var(--font-mono); font-size: 10px; padding: 2px 8px; border-radius: 999px; background: var(--neon-bg); color: var(--neon); border: 1px solid var(--neon-border); }
+    .hub-mid { display: flex; align-items: baseline; justify-content: space-between; width: 100%; }
+    .hub-value { font-family: var(--font-mono); font-size: 24px; font-weight: 800; color: #fff; }
+    .pos { color: var(--emerald); }
+    .neg { color: var(--danger); }
+    .hub-bot { width: 100%; padding-top: 10px; border-top: 1px solid rgba(39, 39, 50, 0.7); display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+
+    /* Active Workspace Box */
+    .workspace-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+    .workspace-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+    .ws-left { display: flex; align-items: center; gap: 12px; }
+    .ws-icon { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 13px; font-weight: 800; }
+    .ws-title { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .ws-sub { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .ws-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* Filter Bar */
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .input-dark, .select-dark { background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 12px; color: var(--text-main); outline: none; }
+    .input-dark:focus, .select-dark:focus { border-color: var(--neon); }
+    .search-grow { flex: 1; min-width: 190px; }
+    .filter-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .toggle-group { display: flex; background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
+    .toggle-opt { padding: 5px 11px; border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+    .toggle-opt.active { background: #272732; color: #fff; }
+
+    /* Cards Grid */
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 14px; }
+    .tcg-card {
+      text-align: left; background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 15px; padding: 10px; display: flex; flex-direction: column;
+      justify-content: space-between; transition: 0.2s; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+    .tcg-card:hover { border-color: var(--neon-border); transform: translateY(-2px); }
+    .card-art-wrap { position: relative; width: 100%; aspect-ratio: 2.5 / 3.5; border-radius: 10px; overflow: hidden; background: var(--bg-obsidian); }
+    .card-art-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease; }
+    .tcg-card:hover .card-art-wrap img { transform: scale(1.03); }
+
+    .foil-shimmer::after {
+      content: ""; position: absolute; inset: -100%;
+      background: linear-gradient(115deg, transparent 32%, rgba(153, 255, 204, 0.16) 46%, rgba(249, 115, 22, 0.16) 50%, rgba(192, 132, 252, 0.16) 54%, transparent 68%);
+      transform: translateX(-60%) rotate(15deg); transition: transform 0.65s ease; pointer-events: none;
+    }
+    .tcg-card:hover .foil-shimmer::after { transform: translateX(60%) rotate(15deg); }
+
+    .qty-badge { position: absolute; top: 7px; right: 7px; background: rgba(9, 9, 11, 0.88); border: 1px solid rgba(255, 255, 255, 0.14); padding: 2px 7px; border-radius: 7px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; }
+    .card-bottom-tags { position: absolute; bottom: 7px; left: 7px; right: 7px; display: flex; justify-content: space-between; gap: 4px; }
+    .mini-tag { background: rgba(9, 9, 11, 0.86); border: 1px solid rgba(255, 255, 255, 0.1); padding: 1px 6px; border-radius: 5px; font-family: var(--font-mono); font-size: 10px; color: #e4e4e7; }
+    .mini-tag.neon { color: var(--neon); border-color: var(--neon-border); }
+
+    .card-meta { margin-top: 10px; }
+    .card-name { font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-set { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-footer { margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(39, 39, 50, 0.75); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .card-loc { font-size: 10px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-price { font-family: var(--font-mono); font-size: 13px; font-weight: 800; color: var(--neon); }
+
+    /* Ledger Table */
+    .table-wrap { overflow-x: auto; background: var(--bg-input); border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    th { padding: 11px 14px; border-bottom: 1px solid var(--border); color: var(--text-muted); font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; }
+    td { padding: 10px 14px; border-bottom: 1px solid rgba(39, 39, 50, 0.55); }
+    tr.clickable-row { cursor: pointer; }
+    tr.clickable-row:hover { background: rgba(255, 255, 255, 0.03); }
+    .td-card { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .td-thumb { width: 28px; height: 40px; border-radius: 4px; object-fit: cover; background: var(--bg-obsidian); }
+    .text-right { text-align: right; }
+
+    /* Grand Total Subtle Bar */
+    .grand-bar {
+      background: rgba(18, 18, 22, 0.7); border: 1px solid var(--border); border-radius: 14px;
+      padding: 11px 16px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 10px; font-size: 12px; color: var(--text-muted);
+    }
+    .dot-live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--neon); margin-right: 6px; }
+
+    /* Physical Binder View */
+    .binder-toolbar { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .binder-game-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .bg-tab { padding: 7px 13px; border-radius: 10px; font-size: 12px; font-weight: 700; background: var(--bg-input); border: 1px solid var(--border); color: var(--text-muted); }
+    .bg-tab.active.pkmn { background: var(--pkmn-bg); color: var(--pkmn); border-color: var(--pkmn-border); }
+    .bg-tab.active.mtg { background: var(--mtg-bg); color: var(--mtg); border-color: var(--mtg-border); }
+    .bg-tab.active.lorcana { background: var(--lorcana-bg); color: var(--lorcana); border-color: var(--lorcana-border); }
+
+    .binder-cover { background: radial-gradient(circle at 20% 20%, #1e1e27 0%, #101015 100%); border: 1px solid #2c2c38; border-radius: 24px; padding: 20px; box-shadow: 0 24px 55px rgba(0, 0, 0, 0.75); }
+    .binder-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .page-controls { display: flex; align-items: center; gap: 8px; }
+    .page-indicator { font-family: var(--font-mono); font-size: 12px; padding: 7px 12px; border-radius: 10px; background: var(--bg-obsidian); border: 1px solid var(--border); color: var(--neon); }
+    .binder-spread { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; position: relative; }
+    .binder-rings { position: absolute; left: 50%; top: 24px; bottom: 24px; transform: translateX(-50%); display: flex; flex-direction: column; justify-content: space-around; z-index: 15; pointer-events: none; }
+    .ring-loop { width: 16px; height: 28px; border-radius: 999px; border: 2px solid #71717a; background: #121216; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8); }
+    .binder-page { background: linear-gradient(135deg, #131319 0%, #0c0c10 100%); border: 1px solid #262632; border-radius: 16px; padding: 14px; box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.75); transition: transform 0.25s ease, opacity 0.22s ease; }
+    .binder-page.turning { transform: scale(0.985); opacity: 0.65; }
+    .page-meta { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); margin-bottom: 10px; }
+    .pocket-grid { display: grid; gap: 9px; }
+    .pocket-slot { position: relative; aspect-ratio: 2.5 / 3.5; border-radius: 10px; background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: 0.18s; }
+    .pocket-slot:hover { border-color: var(--neon-border); }
+    .pocket-slot img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; padding: 3px; }
+    .pocket-price { position: absolute; bottom: 5px; right: 5px; background: rgba(9, 9, 11, 0.9); padding: 1px 5px; border-radius: 5px; font-family: var(--font-mono); font-size: 9px; font-weight: 700; color: var(--neon); }
+    .pocket-remove { position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border-radius: 50%; background: rgba(225, 29, 72, 0.92); color: #fff; font-size: 10px; font-weight: 700; display: none; align-items: center; justify-content: center; }
+    .pocket-slot:hover .pocket-remove { display: flex; }
+
+    .binder-footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .jump-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .jump-pill { padding: 4px 10px; border-radius: 8px; font-family: var(--font-mono); font-size: 11px; background: var(--bg-input); border: 1px solid var(--border); color: var(--text-muted); }
+    .jump-pill.active { background: var(--neon); color: #09090b; font-weight: 800; border-color: var(--neon); }
+
+    /* Modals */
+    .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.82); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .modal-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 20px; width: 100%; max-width: 960px; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85); }
+    .modal-box.sm { max-width: 460px; }
+    .modal-box.md { max-width: 580px; }
+
+    .modal-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .modal-body { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .search-controls { padding: 14px 20px; background: rgba(9, 9, 11, 0.55); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+    .search-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .search-subbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding-top: 6px; border-top: 1px solid rgba(39, 39, 50, 0.65); }
+
+    .api-grid { padding: 16px 20px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); grid-auto-rows: max-content; align-items: start; gap: 12px; min-height: 340px; max-height: 62vh; }
+    .api-item { position: relative; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; overflow: hidden; transition: border-color 0.18s, transform 0.18s; }
+    .api-item:hover { border-color: var(--neon-border); transform: translateY(-2px); }
+    .api-item-art-wrap { position: relative; width: 100%; aspect-ratio: 2.5 / 3.5; border-radius: 8px; overflow: hidden; background: var(--bg-obsidian); flex-shrink: 0; }
+    .api-item-art-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+    .api-hover-overlay { position: absolute; inset: 0; background: rgba(9, 9, 11, 0.84); backdrop-filter: blur(3px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px; opacity: 0; pointer-events: none; transition: opacity 0.16s ease; }
+    .api-item:hover .api-hover-overlay { opacity: 1; pointer-events: auto; }
+    .api-hover-btn { width: 100%; padding: 8px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; text-align: center; transition: transform 0.12s, filter 0.15s; }
+    .api-hover-btn.col { background: var(--neon); color: #09090b; }
+    .api-hover-btn.wish { background: #1f1f29; color: #facc15; border: 1px solid rgba(250, 204, 21, 0.45); }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+    .form-group label { color: var(--text-muted); font-weight: 600; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-choice { padding: 12px 8px; border-radius: 12px; background: var(--bg-input); border: 1px solid var(--border); text-align: center; }
+    .grid-choice.selected { border-color: var(--neon); background: var(--neon-bg); }
+
+    .detail-flex { display: flex; flex-wrap: wrap; gap: 18px; }
+    .detail-art { width: 190px; aspect-ratio: 2.5 / 3.5; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); }
+    .detail-info { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 12px; }
+
+    .modal-mode-bar { display: flex; gap: 6px; background: var(--bg-input); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+    .modal-mode-btn { flex: 1; padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 700; color: var(--text-muted); }
+    .modal-mode-btn.active { background: #272732; color: var(--neon); }
+
+    .mobile-nav { display: none; position: fixed; bottom: 0; inset-x: 0; z-index: 40; background: rgba(9, 9, 11, 0.95); border-top: 1px solid var(--border); padding: 8px 0; justify-content: space-around; }
+
+    @media (max-width: 900px) {
+      .game-hubs { grid-template-columns: 1fr; }
+      .binder-spread { grid-template-columns: 1fr; }
+      .binder-rings { display: none; }
+    }
+    @media (max-width: 768px) {
+      .nav-tabs { display: none; }
+      .mobile-nav { display: flex; }
+      .brand-sub { display: none; }
+    }
+    @media (hover: none) {
+      .api-hover-overlay { opacity: 1 !important; pointer-events: auto !important; background: linear-gradient(to top, rgba(9, 9, 11, 0.94) 0%, rgba(9, 9, 11, 0.25) 55%, transparent 100%) !important; justify-content: flex-end !important; padding: 8px !important; gap: 5px !important; }
+      .api-hover-btn { padding: 7px 8px !important; font-size: 11px !important; }
+      .pocket-remove { display: flex !important; }
+    }
+
+    .deck-builder-layout { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }
+    @media (max-width: 960px) { .deck-builder-layout { grid-template-columns: 1fr; } }
+    .deck-panel { background: var(--bg-input); border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .deck-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border); }
+    .deck-status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .deck-status-owned { background: var(--emerald); box-shadow: 0 0 8px rgba(52, 211, 153, 0.6); }
+    .deck-status-partial { background: #facc15; }
+    .deck-status-missing { background: var(--danger); }
+
+    .curve-bars { display: flex; align-items: flex-end; gap: 8px; height: 76px; padding: 8px 10px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; }
+    .curve-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+    .curve-bar-fill { width: 100%; max-width: 28px; background: linear-gradient(180deg, var(--neon), #34d399); border-radius: 4px 4px 0 0; min-height: 3px; transition: height 0.25s ease; }
+
+    .photo-scan-box { border: 1.5px dashed var(--neon-border); background: rgba(153, 255, 204, 0.04); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+    .photo-preview-img { max-height: 220px; border-radius: 10px; border: 1px solid var(--border); object-fit: contain; }
+
+    .info-chip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 540px) { .info-chip-grid { grid-template-columns: repeat(2, 1fr); } }
+    .info-chip { background: var(--bg-input); border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px; }
+    .info-chip-label { font-family: var(--font-mono); font-size: 9.5px; color: var(--text-dim); text-transform: uppercase; }
+    .info-chip-val { font-size: 12px; font-weight: 700; color: var(--text-main); margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== LOGIN / REGISTER SCREEN ==================== -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div class="brand-logo">
+          <div class="brand-logo-inner">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2C12 2 7 7.2 7 12.2C7 15.1 9.2 17.5 12 17.5C14.8 17.5 17 15.1 17 12.2C17 10.6 16.3 9 15.4 7.8C15.1 9.2 14.1 10.1 13.1 10.1C13.8 7.5 12 2 12 2Z" fill="#f97316"/>
+              <path d="M12 19L15.5 22H8.5L12 19Z" fill="#99FFCC"/>
+            </svg>
+          </div>
+        </div>
+        <div>
+          <div class="brand-title">BurningMana <span class="accent">Dex</span></div>
+          <div class="brand-sub">Cloud Multi-TCG Vault • Personal Account</div>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="authTabLogin">Sign In</button>
+        <button type="button" class="auth-tab" id="authTabSignup">Create Account</button>
+      </div>
+
+      <div id="authMessageBox" class="auth-msg hidden"></div>
+
+      <form id="authForm" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="authEmail" class="input-dark" required placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label>Password (min. 6 characters)</label>
+          <input type="password" id="authPassword" class="input-dark" required minlength="6" placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn-neon" id="authSubmitBtn" style="padding:11px; font-size:13px; margin-top:4px;">Sign In to My Vault</button>
+      </form>
+
+      <div style="border-top:1px solid var(--border); padding-top:12px; display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-dim);">
+        <span>Each user has a private encrypted vault.</span>
+        <button type="button" id="offlineGuestBtn" style="color:var(--text-muted); text-decoration:underline;">Local Mode</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="appShell" class="hidden">
+    <header>
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-logo">
+            <div class="brand-logo-inner">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M12 2C12 2 7 7.2 7 12.2C7 15.1 9.2 17.5 12 17.5C14.8 17.5 17 15.1 17 12.2C17 10.6 16.3 9 15.4 7.8C15.1 9.2 14.1 10.1 13.1 10.1C13.8 7.5 12 2 12 2Z" fill="#f97316"/>
+                <path d="M12 19L15.5 22H8.5L12 19Z" fill="#99FFCC"/>
+              </svg>
+            </div>
+          </div>
+          <div>
+            <div class="brand-title">BurningMana <span class="accent">Dex</span> <span class="live-pill" id="cloudSyncBadge">☁ Cloud Ready</span></div>
+            <div class="brand-sub" id="loggedUserEmailLabel">Pokémon • Magic: The Gathering • Disney Lorcana</div>
+          </div>
+        </div>
+
+        <nav class="nav-tabs">
+          <button class="nav-btn active" id="nav-collection" data-tab="collection">Home</button>
+          <button class="nav-btn" id="nav-binders" data-tab="binders">Binders</button>
+          <button class="nav-btn" id="nav-decks" data-tab="decks">Decks</button>
+          <button class="nav-btn" id="nav-wishlist" data-tab="wishlist">Wish List</button>
+        </nav>
+
+        <div class="header-actions">
+          <button class="btn-primary" id="openSearchTopBtn">+ Add Card</button>
+          <button class="btn-secondary" id="logoutBtn" title="Sign Out">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- ==================== VIEW 1: HOME ==================== -->
+      <div id="view-collection" style="display:flex; flex-direction:column; gap:20px;">
+        <section class="game-hubs" id="gameHubCards"></section>
+
+        <section class="workspace-box">
+          <div class="workspace-header">
+            <div class="ws-left">
+              <div class="ws-icon" id="activeGameIcon">PKM</div>
+              <div>
+                <div class="ws-title">
+                  <span id="activeGameTitle">Pokémon TCG Collection</span>
+                  <span class="badge-game" id="activeGameBadge">Vault</span>
+                </div>
+                <div class="ws-sub" id="activeGameStats">0 cards • €0.00</div>
+              </div>
+            </div>
+
+            <div class="ws-actions">
+              <button class="btn-secondary" id="addForCurrentGameBtn" style="color:var(--neon);">+ Add Pokémon Card</button>
+              <button class="btn-secondary" id="refreshPricesBtn">↻ Sync Live Prices</button>
+              <button class="btn-secondary" id="exportBackupBtn" title="Export your collection backup as JSON">⬇ Backup</button>
+              <label class="btn-secondary" style="display:inline-flex; align-items:center; cursor:pointer; color:var(--neon);" title="Import a previously saved JSON backup">
+                ⬆ Restore
+                <input type="file" id="importBackupFile" accept=".json,application/json" style="display:none;" />
+              </label>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <input type="text" id="localSearch" class="input-dark search-grow" placeholder="Search cards inside this game..." />
+
+            <div class="filter-right">
+              <select id="localVariantFilter" class="select-dark" title="Filter by card version / rarity">
+                <option value="all">All Versions / Rarities</option>
+              </select>
+              <select id="localSortSelect" class="select-dark" title="Sort collection">
+                <option value="recent">Recently Added</option>
+                <option value="price_desc">Highest Value (€ ↓)</option>
+                <option value="price_asc">Lowest Value (€ ↑)</option>
+                <option value="set_num">Set &amp; Number</option>
+                <option value="name_asc">Name (A → Z)</option>
+              </select>
+              <button type="button" class="btn-secondary" id="clearLocalFiltersBtn" style="color:var(--text-muted);" title="Reset search and filters">✕ Clear</button>
+              <div class="toggle-group">
+                <button class="toggle-opt active" id="mode-grid">Grid</button>
+                <button class="toggle-opt" id="mode-table">Ledger</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="collectionGrid" class="cards-grid"></div>
+
+          <div id="collectionTableWrap" class="table-wrap hidden">
+            <table>
+              <thead>
+                <tr>
+                  <th>Card</th>
+                  <th>Set / No.</th>
+                  <th>Finish / Cond.</th>
+                  <th>Binder</th>
+                  <th class="text-right">Qty</th>
+                  <th class="text-right">Market Unit</th>
+                  <th class="text-right">Total Value</th>
+                </tr>
+              </thead>
+              <tbody id="collectionTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="grand-bar">
+          <div>
+            <span class="dot-live"></span>
+            <span>Combined Multi-TCG Collection Value:</span>
+            <strong class="mono" style="color:#fff; font-size:14px; margin-left:4px;" id="grandTotalValue">€0.00</strong>
+          </div>
+          <div class="mono" style="font-size:11px;" id="lastSyncText">Cardmarket EUR • TCGdex • Scryfall • Lorcast API</div>
+        </div>
+      </div>
+
+      <!-- ==================== VIEW 2: BINDERS ==================== -->
+      <div id="view-binders" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+        <div id="binderLibraryView" style="display:flex; flex-direction:column; gap:16px;">
+          <div class="binder-toolbar">
+            <div class="binder-game-tabs">
+              <button class="bg-tab active pkmn" id="bg-all" data-bgame="all">All Binders</button>
+              <button class="bg-tab" id="bg-pokemon" data-bgame="pokemon">Pokémon</button>
+              <button class="bg-tab" id="bg-mtg" data-bgame="mtg">MTG</button>
+              <button class="bg-tab" id="bg-lorcana" data-bgame="lorcana">Lorcana</button>
+            </div>
+            <div class="filter-right">
+              <button class="btn-neon" id="openNewBinderBtn">+ Create New Binder</button>
+            </div>
+          </div>
+
+          <div class="workspace-box">
+            <div class="workspace-header" style="padding-bottom:12px;">
+              <div>
+                <h2 style="font-size:18px; font-weight:800;">Select a Binder to Open</h2>
+                <p style="font-size:12px; color:var(--text-muted);">Choose any binder from your shelf to flip through its pages, or edit its name, pocket layout, and page count.</p>
+              </div>
+            </div>
+            <div id="binderShelfGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:16px;"></div>
+          </div>
+        </div>
+
+        <div id="binderReaderView" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+          <div class="binder-toolbar">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn-secondary" id="backToBinderShelfBtn">← Back to Binders</button>
+              <span class="badge-game" id="readerGameBadge">PKM</span>
+              <span class="page-indicator" id="binderSpecBadge">3×3 (9-Pocket)</span>
+            </div>
+            <div class="filter-right">
+              <button type="button" class="btn-secondary" id="editCurrentBinderBtn" style="color:var(--neon);">✎ Edit Binder</button>
+            </div>
+          </div>
+
+          <div class="binder-cover">
+            <div class="binder-head">
+              <div>
+                <h2 style="font-size:18px; font-weight:800;" id="binderTitleDisplay">Binder</h2>
+                <p style="font-size:12px; color:var(--text-muted);">Flip pages with buttons or Left/Right arrow keys • Click any pocket to inspect or fill</p>
+              </div>
+              <div class="page-controls">
+                <button class="btn-secondary" id="prevSpreadBtn">◀ Prev Page</button>
+                <span class="page-indicator" id="spreadPageIndicator">Pages 1–2 of 4</span>
+                <button class="btn-secondary" id="nextSpreadBtn">Next Page ▶</button>
+              </div>
+            </div>
+
+            <div class="binder-spread">
+              <div class="binder-rings">
+                <div class="ring-loop"></div>
+                <div class="ring-loop"></div>
+                <div class="ring-loop"></div>
+              </div>
+
+              <div class="binder-page" id="binderLeftPage">
+                <div class="page-meta">
+                  <span id="leftPageLabel">PAGE 1 (FRONT)</span>
+                  <span id="leftPageValue">€0.00</span>
+                </div>
+                <div class="pocket-grid" id="leftPageGrid"></div>
+              </div>
+
+              <div class="binder-page" id="binderRightPage">
+                <div class="page-meta">
+                  <span id="rightPageLabel">PAGE 2 (BACK)</span>
+                  <span id="rightPageValue">€0.00</span>
+                </div>
+                <div class="pocket-grid" id="rightPageGrid"></div>
+              </div>
+            </div>
+
+            <div class="binder-footer">
+              <div class="jump-pills" id="pageJumpPills"></div>
+              <button class="btn-secondary" id="addSheetBtn">+ Add 2 Pages (1 Sheet)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== VIEW 3: WISH LIST ==================== -->
+      <div id="view-wishlist" class="hidden" style="display:flex; flex-direction:column; gap:20px;">
+        <section class="workspace-box">
+          <div class="workspace-header">
+            <div class="ws-left">
+              <div class="ws-icon" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">★</div>
+              <div>
+                <div class="ws-title">
+                  <span>Chase &amp; Grail Wish List</span>
+                  <span class="badge-game" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);" id="wishTotalBadge">0 targets</span>
+                </div>
+                <div class="ws-sub" id="wishStatsSub">Target Budget: €0.00 • Track cards you want to buy or trade for</div>
+              </div>
+            </div>
+            <div class="ws-actions">
+              <button class="btn-neon" id="openWishSearchBtn">+ Add to Wish List</button>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <div class="binder-game-tabs">
+              <button type="button" class="bg-tab active pkmn" id="wf-all" data-wfilter="all">All Games</button>
+              <button type="button" class="bg-tab" id="wf-pokemon" data-wfilter="pokemon">Pokémon</button>
+              <button type="button" class="bg-tab" id="wf-mtg" data-wfilter="mtg">MTG</button>
+              <button type="button" class="bg-tab" id="wf-lorcana" data-wfilter="lorcana">Lorcana</button>
+            </div>
+            <div class="filter-right" style="flex:1; justify-content:flex-end;">
+              <input type="text" id="wishLocalSearch" class="input-dark search-grow" placeholder="Filter wish list..." />
+              <select id="wishVariantFilter" class="select-dark" title="Filter wish list by version / rarity">
+                <option value="all">All Versions / Rarities</option>
+              </select>
+              <button type="button" class="btn-secondary" id="clearWishFiltersBtn" style="color:var(--text-muted);">✕ Clear Filters</button>
+            </div>
+          </div>
+
+          <div id="wishListGrid" class="cards-grid"></div>
+        </section>
+      </div>
+
+      <!-- ==================== VIEW 4: DECK BUILDER ==================== -->
+      <div id="view-decks" class="hidden" style="display:flex; flex-direction:column; gap:18px;">
+        <div id="deckLibraryView" style="display:flex; flex-direction:column; gap:16px;">
+          <div class="binder-toolbar">
+            <div class="binder-game-tabs">
+              <button type="button" class="bg-tab active pkmn" id="dg-all" data-dgame="all">All Decks</button>
+              <button type="button" class="bg-tab" id="dg-pokemon" data-dgame="pokemon">Pokémon</button>
+              <button type="button" class="bg-tab" id="dg-mtg" data-dgame="mtg">MTG</button>
+              <button type="button" class="bg-tab" id="dg-lorcana" data-dgame="lorcana">Lorcana</button>
+            </div>
+            <div class="filter-right">
+              <button type="button" class="btn-neon" id="openNewDeckBtn">+ New Deck</button>
+            </div>
+          </div>
+
+          <div class="workspace-box">
+            <div class="workspace-header" style="padding-bottom:12px;">
+              <div>
+                <h2 style="font-size:18px; font-weight:800;">Deck Builder &amp; Collection Checker</h2>
+                <p style="font-size:12px; color:var(--text-muted);">Build Commander, 60-card Standard, Pokémon or Lorcana decks and see immediately which cards you own vs. need.</p>
+              </div>
+            </div>
+            <div id="deckShelfGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:16px;"></div>
+          </div>
+        </div>
+
+        <div id="deckEditorView" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+          <div class="binder-toolbar">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn-secondary" id="backToDeckShelfBtn">← Back to Decks</button>
+              <span class="badge-game" id="deckEditorGameBadge">MTG</span>
+              <span class="page-indicator" id="deckFormatBadge">Commander (100)</span>
+            </div>
+            <div class="filter-right">
+              <button type="button" class="btn-secondary" id="addMissingToWishBtn" style="color:#facc15;">★ Send Missing to Wish List</button>
+              <button type="button" class="btn-secondary" id="deleteCurrentDeckBtn" style="color:var(--danger);">Delete Deck</button>
+            </div>
+          </div>
+
+          <div class="workspace-box">
+            <div class="workspace-header">
+              <div>
+                <h2 style="font-size:18px; font-weight:800;" id="deckEditorTitle">Deck Name</h2>
+                <div class="ws-sub" id="deckEditorStats">0 / 100 cards • Owned: 0 • Missing: 0 • Est. Value: €0.00</div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" id="deckNotesInput" class="input-dark" style="min-width:240px;" placeholder="Deck strategy / Commander / notes..." />
+              </div>
+            </div>
+
+            <div class="deck-builder-layout">
+              <div class="deck-panel">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:13px; font-weight:800;">Decklist</span>
+                  <span class="mono" style="font-size:11px; color:var(--text-muted);" id="deckOwnedSummary">● Owned  ● Partial  ● Missing</span>
+                </div>
+
+                <div>
+                  <div class="mono" style="font-size:10px; color:var(--text-dim); margin-bottom:4px;">COST / INK / ENERGY CURVE</div>
+                  <div class="curve-bars" id="deckCurveBars"></div>
+                </div>
+
+                <div id="deckCardRows" style="display:flex; flex-direction:column; gap:8px; max-height:460px; overflow-y:auto;"></div>
+              </div>
+
+              <div class="deck-panel">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:13px; font-weight:800;">Add Cards to Deck</span>
+                  <div class="toggle-group">
+                    <button type="button" class="toggle-opt active" id="deckSrcColBtn">My Vault</button>
+                    <button type="button" class="toggle-opt" id="deckSrcApiBtn">Live API</button>
+                  </div>
+                </div>
+
+                <div style="display:flex; gap:8px;">
+                  <input type="text" id="deckAddSearchInput" class="input-dark search-grow" placeholder="Search card to add to deck..." />
+                  <button type="button" class="btn-neon" id="deckAddSearchBtn">Search</button>
+                </div>
+
+                <div id="deckPickerResults" style="display:flex; flex-direction:column; gap:8px; max-height:470px; overflow-y:auto;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <nav class="mobile-nav">
+      <button class="nav-btn active" id="mnav-collection" data-tab="collection">Home</button>
+      <button class="nav-btn" id="mnav-binders" data-tab="binders">Binders</button>
+      <button class="nav-btn" id="mnav-decks" data-tab="decks">Decks</button>
+      <button class="nav-btn" id="mnav-wishlist" data-tab="wishlist">Wish List</button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+  <div id="liveSearchModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h3 style="font-size:16px; font-weight:800;" id="addModalTitle">Add Card to Collection</h3>
+          <p style="font-size:11px; color:var(--text-muted);" id="addModalSub">Search by card name, load an entire set, and sort by set order, era, or Cardmarket value</p>
+        </div>
+        <button class="btn-secondary" data-close="liveSearchModal">✕</button>
+      </div>
+
+      <div class="search-controls">
+        <div class="modal-mode-bar">
+          <button type="button" class="modal-mode-btn active" id="tabAddApi" data-add-mode="api">🔍 Live API Search</button>
+          <button type="button" class="modal-mode-btn" id="tabAddPhoto" data-add-mode="photo">📷 Scan / Photo Search</button>
+          <button type="button" class="modal-mode-btn" id="tabAddManual" data-add-mode="manual">✍️ Manual Entry</button>
+        </div>
+
+        <!-- Primary Search Row: Game + Card Name + Full Set Picker -->
+        <div class="search-row" id="apiSearchRow">
+          <select id="apiGameSelect" class="select-dark">
+            <option value="pokemon">Pokémon TCG</option>
+            <option value="mtg">Magic: The Gathering</option>
+            <option value="lorcana">Disney Lorcana</option>
+          </select>
+          <input type="text" id="apiSearchInput" class="input-dark search-grow" placeholder="Card name (optional if Set is selected)..." />
+          <input type="text" id="apiSetInput" class="input-dark" style="min-width:210px;" list="apiSetDatalist" placeholder="Select or type Set for full list..." />
+          <datalist id="apiSetDatalist"></datalist>
+          <button type="button" class="btn-neon" id="executeApiSearchBtn">Search</button>
+          <button type="button" class="btn-secondary" id="clearApiSearchBtn" title="Clear all search filters">✕ Clear</button>
+        </div>
+
+        <!-- Refined Filters & Sort Bar: Era/Antiguidade, Version/Rarity, Order in Set & Market Value -->
+        <div class="search-subbar" id="apiRefineSubbar">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <select id="apiEraFilter" class="select-dark" title="Filter by era / release year">
+              <option value="all">All Eras (Antiguidade)</option>
+              <option value="vintage">Vintage (1993 – 2003)</option>
+              <option value="classic">Classic / Retro (2004 – 2013)</option>
+              <option value="modern">Modern (2014 – 2020)</option>
+              <option value="recent">Recent / Current (2021 – Present)</option>
+            </select>
+
+            <select id="apiVariantFilter" class="select-dark" title="Filter by game-specific card type / rarity">
+              <option value="all">All Versions / Rarities</option>
+            </select>
+
+            <select id="apiSortSelect" class="select-dark" title="Sort results">
+              <option value="set_asc">Order in Set (1 → 999)</option>
+              <option value="price_desc">Market Value: Highest (€ ↓)</option>
+              <option value="price_asc">Market Value: Lowest (€ ↑)</option>
+              <option value="date_asc">Release Date: Oldest First</option>
+              <option value="date_desc">Release Date: Newest First</option>
+              <option value="name_asc">Card Name (A → Z)</option>
+            </select>
+          </div>
+          <span class="mono" style="font-size:11px; color:var(--neon);" id="apiResultCountBadge">Ready</span>
+        </div>
+      </div>
+
+      <div id="apiSearchResults" class="api-grid">
+        <div style="grid-column:1/-1; text-align:center; padding:44px 14px; font-size:12px; color:var(--text-dim);">
+          Search by <strong>Card Name</strong> (e.g. <em>Charizard</em>, <em>Lightning Bolt</em>, <em>Elsa</em>) or choose a <strong>Set</strong> to browse the complete set in numerical order.
+        </div>
+      </div>
+
+      <div id="photoSearchPanel" class="modal-body hidden">
+        <div class="photo-scan-box">
+          <div style="font-size:14px; font-weight:800;">Identify Card by Photo or Camera</div>
+          <p style="font-size:12px; color:var(--text-muted); max-width:520px;">
+            Take a photo with your camera or upload a card screenshot. We extract the card text/number automatically (via OCR) and search the live TCG API.
+          </p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+            <select id="photoGameSelect" class="select-dark">
+              <option value="pokemon">Pokémon TCG</option>
+              <option value="mtg">Magic: The Gathering</option>
+              <option value="lorcana">Disney Lorcana</option>
+            </select>
+            <label class="btn-neon" style="display:inline-flex; align-items:center; cursor:pointer;">
+              📷 Take Photo / Choose Image
+              <input type="file" id="photoScanInput" accept="image/*" capture="environment" style="display:none;" />
+            </label>
+          </div>
+          <img id="photoScanPreview" class="photo-preview-img hidden" alt="Card preview" />
+          <div id="photoScanStatus" class="mono" style="font-size:11px; color:var(--neon);"></div>
+          <div id="photoManualRefineRow" class="hidden" style="width:100%; max-width:520px; display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="photoDetectedQuery" class="input-dark search-grow" placeholder="Detected card name / number (edit if needed)..." />
+            <button type="button" class="btn-neon" id="runPhotoQueryBtn">Search Live API</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="manualCardForm" class="modal-body hidden">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Card Name *</label>
+            <input type="text" id="manName" class="input-dark" placeholder="e.g. Buzz Lightyear — Jungle Ranger" />
+          </div>
+          <div class="form-group">
+            <label>Set Name *</label>
+            <input type="text" id="manSetName" class="input-dark" placeholder="e.g. Wilds Unknown" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Set Code &amp; Collector Number</label>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="manSetCode" class="input-dark mono" style="width:90px;" placeholder="WUK" />
+              <input type="text" id="manNumber" class="input-dark mono" style="flex:1;" placeholder="241/204" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Rarity</label>
+            <input type="text" id="manRarity" class="input-dark" placeholder="e.g. Iconic, Enchanted, SIR, Mythic" value="Iconic" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Language</label>
+            <select id="manLanguage" class="select-dark">
+              <option value="EN">🇬🇧 English (EN)</option>
+              <option value="PT">🇵🇹 Português (PT)</option>
+              <option value="JP">🇯🇵 Japanese (JP)</option>
+              <option value="ES">🇪🇸 Español (ES)</option>
+              <option value="FR">🇫🇷 Français (FR)</option>
+              <option value="DE">🇩🇪 Deutsch (DE)</option>
+              <option value="IT">🇮🇹 Italiano (IT)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Condition</label>
+            <select id="manCondition" class="select-dark">
+              <option value="MT">Mint (MT)</option>
+              <option value="NM" selected>Near Mint (NM)</option>
+              <option value="EX">Excellent (EX)</option>
+              <option value="GD">Good (GD)</option>
+              <option value="LP">Light Played (LP)</option>
+              <option value="PL">Played (PL)</option>
+              <option value="PO">Poor (PO)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Cardmarket Value (€ EUR)</label>
+            <input type="number" step="0.01" id="manPriceEur" class="input-dark mono" placeholder="0.00" value="180.00" />
+          </div>
+          <div class="form-group">
+            <label>Notes (Optional)</label>
+            <input type="text" id="manNotes" class="input-dark" placeholder="e.g. Pulled from booster, double sleeved..." />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Card Image URL (Optional — paste image link or upload a photo)</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="manImageUrl" class="input-dark" style="flex:1; min-width:200px;" placeholder="https://... (leave blank for automatic custom card frame)" />
+            <label class="btn-secondary" style="display:inline-flex; align-items:center; cursor:pointer;">
+              📁 Upload Image
+              <input type="file" id="manImageFile" accept="image/*" style="display:none;" />
+            </label>
+          </div>
+          <span id="manUploadStatus" class="mono" style="font-size:10px; color:var(--neon);"></span>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" data-close="liveSearchModal">Cancel</button>
+          <button type="button" class="btn-secondary" id="saveManualWishBtn" style="color:#facc15; border-color:rgba(250, 204, 21, 0.45);">★ Add to Wish List</button>
+          <button type="button" class="btn-neon" id="saveManualCardBtn">+ Add to Collection</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="newBinderModal" class="modal-backdrop hidden">
+    <div class="modal-box sm">
+      <div class="modal-head">
+        <h3 style="font-size:16px; font-weight:800;" id="binderModalTitle">Create Custom Physical Binder</h3>
+        <button class="btn-secondary" data-close="newBinderModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Dedicated Game</label>
+          <select id="newBinderGame" class="select-dark">
+            <option value="pokemon">Pokémon TCG</option>
+            <option value="mtg">Magic: The Gathering</option>
+            <option value="lorcana">Disney Lorcana</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Binder Name</label>
+          <input type="text" id="newBinderName" class="input-dark" placeholder="e.g. Kanto Pokédex, Commander Staples..." />
+        </div>
+        <div class="form-group">
+          <label>Pocket Layout</label>
+          <div class="grid-options" id="gridOptionsGroup">
+            <button type="button" class="grid-choice" data-grid="2">
+              <div style="font-weight:800; font-size:14px;">2×2</div>
+              <div style="font-size:10px; color:var(--text-muted);">4-Pocket</div>
+            </button>
+            <button type="button" class="grid-choice selected" data-grid="3">
+              <div style="font-weight:800; font-size:14px;">3×3</div>
+              <div style="font-size:10px; color:var(--text-muted);">9-Pocket</div>
+            </button>
+            <button type="button" class="grid-choice" data-grid="4">
+              <div style="font-weight:800; font-size:14px;">4×4</div>
+              <div style="font-size:10px; color:var(--text-muted);">16-Pocket</div>
+            </button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Total Sheets (2 pages per sheet)</label>
+          <input type="number" id="newBinderSheets" class="input-dark mono" value="2" min="1" max="50" />
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px;">
+          <button type="button" class="btn-secondary hidden" id="deleteBinderBtn" style="color:var(--danger);">Delete Binder</button>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button type="button" class="btn-secondary" data-close="newBinderModal">Cancel</button>
+            <button type="button" class="btn-neon" id="createBinderConfirmBtn">Create Binder</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="cardDetailModal" class="modal-backdrop hidden">
+    <div class="modal-box md">
+      <div class="modal-body" id="cardDetailContent"></div>
+    </div>
+  </div>
+
+  <div id="pocketPickerModal" class="modal-backdrop hidden">
+    <div class="modal-box md">
+      <div class="modal-head">
+        <h3 style="font-size:15px; font-weight:800;" id="pocketPickerTitle">Select Card for Pocket</h3>
+        <button class="btn-secondary" data-close="pocketPickerModal">✕</button>
+      </div>
+      <div id="pocketPickerList" class="api-grid" style="min-height:180px;"></div>
+    </div>
+  </div>
+
+  <div id="newDeckModal" class="modal-backdrop hidden">
+    <div class="modal-box sm">
+      <div class="modal-head">
+        <h3 style="font-size:16px; font-weight:800;">Create New Deck</h3>
+        <button type="button" class="btn-secondary" data-close="newDeckModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Trading Card Game</label>
+          <select id="newDeckGame" class="select-dark">
+            <option value="mtg">Magic: The Gathering</option>
+            <option value="pokemon">Pokémon TCG</option>
+            <option value="lorcana">Disney Lorcana</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Deck Name</label>
+          <input type="text" id="newDeckName" class="input-dark" placeholder="e.g. Rakdos Goblins Commander, Charizard ex..." />
+        </div>
+        <div class="form-group">
+          <label>Format / Target Size</label>
+          <select id="newDeckFormat" class="select-dark">
+            <option value="Commander (100)|100">MTG Commander / EDH (100 cards)</option>
+            <option value="Standard / Modern (60)|60">60-Card Constructed (Pokémon / MTG / Lorcana)</option>
+            <option value="Limited / Prerelease (40)|40">40-Card Prerelease / Draft</option>
+          </select>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+          <button type="button" class="btn-secondary" data-close="newDeckModal">Cancel</button>
+          <button type="button" class="btn-neon" id="confirmCreateDeckBtn">Create Deck</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // SUPABASE CONFIGURATION (INTEGRATED)
+    // =========================================================================
+    const SUPABASE_URL = 'https://rusycyzmtmrvcdebysxm.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_vblgTykU3e_snYvfatt4ng_XxtWOdb3';
+
+    const cleanSupabaseUrl = SUPABASE_URL.replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+    const isSupabaseConfigured =
+      cleanSupabaseUrl.startsWith('https://') &&
+      SUPABASE_ANON_KEY.length > 15 &&
+      Boolean(window.supabase);
+
+    const sb = isSupabaseConfigured
+      ? window.supabase.createClient(cleanSupabaseUrl, SUPABASE_ANON_KEY)
+      : null;
+
+    let currentUser = null;
+    let authMode = 'login';
+    let cloudSyncTimer = null;
+
+    const GAMES = {
+      pokemon: { id: 'pokemon', name: 'Pokémon TCG', short: 'PKM', cls: 'pkmn', badgeCls: 'badge-pkmn', color: '#facc15', subtitle: 'Kanto, Modern & Chase Vault' },
+      mtg: { id: 'mtg', name: 'Magic: The Gathering', short: 'MTG', cls: 'mtg', badgeCls: 'badge-mtg', color: '#c084fc', subtitle: 'Commander, Staples & Mythics' },
+      lorcana: { id: 'lorcana', name: 'Disney Lorcana', short: 'LOR', cls: 'lorcana', badgeCls: 'badge-lorcana', color: '#38bdf8', subtitle: 'Iconic, Enchanted & Foils' }
+    };
+
+    const GAME_CARD_TYPES = {
+      pokemon: [
+        { value: 'all', label: 'All Pokémon Versions' },
+        { value: 'normal', label: 'Regular / Non-Holo' },
+        { value: 'holo', label: 'Holofoil / Reverse Holo' },
+        { value: 'ex_v', label: 'ex / GX / V / VMAX / VSTAR' },
+        { value: 'ir_sir', label: 'Illustration Rare (IR / SIR)' },
+        { value: 'full_art', label: 'Full Art / Ultra Rare' },
+        { value: 'secret_gold', label: 'Secret Rare / Hyper Gold' },
+        { value: 'promo', label: 'Promo' }
+      ],
+      mtg: [
+        { value: 'all', label: 'All MTG Versions' },
+        { value: 'nonfoil', label: 'Regular / Non-Foil' },
+        { value: 'foil', label: 'Foil / Etched Foil' },
+        { value: 'borderless', label: 'Borderless / Extended Art' },
+        { value: 'showcase', label: 'Showcase / Retro Frame' },
+        { value: 'mythic', label: 'Mythic Rare' },
+        { value: 'rare', label: 'Rare' },
+        { value: 'uncommon_common', label: 'Uncommon / Common' }
+      ],
+      lorcana: [
+        { value: 'all', label: 'All Lorcana Versions' },
+        { value: 'regular', label: 'Regular (Non-Foil)' },
+        { value: 'cold_foil', label: 'Cold Foil' },
+        { value: 'enchanted', label: 'Enchanted (Alt-Art)' },
+        { value: 'iconic', label: 'Iconic (Alt-Art)' },
+        { value: 'epic', label: 'Epic' },
+        { value: 'legendary', label: 'Legendary' },
+        { value: 'super_rare', label: 'Super Rare' }
+      ],
+      all: [
+        { value: 'all', label: 'All Versions (Select a game for specific types)' },
+        { value: 'foil', label: 'Foil / Holofoil / Alt-Art' },
+        { value: 'regular', label: 'Regular / Non-Foil' }
+      ]
+    };
+
+    function populateGameVariantSelect(selectId, gameKey, keepValue = false) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const prev = sel.value;
+      const opts = GAME_CARD_TYPES[gameKey] || GAME_CARD_TYPES.all;
+      sel.innerHTML = opts.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
+      if (keepValue && opts.some(o => o.value === prev)) sel.value = prev;
+      else sel.value = 'all';
+    }
+
+    function cardMatchesGameVariant(card, gameKey, variantVal) {
+      if (!variantVal || variantVal === 'all') return true;
+      const blob = ` ${card.name || ''} ${card.rarity || ''} ${card.finish || ''} ${card.variantLabel || ''} ${(card.frameEffects || []).join(' ')} `.toLowerCase();
+      if (gameKey === 'pokemon') {
+        if (variantVal === 'normal') return !/holo|foil|secret|illustration|ultra|full|vmax|vstar|gx| ex | v /i.test(blob);
+        if (variantVal === 'holo') return /holo|foil/i.test(blob);
+        if (variantVal === 'ex_v') return / (ex|gx|v|vmax|vstar|radiant|prime|lv\.x) /i.test(blob);
+        if (variantVal === 'ir_sir') return /illustration rare|special illustration| sir | ir /i.test(blob);
+        if (variantVal === 'full_art') return /full art|ultra rare/i.test(blob);
+        if (variantVal === 'secret_gold') return /secret|hyper|gold|rainbow/i.test(blob);
+        if (variantVal === 'promo') return /promo/i.test(blob);
+      } else if (gameKey === 'mtg') {
+        if (variantVal === 'nonfoil') return !/foil|etched/i.test(blob) && (card.finish || '').toLowerCase() !== 'foil';
+        if (variantVal === 'foil') return /foil|etched/i.test(blob);
+        if (variantVal === 'borderless') return /borderless|extended/i.test(blob);
+        if (variantVal === 'showcase') return /showcase|retro|old frame|frame/i.test(blob);
+        if (variantVal === 'mythic') return /mythic/i.test(blob);
+        if (variantVal === 'rare') return / rare /i.test(blob) && !/mythic/i.test(blob);
+        if (variantVal === 'uncommon_common') return /uncommon|common/i.test(blob);
+      } else if (gameKey === 'lorcana') {
+        if (variantVal === 'regular') return /regular|non-foil/i.test(blob) || ((card.finish || '').toLowerCase() === 'normal' && !/iconic|enchanted|epic|foil/i.test(blob));
+        if (variantVal === 'cold_foil') return /cold foil| foil /i.test(blob) && !/iconic|enchanted/i.test(blob);
+        if (variantVal === 'enchanted') return /enchanted/i.test(blob);
+        if (variantVal === 'iconic') return /iconic/i.test(blob);
+        if (variantVal === 'epic') return /epic/i.test(blob);
+        if (variantVal === 'legendary') return /legendary/i.test(blob);
+        if (variantVal === 'super_rare') return /super rare/i.test(blob);
+      } else {
+        if (variantVal === 'foil') return /foil|holo|iconic|enchanted|secret|illustration/i.test(blob);
+        if (variantVal === 'regular') return !/foil|holo|iconic|enchanted/i.test(blob);
+      }
+      return true;
+    }
+
+    function parseCollectorNumeric(numStr) {
+      if (!numStr) return 999999;
+      const clean = String(numStr).split('/')[0].replace(/[^0-9]/g, '');
+      const n = parseInt(clean, 10);
+      return isNaN(n) ? 999999 : n;
+    }
+
+    function makeFallbackCardArt(game, name, setCode, number, rarity) {
+      const meta = GAMES[game] || GAMES.lorcana;
+      const safeName = (name || 'Card').replace(/&/g, '&amp;').replace(/</g, '&lt;').slice(0, 26);
+      const safeRarity = (rarity || 'Chase').replace(/&/g, '&amp;').replace(/</g, '&lt;').slice(0, 22);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420" viewBox="0 0 300 420">
+        <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#18181f"/><stop offset="100%" stop-color="#09090b"/></linearGradient></defs>
+        <rect width="300" height="420" rx="18" fill="url(#bg)"/>
+        <rect x="12" y="12" width="276" height="396" rx="14" fill="none" stroke="${meta.color}" stroke-width="2.5" stroke-opacity="0.7"/>
+        <circle cx="150" cy="185" r="76" fill="${meta.color}" fill-opacity="0.1"/>
+        <text x="150" y="192" text-anchor="middle" fill="${meta.color}" font-family="monospace" font-size="22" font-weight="bold">${meta.short}</text>
+        <text x="62" y="39" text-anchor="middle" fill="${meta.color}" font-family="monospace" font-size="11" font-weight="bold">${(setCode || meta.short).slice(0, 6)}</text>
+        <text x="274" y="39" text-anchor="end" fill="#a1a1aa" font-family="monospace" font-size="11">#${(number || '1').slice(0, 10)}</text>
+        <rect x="22" y="308" width="256" height="86" rx="10" fill="#121216" stroke="#272732"/>
+        <text x="150" y="338" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="bold">${safeName}</text>
+        <text x="150" y="362" text-anchor="middle" fill="#99FFCC" font-family="monospace" font-size="11">${safeRarity}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    let activeTab = 'collection';
+    let activeGame = 'pokemon';
+    let binderGameTab = 'all';
+    let binderViewSubMode = 'library';
+    let editingBinderId = null;
+    let layoutMode = 'grid';
+    let activeBinderId = 'binder-pkm';
+    let currentSpreadIndex = 0;
+    let pendingPocketSlot = null;
+    let selectedNewGridSize = 3;
+    let uploadedManualDataUrl = '';
+
+    const DEFAULT_CARDS = [
+      { id: 'c-1', game: 'pokemon', apiSource: 'tcgdex', apiId: 'sv03.5-199', name: 'Charizard ex', setName: 'Scarlet & Violet — 151', setCode: 'MEW', number: '199/165', rarity: 'Special Illustration Rare', finish: 'Holofoil', language: 'EN', condition: 'NM', qty: 1, costEur: 115.00, priceEur: 184.50, typeLine: 'Stage 2 Pokémon • Tera Fire • 330 HP', cmc: 2, artist: 'miki kudo', oracleText: 'Ability — Infernal Reign', notes: '', binderId: 'binder-pkm', image: 'https://assets.tcgdex.net/en/sv/sv03.5/199/high.webp' },
+      { id: 'c-2', game: 'mtg', apiSource: 'scryfall', apiId: 'ltr-246', name: 'The One Ring', setName: 'The Lord of the Rings: Tales of Middle-earth', setCode: 'LTR', number: '246', rarity: 'Mythic Rare', finish: 'Foil', language: 'EN', condition: 'NM', qty: 1, costEur: 52.00, priceEur: 74.90, typeLine: 'Legendary Artifact • {4}', cmc: 4, artist: 'Veko', oracleText: 'Indestructible', notes: '', binderId: 'binder-mtg', image: 'https://cards.scryfall.io/normal/front/d/5/d5806e68-1054-458e-866d-1f2470f682b2.jpg' },
+      { id: 'c-7', game: 'lorcana', apiSource: 'lorcana', apiId: 'tfc-207', name: 'Elsa — Spirit of Winter', setName: 'The First Chapter', setCode: 'TFC', number: '207/204', rarity: 'Enchanted', finish: 'Iconic / Enchanted', language: 'EN', condition: 'MT', qty: 1, costEur: 520.00, priceEur: 695.00, typeLine: 'Floodborn • Hero • Queen • Ink 8', cmc: 8, artist: 'Matthew Robert Davies', oracleText: 'Shift 6', notes: '', binderId: 'binder-lorcana', image: 'https://lorcana-api.com/images/elsa/spirit_of_winter/elsa-spirit_of_winter-large.png' }
+    ];
+
+    const DEFAULT_BINDERS = [
+      { id: 'binder-pkm', game: 'pokemon', name: 'Kanto & Pokémon Chase Binder', gridSize: 3, totalPages: 4, slots: { 0: 'c-1' } },
+      { id: 'binder-mtg', game: 'mtg', name: 'MTG Commander & Mythics', gridSize: 3, totalPages: 4, slots: { 0: 'c-2' } },
+      { id: 'binder-lorcana', game: 'lorcana', name: 'Lorcana Iconic & Enchanted Binder', gridSize: 2, totalPages: 4, slots: { 0: 'c-7' } }
+    ];
+
+    const DEFAULT_WISHLIST = [];
+    const DEFAULT_DECKS = [];
+
+    let cards = JSON.parse(localStorage.getItem('bm_dex_pc_cards_v2')) || DEFAULT_CARDS;
+    let binders = JSON.parse(localStorage.getItem('bm_dex_pc_binders_v2')) || DEFAULT_BINDERS;
+    let wishlist = JSON.parse(localStorage.getItem('bm_dex_pc_wishlist_v1')) || DEFAULT_WISHLIST;
+    let decks = JSON.parse(localStorage.getItem('bm_dex_pc_decks_v1')) || DEFAULT_DECKS;
+    let deckFilterGame = 'all';
+    let deckViewSubMode = 'library';
+    let activeDeckId = '';
+    let deckAddSource = 'vault';
+    let wishFilterGame = 'all';
+    let addModalDestination = 'collection';
+
+    // ==================== CLOUD SYNC ENGINE ====================
+    function updateCloudBadge(text, isOk = true) {
+      const badge = document.getElementById('cloudSyncBadge');
+      if (!badge) return;
+      badge.textContent = text;
+      badge.style.color = isOk ? 'var(--neon)' : '#facc15';
+    }
+
+    async function loadVaultFromSupabase(userId) {
+      if (!sb || !userId) return;
+      updateCloudBadge('☁ Syncing...');
+      const { data, error } = await sb
+        .from('user_vaults')
+        .select('vault_data')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Supabase load error:', error);
+        updateCloudBadge('⚠ Cloud Error', false);
+        return;
+      }
+
+      if (data && data.vault_data && Array.isArray(data.vault_data.cards)) {
+        cards = data.vault_data.cards;
+        binders = Array.isArray(data.vault_data.binders) ? data.vault_data.binders : DEFAULT_BINDERS;
+        wishlist = Array.isArray(data.vault_data.wishlist) ? data.vault_data.wishlist : [];
+        decks = Array.isArray(data.vault_data.decks) ? data.vault_data.decks : [];
+        localStorage.setItem('bm_dex_pc_cards_v2', JSON.stringify(cards));
+        localStorage.setItem('bm_dex_pc_binders_v2', JSON.stringify(binders));
+        localStorage.setItem('bm_dex_pc_wishlist_v1', JSON.stringify(wishlist));
+        localStorage.setItem('bm_dex_pc_decks_v1', JSON.stringify(decks));
+        updateCloudBadge('☁ Cloud Synced');
+      } else {
+        await pushVaultToSupabase();
+      }
+      renderAll();
+    }
+
+    async function pushVaultToSupabase() {
+      if (!sb || !currentUser) return;
+      updateCloudBadge('☁ Saving...');
+      const payload = { cards, binders, wishlist, decks };
+      const { error } = await sb
+        .from('user_vaults')
+        .upsert({
+          user_id: currentUser.id,
+          vault_data: payload,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id' });
+
+      if (error) {
+        console.error('Supabase save error:', error);
+        updateCloudBadge('⚠ Save Error', false);
+      } else {
+        updateCloudBadge('☁ Cloud Synced');
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem('bm_dex_pc_cards_v2', JSON.stringify(cards));
+      localStorage.setItem('bm_dex_pc_binders_v2', JSON.stringify(binders));
+      localStorage.setItem('bm_dex_pc_wishlist_v1', JSON.stringify(wishlist));
+      localStorage.setItem('bm_dex_pc_decks_v1', JSON.stringify(decks));
+
+      if (sb && currentUser) {
+        clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = setTimeout(pushVaultToSupabase, 600);
+      }
+    }
+
+    // ==================== AUTH UI & SESSION HANDLING ====================
+    function showAuthMessage(msg, isOk = false) {
+      const box = document.getElementById('authMessageBox');
+      box.textContent = msg;
+      box.className = isOk ? 'auth-msg ok' : 'auth-msg';
+      box.classList.remove('hidden');
+    }
+
+    function enterAppShell(userObj = null) {
+      currentUser = userObj;
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      if (userObj) {
+        document.getElementById('loggedUserEmailLabel').textContent = `Signed in as ${userObj.email}`;
+        loadVaultFromSupabase(userObj.id);
+      } else {
+        document.getElementById('loggedUserEmailLabel').textContent = 'Offline Local Mode';
+        updateCloudBadge('Local Only', false);
+        renderAll();
+      }
+    }
+
+    document.getElementById('authTabLogin').addEventListener('click', () => {
+      authMode = 'login';
+      document.getElementById('authTabLogin').classList.add('active');
+      document.getElementById('authTabSignup').classList.remove('active');
+      document.getElementById('authSubmitBtn').textContent = 'Sign In to My Vault';
+      document.getElementById('authMessageBox').classList.add('hidden');
+    });
+
+    document.getElementById('authTabSignup').addEventListener('click', () => {
+      authMode = 'signup';
+      document.getElementById('authTabSignup').classList.add('active');
+      document.getElementById('authTabLogin').classList.remove('active');
+      document.getElementById('authSubmitBtn').textContent = 'Create My Account';
+      document.getElementById('authMessageBox').classList.add('hidden');
+    });
+
+    document.getElementById('offlineGuestBtn').addEventListener('click', () => enterAppShell(null));
+
+    document.getElementById('authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!sb) {
+        showAuthMessage('Unable to load Supabase client. Check internet connection.');
+        return;
+      }
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const btn = document.getElementById('authSubmitBtn');
+      btn.disabled = true;
+
+      try {
+        if (authMode === 'signup') {
+          const { data, error } = await sb.auth.signUp({ email, password });
+          if (error) throw error;
+          if (data.session && data.user) {
+            enterAppShell(data.user);
+          } else {
+            showAuthMessage('Account created! Check your email to confirm (or disable "Confirm email" in Supabase Auth settings).', true);
+          }
+        } else {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          if (data.user) enterAppShell(data.user);
+        }
+      } catch (err) {
+        showAuthMessage(err.message || 'Authentication error.');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      if (sb) await sb.auth.signOut();
+      currentUser = null;
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+    });
+
+    // Check existing session on startup
+    (async function initAuth() {
+      populateGameVariantSelect('localVariantFilter', activeGame, false);
+      populateGameVariantSelect('wishVariantFilter', wishFilterGame, false);
+      if (sb) {
+        const { data } = await sb.auth.getSession();
+        if (data?.session?.user) {
+          enterAppShell(data.session.user);
+          return;
+        }
+      }
+    })();
+
+    // ==================== CORE APP LOGIC ====================
+    function formatMoney(eurVal) { return `€${Number(eurVal || 0).toFixed(2)}`; }
+    function getCardUnitPrice(card) { return Number(card.priceEur || 0); }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ['collection', 'binders', 'decks', 'wishlist'].forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        if (viewEl) viewEl.classList.toggle('hidden', t !== tab);
+        const nb = document.getElementById(`nav-${t}`);
+        if (nb) nb.classList.toggle('active', t === tab);
+        const mb = document.getElementById(`mnav-${t}`);
+        if (mb) mb.classList.toggle('active', t === tab);
+      });
+      if (tab === 'binders') { binderViewSubMode = 'library'; setBinderGameTab('all'); }
+      if (tab === 'decks') { deckViewSubMode = 'library'; renderDeckView(); }
+      if (tab === 'wishlist') renderWishListView();
+    }
+
+    function selectHomeGame(gameId) {
+      activeGame = gameId;
+      document.getElementById('localSearch').value = '';
+      populateGameVariantSelect('localVariantFilter', activeGame, false);
+      renderGameHubs();
+      renderCollection();
+    }
+
+    function renderGameHubs() {
+      let grandValue = 0;
+      const hubHTML = ['pokemon', 'mtg', 'lorcana'].map(gKey => {
+        const meta = GAMES[gKey];
+        const gameCards = cards.filter(c => c.game === gKey);
+        const totalQty = gameCards.reduce((acc, c) => acc + c.qty, 0);
+        const totalVal = gameCards.reduce((acc, c) => acc + getCardUnitPrice(c) * c.qty, 0);
+        grandValue += totalVal;
+        const isSelected = activeGame === gKey;
+
+        return `
+          <button type="button" class="hub-card ${meta.cls} ${isSelected ? 'active' : ''}" data-select-game="${gKey}">
+            <div class="hub-top">
+              <div class="hub-title-wrap">
+                <span class="badge-game ${meta.badgeCls}">${meta.short}</span>
+                <span class="hub-title">${meta.name}</span>
+              </div>
+              ${isSelected ? '<span class="active-tag">ACTIVE</span>' : '<span style="font-size:11px; color:var(--text-dim);">Open →</span>'}
+            </div>
+            <div class="hub-mid"><span class="hub-value">€${totalVal.toFixed(2)}</span></div>
+            <div class="hub-bot"><span>${totalQty} cards (${gameCards.length} unique)</span><span>Cardmarket</span></div>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('gameHubCards').innerHTML = hubHTML;
+      document.getElementById('grandTotalValue').textContent = `€${grandValue.toFixed(2)}`;
+
+      const activeMeta = GAMES[activeGame];
+      const activeCards = cards.filter(c => c.game === activeGame);
+      const activeQty = activeCards.reduce((s, c) => s + c.qty, 0);
+      const activeVal = activeCards.reduce((s, c) => s + getCardUnitPrice(c) * c.qty, 0);
+
+      const iconEl = document.getElementById('activeGameIcon');
+      iconEl.className = `ws-icon ${activeMeta.badgeCls}`;
+      iconEl.textContent = activeMeta.short;
+
+      document.getElementById('activeGameTitle').textContent = `${activeMeta.name} Collection`;
+      const badgeEl = document.getElementById('activeGameBadge');
+      badgeEl.className = `badge-game ${activeMeta.badgeCls}`;
+      badgeEl.textContent = activeMeta.subtitle;
+
+      document.getElementById('activeGameStats').textContent = `${activeQty} cards • ${activeCards.length} unique printings • €${activeVal.toFixed(2)} (Cardmarket)`;
+      document.getElementById('addForCurrentGameBtn').textContent = `+ Add ${activeMeta.name} Card`;
+    }
+
+    function setLayoutMode(mode) {
+      layoutMode = mode;
+      document.getElementById('mode-grid').classList.toggle('active', mode === 'grid');
+      document.getElementById('mode-table').classList.toggle('active', mode === 'table');
+      document.getElementById('collectionGrid').classList.toggle('hidden', mode !== 'grid');
+      document.getElementById('collectionTableWrap').classList.toggle('hidden', mode !== 'table');
+    }
+
+    function renderCollection() {
+      const q = (document.getElementById('localSearch').value || '').toLowerCase();
+      const vFilter = document.getElementById('localVariantFilter')?.value || 'all';
+      const sortMode = document.getElementById('localSortSelect')?.value || 'recent';
+
+      let filtered = cards.filter(c => {
+        if (c.game !== activeGame) return false;
+        if (!cardMatchesGameVariant(c, activeGame, vFilter)) return false;
+        if (q && !c.name.toLowerCase().includes(q) && !c.setName.toLowerCase().includes(q) && !c.setCode.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (sortMode === 'price_desc') filtered.sort((a, b) => getCardUnitPrice(b) - getCardUnitPrice(a));
+      else if (sortMode === 'price_asc') filtered.sort((a, b) => getCardUnitPrice(a) - getCardUnitPrice(b));
+      else if (sortMode === 'set_num') filtered.sort((a, b) => (a.setCode || '').localeCompare(b.setCode || '') || parseCollectorNumeric(a.number) - parseCollectorNumeric(b.number));
+      else if (sortMode === 'name_asc') filtered.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+
+      const grid = document.getElementById('collectionGrid');
+      const tbody = document.getElementById('collectionTableBody');
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 12px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">No ${GAMES[activeGame].name} cards match your filter. Click <strong>+ Add ${GAMES[activeGame].name} Card</strong> to search or add cards!</div>`;
+        tbody.innerHTML = '';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(card => {
+        const isFoil = (card.finish || '').toLowerCase().includes('foil') || (card.finish || '').toLowerCase().includes('enchanted') || (card.finish || '').toLowerCase().includes('iconic') || (card.finish || '').toLowerCase().includes('holo');
+        const binder = binders.find(b => b.id === card.binderId);
+        return `
+          <button type="button" class="tcg-card" data-open-card="${card.id}">
+            <div style="width:100%;">
+              <div class="card-art-wrap ${isFoil ? 'foil-shimmer' : ''}">
+                <img src="${card.image}" alt="${card.name}" loading="lazy" />
+                <span class="qty-badge">×${card.qty}</span>
+                <div class="card-bottom-tags">
+                  <span class="mini-tag">${card.rarity || card.condition}</span>
+                  <span class="mini-tag neon">${card.setCode} #${card.number}</span>
+                </div>
+              </div>
+              <div class="card-meta">
+                <div class="card-name">${card.name}</div>
+                <div class="card-set">${card.setName}</div>
+              </div>
+            </div>
+            <div class="card-footer" style="width:100%;">
+              <span class="card-loc">${binder ? binder.name : 'Unassigned'}</span>
+              <span class="card-price">${formatMoney(card.priceEur)}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      tbody.innerHTML = filtered.map(card => {
+        const binder = binders.find(b => b.id === card.binderId);
+        const unit = getCardUnitPrice(card);
+        return `
+          <tr class="clickable-row" data-open-card="${card.id}">
+            <td><div class="td-card"><img src="${card.image}" class="td-thumb" /><div><div>${card.name}</div><div style="font-size:10px; color:var(--text-dim); font-weight:400;">${card.rarity}</div></div></div></td>
+            <td style="color:var(--text-muted);">${card.setCode} #${card.number}</td>
+            <td>${card.finish} • <span class="mono">${card.condition || 'NM'}</span></td>
+            <td style="color:var(--text-muted);">${binder ? binder.name : '—'}</td>
+            <td class="text-right mono" style="font-weight:700;">${card.qty}</td>
+            <td class="text-right mono" style="color:var(--text-muted);">€${unit.toFixed(2)}</td>
+            <td class="text-right mono" style="font-weight:800; color:var(--neon);">€${(unit * card.qty).toFixed(2)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== BINDERS ====================
+    function setBinderGameTab(gKey) {
+      binderGameTab = gKey;
+      ['all', 'pokemon', 'mtg', 'lorcana'].forEach(g => {
+        const btn = document.getElementById(`bg-${g}`);
+        if (!btn) return;
+        btn.className = g === 'all' ? (gKey === 'all' ? 'bg-tab active pkmn' : 'bg-tab') : (g === gKey ? `bg-tab active ${GAMES[g].cls}` : 'bg-tab');
+      });
+      renderBinderView();
+    }
+
+    function openSpecificBinder(binderId) {
+      const binder = binders.find(b => b.id === binderId);
+      if (!binder) return;
+      activeBinderId = binder.id;
+      currentSpreadIndex = 0;
+      binderViewSubMode = 'reader';
+      renderBinderView();
+    }
+
+    function backToBinderShelf() { binderViewSubMode = 'library'; renderBinderView(); }
+
+    function openBinderEditorModal(binderId = null) {
+      editingBinderId = binderId;
+      const isEdit = Boolean(binderId);
+      const binder = isEdit ? binders.find(b => b.id === binderId) : null;
+      document.getElementById('binderModalTitle').textContent = isEdit ? 'Edit Physical Binder' : 'Create Custom Physical Binder';
+      document.getElementById('createBinderConfirmBtn').textContent = isEdit ? 'Save Binder Changes' : 'Create Binder';
+      document.getElementById('deleteBinderBtn').classList.toggle('hidden', !isEdit);
+
+      if (isEdit && binder) {
+        document.getElementById('newBinderGame').value = binder.game;
+        document.getElementById('newBinderName').value = binder.name;
+        document.getElementById('newBinderSheets').value = Math.max(1, Math.ceil(binder.totalPages / 2));
+        selectedNewGridSize = binder.gridSize;
+      } else {
+        document.getElementById('newBinderGame').value = binderGameTab !== 'all' ? binderGameTab : activeGame;
+        document.getElementById('newBinderName').value = '';
+        document.getElementById('newBinderSheets').value = 2;
+        selectedNewGridSize = 3;
+      }
+      document.querySelectorAll('[data-grid]').forEach(el => el.classList.toggle('selected', Number(el.dataset.grid) === selectedNewGridSize));
+      document.getElementById('newBinderModal').classList.remove('hidden');
+    }
+
+    function renderBinderShelf() {
+      const filteredBinders = binderGameTab === 'all' ? binders : binders.filter(b => b.game === binderGameTab);
+      const shelfEl = document.getElementById('binderShelfGrid');
+      if (!filteredBinders.length) {
+        shelfEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 12px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">No binders found in this category.</div>`;
+        return;
+      }
+      shelfEl.innerHTML = filteredBinders.map(b => {
+        const meta = GAMES[b.game] || GAMES.pokemon;
+        const slotCardIds = Object.values(b.slots || {});
+        const filledCount = slotCardIds.length;
+        const totalCapacity = b.totalPages * (b.gridSize * b.gridSize);
+        let binderValue = 0;
+        const previewThumbs = [];
+        slotCardIds.forEach(cid => {
+          const card = cards.find(c => c.id === cid);
+          if (card) { binderValue += getCardUnitPrice(card); if (previewThumbs.length < 4) previewThumbs.push(card.image); }
+        });
+        const thumbsHTML = previewThumbs.length ? previewThumbs.map(src => `<img src="${src}" style="width:42px; height:58px; object-fit:cover; border-radius:6px; border:1px solid var(--border);" />`).join('') : `<span style="font-size:11px; color:var(--text-dim); padding:18px 0;">Empty binder</span>`;
+        return `
+          <div class="hub-card ${meta.cls} active" style="cursor:default; justify-content:space-between;">
+            <div style="width:100%;">
+              <div class="hub-top">
+                <span class="badge-game ${meta.badgeCls}">${meta.short} • ${b.gridSize}×${b.gridSize}</span>
+                <button type="button" class="btn-secondary" style="padding:4px 9px; font-size:11px;" data-edit-binder="${b.id}">✎ Edit</button>
+              </div>
+              <h3 style="font-size:16px; font-weight:800; color:#fff; margin-top:10px;">${b.name}</h3>
+              <div class="mono" style="font-size:11px; color:var(--text-muted); margin-top:3px;">${b.totalPages} pages • ${filledCount} / ${totalCapacity} pockets filled</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; min-height:60px; margin:6px 0;">${thumbsHTML}</div>
+            <div class="hub-bot" style="align-items:center;">
+              <span style="font-size:14px; font-weight:800; color:var(--neon);">€${binderValue.toFixed(2)}</span>
+              <button type="button" class="btn-neon" style="padding:6px 14px;" data-open-binder="${b.id}">Open Binder →</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBinderView() {
+      const libEl = document.getElementById('binderLibraryView');
+      const readerEl = document.getElementById('binderReaderView');
+      if (binderViewSubMode === 'library') { libEl.classList.remove('hidden'); readerEl.classList.add('hidden'); renderBinderShelf(); return; }
+      libEl.classList.add('hidden'); readerEl.classList.remove('hidden');
+
+      const binder = binders.find(b => b.id === activeBinderId) || binders[0];
+      if (!binder) return backToBinderShelf();
+      activeBinderId = binder.id;
+      const meta = GAMES[binder.game] || GAMES.pokemon;
+      const pocketsPerPage = binder.gridSize * binder.gridSize;
+      const totalSpreads = Math.ceil(binder.totalPages / 2);
+      if (currentSpreadIndex >= totalSpreads) currentSpreadIndex = totalSpreads - 1;
+      const leftPageNum = currentSpreadIndex * 2 + 1;
+      const rightPageNum = leftPageNum + 1;
+
+      const rBadge = document.getElementById('readerGameBadge');
+      rBadge.className = `badge-game ${meta.badgeCls}`;
+      rBadge.textContent = meta.name;
+      document.getElementById('binderTitleDisplay').textContent = binder.name;
+      document.getElementById('binderSpecBadge').textContent = `${binder.gridSize}×${binder.gridSize} (${pocketsPerPage}-Pocket)`;
+      document.getElementById('spreadPageIndicator').textContent = `Pages ${leftPageNum}–${rightPageNum} of ${binder.totalPages}`;
+      document.getElementById('prevSpreadBtn').disabled = currentSpreadIndex === 0;
+      document.getElementById('nextSpreadBtn').disabled = currentSpreadIndex >= totalSpreads - 1;
+
+      renderSingleBinderPage('left', leftPageNum, pocketsPerPage, binder);
+      renderSingleBinderPage('right', rightPageNum, pocketsPerPage, binder);
+
+      const pills = [];
+      for (let s = 0; s < totalSpreads; s++) pills.push(`<button type="button" class="jump-pill ${s === currentSpreadIndex ? 'active' : ''}" data-jump-spread="${s}">${s * 2 + 1}–${s * 2 + 2}</button>`);
+      document.getElementById('pageJumpPills').innerHTML = pills.join('');
+    }
+
+    function renderSingleBinderPage(side, pageNum, pocketsPerPage, binder) {
+      const gridEl = document.getElementById(`${side}PageGrid`);
+      gridEl.style.gridTemplateColumns = `repeat(${binder.gridSize}, minmax(0, 1fr))`;
+      document.getElementById(`${side}PageLabel`).textContent = `PAGE ${pageNum} (${side === 'left' ? 'FRONT' : 'BACK'})`;
+
+      const startSlotIndex = (pageNum - 1) * pocketsPerPage;
+      let pageTotal = 0;
+      const slotsHTML = [];
+      for (let i = 0; i < pocketsPerPage; i++) {
+        const globalSlot = startSlotIndex + i;
+        const card = cards.find(c => c.id === binder.slots[globalSlot]);
+        if (card) {
+          pageTotal += getCardUnitPrice(card);
+          slotsHTML.push(`<div class="pocket-slot" style="cursor:pointer;" data-open-card="${card.id}"><img src="${card.image}" alt="${card.name}" /><span class="pocket-price">${formatMoney(card.priceEur)}</span><button type="button" class="pocket-remove" data-remove-slot="${globalSlot}" title="Empty pocket">✕</button></div>`);
+        } else {
+          slotsHTML.push(`<button type="button" class="pocket-slot" data-fill-slot="${globalSlot}"><span style="font-size:18px; color:var(--text-dim);">+</span><span class="mono" style="font-size:9px; color:var(--text-dim); text-transform:uppercase;">Empty</span></button>`);
+        }
+      }
+      gridEl.innerHTML = slotsHTML.join('');
+      document.getElementById(`${side}PageValue`).textContent = `€${pageTotal.toFixed(2)}`;
+    }
+
+    function flipBinderPage(delta) {
+      const binder = binders.find(b => b.id === activeBinderId);
+      const totalSpreads = Math.ceil(binder.totalPages / 2);
+      const next = currentSpreadIndex + delta;
+      if (next < 0 || next >= totalSpreads) return;
+      currentSpreadIndex = next;
+      renderBinderView();
+    }
+
+    function openPocketPicker(slotIndex) {
+      pendingPocketSlot = slotIndex;
+      const binder = binders.find(b => b.id === activeBinderId);
+      const gameCards = cards.filter(c => c.game === binder.game);
+      document.getElementById('pocketPickerTitle').textContent = `Select ${GAMES[binder.game].name} Card for Pocket`;
+      const list = document.getElementById('pocketPickerList');
+      list.innerHTML = !gameCards.length
+        ? `<div style="grid-column:1/-1; text-align:center; padding:30px; font-size:12px; color:var(--text-muted);">No ${GAMES[binder.game].name} cards in your collection yet.</div>`
+        : gameCards.map(c => `<button type="button" class="api-item" style="text-align:left;" data-assign-card="${c.id}"><div class="api-item-art-wrap"><img src="${c.image}" /></div><div><div style="font-size:12px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}</div><div class="mono" style="font-size:10px; color:var(--neon);">${formatMoney(c.priceEur)}</div></div></button>`).join('');
+      document.getElementById('pocketPickerModal').classList.remove('hidden');
+    }
+
+    // ==================== WISH LIST ====================
+    function renderWishListView() {
+      const q = (document.getElementById('wishLocalSearch')?.value || '').toLowerCase();
+      ['all', 'pokemon', 'mtg', 'lorcana'].forEach(f => {
+        const btn = document.getElementById(`wf-${f}`);
+        if (!btn) return;
+        btn.className = f === 'all' ? (wishFilterGame === 'all' ? 'bg-tab active pkmn' : 'bg-tab') : (wishFilterGame === f ? `bg-tab active ${GAMES[f].cls}` : 'bg-tab');
+      });
+      populateGameVariantSelect('wishVariantFilter', wishFilterGame, true);
+      const wVariant = document.getElementById('wishVariantFilter')?.value || 'all';
+      const filtered = wishlist.filter(w => {
+        if (wishFilterGame !== 'all' && w.game !== wishFilterGame) return false;
+        if (!cardMatchesGameVariant(w, wishFilterGame === 'all' ? w.game : wishFilterGame, wVariant)) return false;
+        if (q && !w.name.toLowerCase().includes(q) && !w.setName.toLowerCase().includes(q) && !w.setCode.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const totalVal = wishlist.reduce((acc, w) => acc + getCardUnitPrice(w), 0);
+      document.getElementById('wishTotalBadge').textContent = `${wishlist.length} ${wishlist.length === 1 ? 'card' : 'cards'}`;
+      document.getElementById('wishStatsSub').textContent = `Total Market Value: €${totalVal.toFixed(2)} • Click "Acquired" to move straight into your Collection`;
+      const grid = document.getElementById('wishListGrid');
+      if (!filtered.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 12px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">Your Wish List is empty. Click <strong>+ Add to Wish List</strong> to track your next chase cards!</div>`;
+        return;
+      }
+      grid.innerHTML = filtered.map(item => {
+        const meta = GAMES[item.game] || GAMES.pokemon;
+        return `
+          <div class="tcg-card" style="cursor:default;">
+            <div style="width:100%;">
+              <div class="card-art-wrap foil-shimmer">
+                <img src="${item.image}" alt="${item.name}" loading="lazy" />
+                <span class="qty-badge badge-game ${meta.badgeCls}">${meta.short}</span>
+                <div class="card-bottom-tags"><span class="mini-tag">${item.rarity || 'Chase'}</span><span class="mini-tag neon">${item.setCode} #${item.number}</span></div>
+              </div>
+              <div class="card-meta"><div class="card-name">${item.name}</div><div class="card-set">${item.setName}</div></div>
+            </div>
+            <div style="margin-top:9px; padding-top:8px; border-top:1px solid rgba(39, 39, 50, 0.75); display:flex; flex-direction:column; gap:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;"><span style="font-size:10px; color:var(--text-dim);">Market Price</span><span class="card-price">${formatMoney(item.priceEur)}</span></div>
+              <div style="display:flex; gap:6px;"><button type="button" class="btn-neon" style="flex:1; padding:5px 8px; font-size:11px;" data-acquire-wish="${item.id}">✓ Acquired</button><button type="button" class="btn-secondary" style="padding:5px 8px; font-size:11px; color:var(--danger);" data-remove-wish="${item.id}">✕</button></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== REFINED LIVE API SEARCH (TCGdex + Scryfall + Lorcast) ====================
+    function setAddModalMode(mode) {
+      document.getElementById('tabAddApi').classList.toggle('active', mode === 'api');
+      document.getElementById('tabAddPhoto').classList.toggle('active', mode === 'photo');
+      document.getElementById('tabAddManual').classList.toggle('active', mode === 'manual');
+      document.getElementById('apiSearchRow').classList.toggle('hidden', mode !== 'api');
+      document.getElementById('apiRefineSubbar').classList.toggle('hidden', mode !== 'api');
+      document.getElementById('apiSearchResults').classList.toggle('hidden', mode !== 'api');
+      document.getElementById('photoSearchPanel').classList.toggle('hidden', mode !== 'photo');
+      document.getElementById('manualCardForm').classList.toggle('hidden', mode !== 'manual');
+    }
+
+    const _setListCache = { pokemon: null, mtg: null, lorcana: null };
+    const _setReleaseDateMap = {};
+
+    async function populateSetDatalistForGame(game) {
+      const dl = document.getElementById('apiSetDatalist');
+      if (!dl) return;
+      dl.innerHTML = '';
+      try {
+        if (!_setListCache[game]) {
+          if (game === 'pokemon') {
+            const r = await fetch('https://api.tcgdex.net/v2/en/sets');
+            if (r.ok) {
+              const arr = await r.json();
+              _setListCache.pokemon = (Array.isArray(arr) ? arr : []).reverse().map(s => {
+                if (s.releaseDate) _setReleaseDateMap[`pokemon:${s.id.toLowerCase()}`] = s.releaseDate;
+                return { code: s.id, name: s.name, label: `${s.name} (${s.id.toUpperCase()})` };
+              });
+            }
+          } else if (game === 'mtg') {
+            const r = await fetch('https://api.scryfall.com/sets');
+            if (r.ok) {
+              const d = await r.json();
+              _setListCache.mtg = (d.data || []).map(s => {
+                if (s.released_at) _setReleaseDateMap[`mtg:${s.code.toLowerCase()}`] = s.released_at;
+                return { code: s.code, name: s.name, label: `${s.name} (${s.code.toUpperCase()})` };
+              });
+            }
+          } else if (game === 'lorcana') {
+            const r = await fetch('https://api.lorcast.com/v0/sets');
+            if (r.ok) {
+              const d = await r.json();
+              _setListCache.lorcana = (d.results || []).reverse().map(s => {
+                if (s.released_at) _setReleaseDateMap[`lorcana:${String(s.code).toLowerCase()}`] = s.released_at;
+                return { code: s.code, name: s.name, label: `${s.name} (${String(s.code).toUpperCase()})` };
+              });
+            }
+          }
+        }
+        dl.innerHTML = (_setListCache[game] || []).map(e => `<option value="${e.label}"></option>`).join('');
+      } catch (e) {}
+    }
+
+    function extractSetQueryInfo(rawSetInput, game) {
+      const raw = (rawSetInput || '').trim();
+      if (!raw) return { raw: '', code: '', nameOnly: '' };
+      const parenMatch = raw.match(/^(.*?)\(([^()]+)\)\s*$/);
+      if (parenMatch) return { raw, nameOnly: parenMatch[1].trim(), code: parenMatch[2].trim() };
+
+      const cached = _setListCache[game] || [];
+      const exactMatch = cached.find(s => s.code.toLowerCase() === raw.toLowerCase() || s.name.toLowerCase() === raw.toLowerCase());
+      if (exactMatch) return { raw, code: exactMatch.code, nameOnly: exactMatch.name };
+
+      const partialMatch = cached.find(s => s.name.toLowerCase().includes(raw.toLowerCase()));
+      if (partialMatch && raw.length >= 3) return { raw, code: partialMatch.code, nameOnly: partialMatch.name };
+
+      return { raw, code: raw.length <= 7 && !raw.includes(' ') ? raw : '', nameOnly: raw };
+    }
+
+    function openLiveSearchModal(preselectGame, destination = 'collection') {
+      addModalDestination = destination;
+      const targetGame = preselectGame || activeGame || 'pokemon';
+      document.getElementById('apiGameSelect').value = targetGame;
+      document.getElementById('addModalTitle').textContent = destination === 'wishlist' ? 'Add Card to Wish List' : 'Add Card to Collection';
+      document.getElementById('saveManualCardBtn').textContent = destination === 'wishlist' ? '+ Add Custom Card to Wish List' : '+ Add Custom Card to Vault';
+      setAddModalMode('api');
+      populateSetDatalistForGame(targetGame);
+      populateGameVariantSelect('apiVariantFilter', targetGame, false);
+      document.getElementById('liveSearchModal').classList.remove('hidden');
+      document.getElementById('apiSearchInput').focus();
+    }
+
+    function matchesEraFilter(releaseDateStr, eraFilter) {
+      if (!eraFilter || eraFilter === 'all') return true;
+      if (!releaseDateStr) return true;
+      const year = parseInt(String(releaseDateStr).slice(0, 4), 10);
+      if (isNaN(year)) return true;
+      if (eraFilter === 'vintage') return year >= 1993 && year <= 2003;
+      if (eraFilter === 'classic') return year >= 2004 && year <= 2013;
+      if (eraFilter === 'modern') return year >= 2014 && year <= 2020;
+      if (eraFilter === 'recent') return year >= 2021;
+      return true;
+    }
+
+    function applySortAndFiltersToSearchResults() {
+      const rawItems = window._rawApiSearchResults || [];
+      const game = document.getElementById('apiGameSelect').value;
+      const apiVarFilter = document.getElementById('apiVariantFilter')?.value || 'all';
+      const eraFilter = document.getElementById('apiEraFilter')?.value || 'all';
+      const sortMode = document.getElementById('apiSortSelect')?.value || 'set_asc';
+      const resultsEl = document.getElementById('apiSearchResults');
+      const countBadge = document.getElementById('apiResultCountBadge');
+
+      let items = rawItems.filter(it => {
+        if (!cardMatchesGameVariant(it, game, apiVarFilter)) return false;
+        if (!matchesEraFilter(it.releaseDate, eraFilter)) return false;
+        return true;
+      });
+
+      if (sortMode === 'set_asc') {
+        items.sort((a, b) => (a.setCode || '').localeCompare(b.setCode || '') || parseCollectorNumeric(a.number) - parseCollectorNumeric(b.number));
+      } else if (sortMode === 'price_desc') {
+        items.sort((a, b) => (b.priceEur || 0) - (a.priceEur || 0));
+      } else if (sortMode === 'price_asc') {
+        items.sort((a, b) => (a.priceEur || 0) - (b.priceEur || 0));
+      } else if (sortMode === 'date_asc') {
+        items.sort((a, b) => (a.releaseDate || '9999').localeCompare(b.releaseDate || '9999') || parseCollectorNumeric(a.number) - parseCollectorNumeric(b.number));
+      } else if (sortMode === 'date_desc') {
+        items.sort((a, b) => (b.releaseDate || '0000').localeCompare(a.releaseDate || '0000') || parseCollectorNumeric(a.number) - parseCollectorNumeric(b.number));
+      } else if (sortMode === 'name_asc') {
+        items.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      }
+
+      window._lastSearchResults = items;
+      countBadge.textContent = `${items.length} ${items.length === 1 ? 'card' : 'cards'}`;
+
+      if (!items.length) {
+        resultsEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 16px; font-size:12px; color:var(--text-muted);">No cards match these filters. Try clearing Era/Version filters or use <strong>✍️ Manual Entry</strong>.</div>`;
+        return;
+      }
+
+      resultsEl.innerHTML = items.map((item, idx) => `
+        <div class="api-item">
+          <div>
+            <div class="api-item-art-wrap">
+              <img src="${item.image}" loading="lazy" onerror="this.onerror=null;this.src='${makeFallbackCardArt(item.game, item.name, item.setCode, item.number, item.rarity)}';" />
+              <div class="api-hover-overlay">
+                <button type="button" class="api-hover-btn col" data-import-idx="${idx}" data-import-dest="collection">+ Collection</button>
+                <button type="button" class="api-hover-btn wish" data-import-idx="${idx}" data-import-dest="wishlist">★ Wish List</button>
+              </div>
+            </div>
+            <div style="font-size:12px; font-weight:700; margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${item.name}">${item.name}</div>
+            <div style="font-size:10px; color:var(--text-muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.setCode} #${item.number} • ${item.releaseDate ? item.releaseDate.slice(0, 4) : ''}</div>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; padding-top:6px; border-top:1px solid var(--border);">
+            <span class="mono" style="font-size:11px; font-weight:800; color:var(--neon);">${item.priceEur > 0 ? formatMoney(item.priceEur) : 'N/A'}</span>
+            <span class="mono" style="font-size:9.5px; color:var(--text-dim); max-width:85px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${item.rarity || ''}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function executeLiveCardSearch() {
+      const game = document.getElementById('apiGameSelect').value;
+      const query = document.getElementById('apiSearchInput').value.trim();
+      const rawSet = document.getElementById('apiSetInput').value.trim();
+      if (!query && !rawSet) {
+        alert('Type a Card Name or select a Set first.');
+        return;
+      }
+
+      if (!_setListCache[game]) await populateSetDatalistForGame(game);
+      const setInfo = extractSetQueryInfo(rawSet, game);
+      const resultsEl = document.getElementById('apiSearchResults');
+      const countBadge = document.getElementById('apiResultCountBadge');
+      countBadge.textContent = 'Searching...';
+      resultsEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:48px 10px; font-size:12px; color:var(--neon);" class="mono">Fetching ${setInfo.code ? 'complete set' : 'matching cards'} from ${GAMES[game].name} database...</div>`;
+
+      try {
+        let items = [];
+
+        if (game === 'pokemon') {
+          // 1) If a Set was specified, fetch the COMPLETE set from TCGdex
+          if (setInfo.code) {
+            const setRes = await fetch(`https://api.tcgdex.net/v2/en/sets/${encodeURIComponent(setInfo.code.toLowerCase())}`);
+            if (setRes.ok) {
+              const setData = await setRes.json();
+              const totalCount = setData.cardCount?.official || setData.cardCount?.total || (setData.cards || []).length;
+              const relDate = setData.releaseDate || _setReleaseDateMap[`pokemon:${setInfo.code.toLowerCase()}`] || '';
+              let rawCards = setData.cards || [];
+              if (query) {
+                const qLow = query.toLowerCase();
+                rawCards = rawCards.filter(c => (c.name || '').toLowerCase().includes(qLow) || String(c.localId || '').toLowerCase() === qLow);
+              }
+              items = rawCards.map(c => {
+                const imgUrl = c.image ? `${c.image}/high.webp` : makeFallbackCardArt('pokemon', c.name, setData.id.toUpperCase(), c.localId, '');
+                return {
+                  game: 'pokemon',
+                  apiSource: 'tcgdex',
+                  apiId: c.id,
+                  name: c.name,
+                  setName: setData.name || setInfo.nameOnly,
+                  setCode: (setData.id || setInfo.code).toUpperCase(),
+                  number: `${c.localId}/${totalCount}`,
+                  rarity: c.rarity || 'Card',
+                  releaseDate: relDate,
+                  priceEur: 0,
+                  image: imgUrl
+                };
+              });
+
+              // Fetch pricing in background batches for the visible set so EUR sorting works accurately
+              enrichTcgdexSetPrices(items);
+            }
+          }
+
+          // 2) If searching by Card Name without a set (or if set lookup returned empty), query TCGdex cards endpoint
+          if (!items.length && query) {
+            const nameRes = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(query)}`);
+            if (nameRes.ok) {
+              const list = await nameRes.json();
+              const sliced = (Array.isArray(list) ? list : []).slice(0, 120);
+              const detailed = await Promise.all(
+                sliced.map(async (brief) => {
+                  try {
+                    const dRes = await fetch(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(brief.id)}`);
+                    if (!dRes.ok) return null;
+                    const d = await dRes.json();
+                    const setCode = (d.set?.id || 'PKM').toUpperCase();
+                    const relDate = d.set?.releaseDate || _setReleaseDateMap[`pokemon:${setCode.toLowerCase()}`] || '';
+                    const cm = d.pricing?.cardmarket || {};
+                    const eur = Number(cm.trend || cm.avg || cm.low || 0);
+                    return {
+                      game: 'pokemon',
+                      apiSource: 'tcgdex',
+                      apiId: d.id,
+                      name: d.name,
+                      setName: d.set?.name || 'Pokémon TCG',
+                      setCode,
+                      number: `${d.localId}/${d.set?.cardCount?.official || d.set?.cardCount?.total || '?'}`,
+                      rarity: d.rarity || 'Common',
+                      typeLine: `${d.category || 'Pokémon'} ${d.hp ? '• ' + d.hp + ' HP' : ''}`,
+                      artist: d.illustrator || '',
+                      releaseDate: relDate,
+                      priceEur: eur,
+                      image: d.image ? `${d.image}/high.webp` : makeFallbackCardArt('pokemon', d.name, setCode, d.localId, d.rarity)
+                    };
+                  } catch (e) { return null; }
+                })
+              );
+              items = detailed.filter(Boolean);
+            }
+          }
+        } else if (game === 'mtg') {
+          const scryParts = [];
+          if (query) scryParts.push(query);
+          if (setInfo.code) scryParts.push(`e:${setInfo.code.toLowerCase()}`);
+          else if (setInfo.nameOnly) scryParts.push(`e:"${setInfo.nameOnly}"`);
+
+          let nextUrl = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(scryParts.join(' '))}&unique=prints&order=set`;
+          let pageGuard = 0;
+          // Fetch up to 3 pages (up to 525 cards) so complete sets load in full
+          while (nextUrl && pageGuard < 3) {
+            const res = await fetch(nextUrl);
+            if (!res.ok) break;
+            const data = await res.json();
+            if (data.data) {
+              data.data.forEach(c => {
+                const img = c.image_uris?.normal || c.card_faces?.[0]?.image_uris?.normal || makeFallbackCardArt('mtg', c.name, c.set.toUpperCase(), c.collector_number, c.rarity);
+                const rarityCap = c.rarity ? (c.rarity.charAt(0).toUpperCase() + c.rarity.slice(1)) : 'Rare';
+                const eurNorm = parseFloat(c.prices?.eur || c.prices?.eur_foil || 0);
+                items.push({
+                  game: 'mtg',
+                  apiSource: 'scryfall',
+                  apiId: c.id,
+                  name: c.name,
+                  setName: c.set_name,
+                  setCode: c.set.toUpperCase(),
+                  number: c.collector_number,
+                  rarity: rarityCap,
+                  defaultFinish: 'Normal',
+                  typeLine: c.type_line || '',
+                  oracleText: c.oracle_text || '',
+                  artist: c.artist || '',
+                  cmc: Number(c.cmc || 0),
+                  releaseDate: c.released_at || '',
+                  priceEur: eurNorm,
+                  image: img
+                });
+              });
+            }
+            nextUrl = data.has_more ? data.next_page : null;
+            pageGuard++;
+          }
+        } else if (game === 'lorcana') {
+          const p1 = [];
+          if (query) p1.push(query);
+          if (setInfo.code) p1.push(`set:${setInfo.code.toLowerCase()}`);
+          let nextUrl = `https://api.lorcast.com/v0/cards/search?q=${encodeURIComponent(p1.join(' '))}`;
+          let pageGuard = 0;
+          while (nextUrl && pageGuard < 3) {
+            const res0 = await fetch(nextUrl);
+            if (!res0.ok) break;
+            const data0 = await res0.json();
+            (data0.results || []).forEach(c => {
+              const fullName = c.version ? `${c.name} — ${c.version}` : c.name;
+              const setCode = String(c.set?.code || 'LOR').toUpperCase();
+              const num = String(c.collector_number || '1');
+              const usd = parseFloat(c.prices?.usd || c.prices?.usd_foil || 0);
+              items.push({
+                game: 'lorcana',
+                apiSource: 'lorcast',
+                apiId: c.id,
+                name: fullName,
+                setName: c.set?.name || 'Disney Lorcana',
+                setCode,
+                number: num,
+                rarity: c.rarity || 'Common',
+                releaseDate: c.released_at || _setReleaseDateMap[`lorcana:${setCode.toLowerCase()}`] || '',
+                priceEur: Number((usd * 0.92).toFixed(2)),
+                image: c.image_uris?.digital?.normal || makeFallbackCardArt('lorcana', fullName, setCode, num, c.rarity)
+              });
+            });
+            nextUrl = data0.has_more ? data0.next_page : null;
+            pageGuard++;
+          }
+        }
+
+        window._rawApiSearchResults = items;
+        applySortAndFiltersToSearchResults();
+      } catch (err) {
+        countBadge.textContent = 'Error';
+        resultsEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:36px; font-size:12px; color:var(--danger);">Error reaching TCG API.</div>`;
+      }
+    }
+
+    async function enrichTcgdexSetPrices(items) {
+      // Enrich first 100 cards of a full Pokémon set with live Cardmarket EUR prices & rarity
+      const batch = items.slice(0, 100);
+      await Promise.all(
+        batch.map(async (item) => {
+          try {
+            const res = await fetch(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(item.apiId)}`);
+            if (!res.ok) return;
+            const d = await res.json();
+            const cm = d.pricing?.cardmarket || {};
+            item.priceEur = Number(cm.trend || cm.avg || cm.low || 0);
+            if (d.rarity) item.rarity = d.rarity;
+            if (d.illustrator) item.artist = d.illustrator;
+          } catch (e) {}
+        })
+      );
+      if (!document.getElementById('liveSearchModal').classList.contains('hidden')) {
+        applySortAndFiltersToSearchResults();
+      }
+    }
+
+    function addCardToVaultAndBinder(cardObj) {
+      if (addModalDestination === 'wishlist') {
+        wishlist.unshift({ ...cardObj, id: 'wish-' + Date.now() + '-' + Math.floor(Math.random() * 999) });
+        saveState();
+        renderWishListView();
+        document.getElementById('liveSearchModal').classList.add('hidden');
+        return;
+      }
+      cards.unshift(cardObj);
+      activeGame = cardObj.game;
+      saveState();
+      populateGameVariantSelect('localVariantFilter', activeGame, false);
+      renderAll();
+      document.getElementById('liveSearchModal').classList.add('hidden');
+    }
+
+    async function importSearchedCard(idx, destinationOverride = null) {
+      const item = window._lastSearchResults?.[idx];
+      if (!item) return;
+      if (destinationOverride) addModalDestination = destinationOverride;
+
+      // If Pokémon card came from a full-set listing and still lacks price/rarity details, fetch full details before saving
+      if (item.game === 'pokemon' && item.apiId && (!item.priceEur || item.rarity === 'Card')) {
+        try {
+          const res = await fetch(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(item.apiId)}`);
+          if (res.ok) {
+            const d = await res.json();
+            const cm = d.pricing?.cardmarket || {};
+            item.priceEur = Number(cm.trend || cm.avg || cm.low || 0);
+            if (d.rarity) item.rarity = d.rarity;
+            if (d.illustrator) item.artist = d.illustrator;
+          }
+        } catch (e) {}
+      }
+
+      addCardToVaultAndBinder({ id: 'card-' + Date.now() + '-' + Math.floor(Math.random() * 999), ...item, finish: item.defaultFinish || 'Normal', language: 'EN', condition: 'NM', notes: '', costEur: item.priceEur || 0, qty: 1, binderId: '' });
+    }
+
+    function saveManualCustomCard(destinationOverride = null) {
+      if (destinationOverride) addModalDestination = destinationOverride;
+      const game = document.getElementById('apiGameSelect').value;
+      const name = document.getElementById('manName').value.trim();
+      if (!name) return alert('Please enter the card name.');
+      const setName = document.getElementById('manSetName').value.trim() || `${GAMES[game].name} Release`;
+      const setCode = (document.getElementById('manSetCode').value.trim() || GAMES[game].short).toUpperCase();
+      const number = document.getElementById('manNumber').value.trim() || '1';
+      const rarity = document.getElementById('manRarity').value.trim() || 'Chase';
+      const language = document.getElementById('manLanguage').value || 'EN';
+      const condition = document.getElementById('manCondition').value || 'NM';
+      const notes = document.getElementById('manNotes').value.trim();
+      const priceEur = parseFloat(document.getElementById('manPriceEur').value) || 0;
+      const urlInput = document.getElementById('manImageUrl').value.trim();
+      const image = uploadedManualDataUrl || urlInput || makeFallbackCardArt(game, name, setCode, number, rarity);
+      addCardToVaultAndBinder({ id: 'card-man-' + Date.now(), game, apiSource: 'manual', apiId: '', name, setName, setCode, number, rarity, finish: 'Normal', language, condition, notes, costEur: priceEur, qty: 1, priceEur, binderId: '', image });
+      document.getElementById('manName').value = '';
+      document.getElementById('manImageUrl').value = '';
+      uploadedManualDataUrl = '';
+    }
+
+    async function refreshAllLivePrices() {
+      const btn = document.getElementById('refreshPricesBtn');
+      btn.textContent = '↻ Syncing...'; btn.disabled = true;
+      for (const card of cards) {
+        try {
+          if (card.game === 'mtg' && card.apiId) {
+            const res = await fetch(`https://api.scryfall.com/cards/${card.apiId}`);
+            if (res.ok) { const d = await res.json(); const eur = parseFloat(d.prices?.eur || d.prices?.eur_foil); if (eur) card.priceEur = eur; }
+          } else if (card.game === 'pokemon' && card.apiId) {
+            const res = await fetch(`https://api.tcgdex.net/v2/en/cards/${card.apiId}`);
+            if (res.ok) { const d = await res.json(); const eur = d.pricing?.cardmarket?.trend || d.pricing?.cardmarket?.avg; if (eur) card.priceEur = Number(eur); }
+          }
+        } catch (e) {}
+      }
+      saveState(); renderAll();
+      btn.textContent = '↻ Sync Live Prices'; btn.disabled = false;
+    }
+
+    function openCardDetail(cardId) {
+      const card = cards.find(c => c.id === cardId);
+      if (!card) return;
+      const meta = GAMES[card.game];
+      const gameBinders = binders.filter(b => b.game === card.game);
+      const binderOptions = `<option value="" ${!card.binderId ? 'selected' : ''}>None (Loose / Unassigned)</option>` + gameBinders.map(b => `<option value="${b.id}" ${b.id === card.binderId ? 'selected' : ''}>${b.name}</option>`).join('');
+      const langs = [['EN', '🇬🇧 EN'], ['PT', '🇵🇹 PT'], ['JP', '🇯🇵 JP'], ['ES', '🇪🇸 ES'], ['FR', '🇫🇷 FR'], ['DE', '🇩🇪 DE'], ['IT', '🇮🇹 IT']];
+      const conds = [['MT', 'Mint (MT)'], ['NM', 'Near Mint (NM)'], ['EX', 'Excellent (EX)'], ['GD', 'Good (GD)'], ['LP', 'Light Played (LP)'], ['PL', 'Played (PL)'], ['PO', 'Poor (PO)']];
+      const finishes = ['Normal', 'Holofoil', 'Reverse Holo', 'Foil', 'Etched Foil', 'Cold Foil', 'Enchanted', 'Iconic'];
+      const costUnit = Number(card.costEur ?? card.priceEur ?? 0);
+      const mktUnit = Number(card.priceEur || 0);
+      const pnl = (mktUnit - costUnit) * (card.qty || 1);
+      const cmGameSlug = card.game === 'pokemon' ? 'Pokemon' : (card.game === 'mtg' ? 'Magic' : 'Lorcana');
+      const cmSearchUrl = `https://www.cardmarket.com/en/${cmGameSlug}/Products/Search?searchString=${encodeURIComponent(card.name)}`;
+
+      document.getElementById('cardDetailContent').innerHTML = `
+        <div class="detail-flex">
+          <div style="display:flex; flex-direction:column; gap:8px; align-items:center;">
+            <img src="${card.image}" class="detail-art" />
+            <a href="${cmSearchUrl}" target="_blank" rel="noopener" class="btn-secondary" style="width:100%; text-align:center; text-decoration:none; color:var(--neon); font-size:11px;">↗ View on Cardmarket</a>
+          </div>
+          <div class="detail-info">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+              <div><span class="badge-game ${meta.badgeCls}">${meta.short} • ${card.rarity}</span><h3 style="font-size:18px; font-weight:800; margin-top:6px;">${card.name}</h3><p style="font-size:12px; color:var(--text-muted);">${card.setName} (${card.setCode} #${card.number})</p></div>
+              <button type="button" class="btn-secondary" data-close="cardDetailModal">✕</button>
+            </div>
+            <div class="info-chip-grid">
+              <div class="info-chip"><div class="info-chip-label">Type</div><div class="info-chip-val">${card.typeLine || card.rarity}</div></div>
+              <div class="info-chip"><div class="info-chip-label">Artist</div><div class="info-chip-val">${card.artist || 'Official'}</div></div>
+              <div class="info-chip"><div class="info-chip-label">Total (${card.qty}×)</div><div class="info-chip-val mono"><span style="color:var(--neon);">€${(mktUnit * card.qty).toFixed(2)}</span> <span class="${pnl >= 0 ? 'pos' : 'neg'}">(${pnl >= 0 ? '+' : ''}€${pnl.toFixed(2)})</span></div></div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+              <div class="form-group"><label>Language</label><select id="editLang" class="select-dark">${langs.map(([c, l]) => `<option value="${c}" ${(card.language || 'EN') === c ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+              <div class="form-group"><label>Condition</label><select id="editCond" class="select-dark">${conds.map(([c, l]) => `<option value="${c}" ${(card.condition || 'NM') === c ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+              <div class="form-group"><label>Finish</label><select id="editFinish" class="select-dark">${finishes.map(f => `<option value="${f}" ${(card.finish || 'Normal') === f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 0.8fr; gap:8px;">
+              <div class="form-group"><label>Market (€)</label><input type="number" step="0.01" id="editPriceEur" value="${mktUnit.toFixed(2)}" class="input-dark mono" style="color:var(--neon); font-weight:800;" /></div>
+              <div class="form-group"><label>Paid (€)</label><input type="number" step="0.01" id="editCostEur" value="${costUnit.toFixed(2)}" class="input-dark mono" /></div>
+              <div class="form-group"><label>Qty</label><input type="number" id="editQty" min="1" value="${card.qty}" class="input-dark mono" /></div>
+            </div>
+            <div class="form-group"><label>Assigned Binder</label><select id="editBinder" class="select-dark">${binderOptions}</select></div>
+            <div class="form-group"><label>Notes</label><textarea id="editNotes" class="input-dark" rows="2">${card.notes || ''}</textarea></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+              <button type="button" class="btn-secondary" style="color:var(--danger);" data-delete-card="${card.id}">Delete Card</button>
+              <button type="button" class="btn-neon" data-save-card="${card.id}">Save Changes</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('cardDetailModal').classList.remove('hidden');
+    }
+
+    function exportBackupJSON() {
+      const payload = JSON.stringify({ cards, binders, wishlist, decks, exportedAt: new Date().toISOString() }, null, 2);
+      const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+      const a = document.createElement('a'); a.href = url; a.download = `burningmana-dex-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackupJSON(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.cards) || !Array.isArray(parsed.binders)) return alert('Invalid backup file.');
+          cards = parsed.cards; binders = parsed.binders;
+          if (Array.isArray(parsed.wishlist)) wishlist = parsed.wishlist;
+          if (Array.isArray(parsed.decks)) decks = parsed.decks;
+          saveState(); renderAll();
+          alert(`Restored ${cards.length} cards to your cloud account!`);
+        } catch (err) { alert('Could not read JSON file.'); }
+      };
+      reader.readAsText(file);
+    }
+
+    // ==================== DECKS ====================
+    function setDeckGameTab(gKey) {
+      deckFilterGame = gKey;
+      ['all', 'pokemon', 'mtg', 'lorcana'].forEach(g => {
+        const btn = document.getElementById(`dg-${g}`);
+        if (btn) btn.className = g === 'all' ? (gKey === 'all' ? 'bg-tab active pkmn' : 'bg-tab') : (gKey === g ? `bg-tab active ${GAMES[g].cls}` : 'bg-tab');
+      });
+      renderDeckView();
+    }
+
+    function getOwnedQtyForCardName(game, cardName) {
+      const target = (cardName || '').toLowerCase().trim();
+      return cards.filter(c => c.game === game && (c.name || '').toLowerCase().trim() === target).reduce((sum, c) => sum + (c.qty || 1), 0);
+    }
+
+    function renderDeckView() {
+      const shelfView = document.getElementById('deckLibraryView');
+      const editorView = document.getElementById('deckEditorView');
+      if (deckViewSubMode === 'library') { shelfView.classList.remove('hidden'); editorView.classList.add('hidden'); renderDeckShelf(); return; }
+      shelfView.classList.add('hidden'); editorView.classList.remove('hidden'); renderDeckEditor();
+    }
+
+    function renderDeckShelf() {
+      const list = deckFilterGame === 'all' ? decks : decks.filter(d => d.game === deckFilterGame);
+      const grid = document.getElementById('deckShelfGrid');
+      if (!list.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 12px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">No decks yet. Click <strong>+ New Deck</strong> to build your first list!</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(d => {
+        const meta = GAMES[d.game] || GAMES.mtg;
+        let totalCards = 0, ownedCards = 0, totalVal = 0;
+        d.entries.forEach(e => { totalCards += e.qty; ownedCards += Math.min(e.qty, getOwnedQtyForCardName(d.game, e.name)); totalVal += (e.priceEur || 0) * e.qty; });
+        return `
+          <div class="hub-card ${meta.cls} active" style="cursor:default; justify-content:space-between;">
+            <div style="width:100%;">
+              <div class="hub-top"><span class="badge-game ${meta.badgeCls}">${meta.short} • ${d.format}</span><span class="mono" style="font-size:11px; color:var(--emerald);">${ownedCards}/${totalCards} owned</span></div>
+              <h3 style="font-size:16px; font-weight:800; color:#fff; margin-top:10px;">${d.name}</h3>
+              <div class="mono" style="font-size:11px; color:var(--text-muted); margin-top:3px;">${totalCards} / ${d.targetCount} cards • Est. €${totalVal.toFixed(2)}</div>
+            </div>
+            <div class="hub-bot" style="align-items:center;"><span style="font-size:11px; color:var(--text-dim);">${d.notes || 'Custom Decklist'}</span><button type="button" class="btn-neon" style="padding:6px 14px;" data-open-deck="${d.id}">Open Deck →</button></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDeckEditor() {
+      const deck = decks.find(d => d.id === activeDeckId) || decks[0];
+      if (!deck) { deckViewSubMode = 'library'; return renderDeckView(); }
+      activeDeckId = deck.id;
+      const meta = GAMES[deck.game] || GAMES.mtg;
+      const badge = document.getElementById('deckEditorGameBadge');
+      badge.className = `badge-game ${meta.badgeCls}`; badge.textContent = meta.name;
+      document.getElementById('deckFormatBadge').textContent = deck.format;
+      document.getElementById('deckEditorTitle').textContent = deck.name;
+      document.getElementById('deckNotesInput').value = deck.notes || '';
+
+      let totalQty = 0, ownedQty = 0, missingQty = 0, totalVal = 0;
+      const curveBuckets = [0, 0, 0, 0, 0, 0, 0];
+      deck.entries.forEach(e => {
+        totalQty += e.qty;
+        const have = Math.min(e.qty, getOwnedQtyForCardName(deck.game, e.name));
+        ownedQty += have; missingQty += Math.max(0, e.qty - have); totalVal += (e.priceEur || 0) * e.qty;
+        curveBuckets[Math.min(6, Math.max(0, Math.round(Number(e.cmc || 0))))] += e.qty;
+      });
+      document.getElementById('deckEditorStats').textContent = `${totalQty} / ${deck.targetCount} cards • Owned: ${ownedQty} • Missing: ${missingQty} • Est. Value: €${totalVal.toFixed(2)}`;
+      const maxBucket = Math.max(1, ...curveBuckets);
+      document.getElementById('deckCurveBars').innerHTML = curveBuckets.map((count, idx) => `<div class="curve-col"><span class="mono" style="font-size:9.5px; color:var(--text-muted);">${count || ''}</span><div class="curve-bar-fill" style="height:${Math.max(4, Math.round((count / maxBucket) * 45))}px;"></div><span class="mono" style="font-size:9.5px; color:var(--text-dim);">${idx === 6 ? '6+' : idx}</span></div>`).join('');
+
+      const rowsEl = document.getElementById('deckCardRows');
+      rowsEl.innerHTML = !deck.entries.length ? `<div style="text-align:center; padding:30px; font-size:12px; color:var(--text-dim);">Deck is empty. Add cards on the right →</div>` : deck.entries.map((e, idx) => {
+        const owned = getOwnedQtyForCardName(deck.game, e.name);
+        const dotCls = owned >= e.qty ? 'deck-status-owned' : (owned > 0 ? 'deck-status-partial' : 'deck-status-missing');
+        return `<div class="deck-row"><div style="display:flex; align-items:center; gap:9px; min-width:0; flex:1;"><span class="deck-status-dot ${dotCls}"></span><div style="min-width:0;"><div style="font-size:12px; font-weight:700;">${e.qty}× ${e.name}</div><div class="mono" style="font-size:10px; color:var(--text-muted);">Owned: ${owned} • €${Number(e.priceEur || 0).toFixed(2)}</div></div></div><div style="display:flex; gap:5px;"><button type="button" class="btn-secondary" style="padding:3px 8px;" data-deck-qty="${idx}" data-delta="-1">−</button><button type="button" class="btn-secondary" style="padding:3px 8px;" data-deck-qty="${idx}" data-delta="1">+</button></div></div>`;
+      }).join('');
+      renderDeckPicker();
+    }
+
+    function addCardEntryToActiveDeck(item) {
+      const deck = decks.find(d => d.id === activeDeckId);
+      if (!deck) return;
+      const existing = deck.entries.find(e => e.name.toLowerCase() === item.name.toLowerCase());
+      if (existing) existing.qty += 1;
+      else deck.entries.push({ name: item.name, setCode: item.setCode || GAMES[deck.game].short, number: item.number || '1', qty: 1, cmc: Number(item.cmc || 2), priceEur: Number(item.priceEur || 0), image: item.image });
+      saveState(); renderDeckEditor();
+    }
+
+    async function renderDeckPicker() {
+      const deck = decks.find(d => d.id === activeDeckId);
+      if (!deck) return;
+      const q = (document.getElementById('deckAddSearchInput').value || '').trim();
+      const resultsEl = document.getElementById('deckPickerResults');
+      if (deckAddSource === 'vault') {
+        const vaultMatches = cards.filter(c => c.game === deck.game && (!q || c.name.toLowerCase().includes(q.toLowerCase())));
+        window._deckPickerItems = vaultMatches;
+        resultsEl.innerHTML = vaultMatches.map((c, i) => `<div class="deck-row"><div style="min-width:0;"><div style="font-size:12px; font-weight:700;">${c.name}</div><div class="mono" style="font-size:10px; color:var(--emerald);">In Vault: ×${c.qty}</div></div><button type="button" class="btn-neon" style="padding:5px 10px; font-size:11px;" data-deck-add-idx="${i}">+ Add</button></div>`).join('');
+      } else if (q) {
+        resultsEl.innerHTML = `<div class="mono" style="text-align:center; padding:26px; font-size:11px; color:var(--neon);">Searching...</div>`;
+        const r = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(q)}&unique=cards`);
+        const d = await r.json();
+        const apiList = (d.data || []).slice(0, 20).map(c => ({ name: c.name, setCode: c.set.toUpperCase(), number: c.collector_number, cmc: Number(c.cmc || 0), priceEur: parseFloat(c.prices?.eur || 0.50), image: c.image_uris?.normal }));
+        window._deckPickerItems = apiList;
+        resultsEl.innerHTML = apiList.map((c, i) => `<div class="deck-row"><div><div style="font-size:12px; font-weight:700;">${c.name}</div><div class="mono" style="font-size:10px; color:var(--text-muted);">€${c.priceEur.toFixed(2)}</div></div><button type="button" class="btn-neon" style="padding:5px 10px; font-size:11px;" data-deck-add-idx="${i}">+ Add</button></div>`).join('');
+      }
+    }
+
+    // ==================== PHOTO SCANNER ====================
+    function handleCardPhotoScan(file) {
+      if (!file) return;
+      const preview = document.getElementById('photoScanPreview');
+      const status = document.getElementById('photoScanStatus');
+      const refineRow = document.getElementById('photoManualRefineRow');
+      const queryInput = document.getElementById('photoDetectedQuery');
+      const reader = new FileReader();
+      reader.onload = async () => {
+        preview.src = reader.result; preview.classList.remove('hidden'); refineRow.classList.remove('hidden');
+        status.textContent = '⏳ Reading card title...';
+        let detectedText = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        try {
+          const fd = new FormData(); fd.append('file', file); fd.append('apikey', 'helloworld'); fd.append('language', 'eng');
+          const ocrRes = await fetch('https://api.ocr.space/parse/image', { method: 'POST', body: fd });
+          if (ocrRes.ok) {
+            const ocrData = await ocrRes.json();
+            const lines = (ocrData?.ParsedResults?.[0]?.ParsedText || '').split(/\r?\n/).map(l => l.trim()).filter(l => l.length >= 3);
+            if (lines.length) detectedText = lines[0];
+          }
+        } catch (e) {}
+        queryInput.value = detectedText;
+        status.textContent = `✓ Detected: "${detectedText}"`;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ==================== EVENT DELEGATION ====================
+    document.addEventListener('click', (e) => {
+      const dGameBtn = e.target.closest('[data-dgame]'); if (dGameBtn) return setDeckGameTab(dGameBtn.dataset.dgame);
+      const openDeckBtn = e.target.closest('[data-open-deck]'); if (openDeckBtn) { activeDeckId = openDeckBtn.dataset.openDeck; deckViewSubMode = 'reader'; return renderDeckView(); }
+      const deckQtyBtn = e.target.closest('[data-deck-qty]'); if (deckQtyBtn) { const deck = decks.find(d => d.id === activeDeckId); const idx = Number(deckQtyBtn.dataset.deckQty); if (deck?.entries[idx]) { deck.entries[idx].qty += Number(deckQtyBtn.dataset.delta); if (deck.entries[idx].qty <= 0) deck.entries.splice(idx, 1); saveState(); renderDeckEditor(); } return; }
+      const deckAddBtn = e.target.closest('[data-deck-add-idx]'); if (deckAddBtn) { const item = window._deckPickerItems?.[Number(deckAddBtn.dataset.deckAddIdx)]; if (item) addCardEntryToActiveDeck(item); return; }
+      const wFilterBtn = e.target.closest('[data-wfilter]'); if (wFilterBtn) { wishFilterGame = wFilterBtn.dataset.wfilter; return renderWishListView(); }
+      const removeWishBtn = e.target.closest('[data-remove-wish]'); if (removeWishBtn) { wishlist = wishlist.filter(w => w.id !== removeWishBtn.dataset.removeWish); saveState(); return renderWishListView(); }
+      const acquireWishBtn = e.target.closest('[data-acquire-wish]'); if (acquireWishBtn) { const item = wishlist.find(w => w.id === acquireWishBtn.dataset.acquireWish); if (item) { wishlist = wishlist.filter(w => w.id !== item.id); addModalDestination = 'collection'; addCardToVaultAndBinder({ ...item, id: 'card-' + Date.now(), finish: 'Holofoil', language: 'EN', condition: 'NM', notes: '', costEur: item.priceEur || 0, qty: 1, binderId: '' }); renderWishListView(); } return; }
+      const tabBtn = e.target.closest('[data-tab]'); if (tabBtn) return switchTab(tabBtn.dataset.tab);
+      const gameHubBtn = e.target.closest('[data-select-game]'); if (gameHubBtn) return selectHomeGame(gameHubBtn.dataset.selectGame);
+      const openBinderBtn = e.target.closest('[data-open-binder]'); if (openBinderBtn) return openSpecificBinder(openBinderBtn.dataset.openBinder);
+      const editBinderBtn = e.target.closest('[data-edit-binder]'); if (editBinderBtn) return openBinderEditorModal(editBinderBtn.dataset.editBinder);
+      const bGameBtn = e.target.closest('[data-bgame]'); if (bGameBtn) return setBinderGameTab(bGameBtn.dataset.bgame);
+      const addModeBtn = e.target.closest('[data-add-mode]'); if (addModeBtn) return setAddModalMode(addModeBtn.dataset.addMode);
+      const closeBtn = e.target.closest('[data-close]'); if (closeBtn) return document.getElementById(closeBtn.dataset.close).classList.add('hidden');
+      const removeSlotBtn = e.target.closest('[data-remove-slot]'); if (removeSlotBtn) { e.stopPropagation(); const binder = binders.find(b => b.id === activeBinderId); if (binder) { delete binder.slots[Number(removeSlotBtn.dataset.removeSlot)]; saveState(); renderBinderView(); renderCollection(); } return; }
+      const openCardBtn = e.target.closest('[data-open-card]'); if (openCardBtn) return openCardDetail(openCardBtn.dataset.openCard);
+      const fillSlotBtn = e.target.closest('[data-fill-slot]'); if (fillSlotBtn) return openPocketPicker(Number(fillSlotBtn.dataset.fillSlot));
+      const assignBtn = e.target.closest('[data-assign-card]'); if (assignBtn) { const binder = binders.find(b => b.id === activeBinderId); if (binder && pendingPocketSlot !== null) { const cid = assignBtn.dataset.assignCard; binder.slots[pendingPocketSlot] = cid; const cardObj = cards.find(c => c.id === cid); if (cardObj) cardObj.binderId = binder.id; saveState(); renderBinderView(); renderGameHubs(); renderCollection(); } document.getElementById('pocketPickerModal').classList.add('hidden'); return; }
+      const jumpBtn = e.target.closest('[data-jump-spread]'); if (jumpBtn) { currentSpreadIndex = Number(jumpBtn.dataset.jumpSpread); return renderBinderView(); }
+      const gridChoice = e.target.closest('[data-grid]'); if (gridChoice) { selectedNewGridSize = Number(gridChoice.dataset.grid); document.querySelectorAll('[data-grid]').forEach(el => el.classList.remove('selected')); gridChoice.classList.add('selected'); return; }
+      const importBtn = e.target.closest('[data-import-idx]'); if (importBtn) return importSearchedCard(Number(importBtn.dataset.importIdx), importBtn.dataset.importDest || null);
+      const saveCardBtn = e.target.closest('[data-save-card]'); if (saveCardBtn) { const card = cards.find(c => c.id === saveCardBtn.dataset.saveCard); if (card) { card.qty = Math.max(1, parseInt(document.getElementById('editQty').value, 10) || 1); card.language = document.getElementById('editLang').value; card.condition = document.getElementById('editCond').value; card.finish = document.getElementById('editFinish').value; card.notes = document.getElementById('editNotes').value.trim(); const newEur = parseFloat(document.getElementById('editPriceEur').value); if (!isNaN(newEur)) card.priceEur = newEur; const newCost = parseFloat(document.getElementById('editCostEur').value); if (!isNaN(newCost)) card.costEur = newCost; card.binderId = document.getElementById('editBinder').value; saveState(); renderAll(); } document.getElementById('cardDetailModal').classList.add('hidden'); return; }
+      const delCardBtn = e.target.closest('[data-delete-card]'); if (delCardBtn) { const cid = delCardBtn.dataset.deleteCard; cards = cards.filter(c => c.id !== cid); binders.forEach(b => Object.keys(b.slots).forEach(k => { if (b.slots[k] === cid) delete b.slots[k]; })); saveState(); renderAll(); document.getElementById('cardDetailModal').classList.add('hidden'); return; }
+    });
+
+    document.getElementById('openSearchTopBtn').addEventListener('click', () => openLiveSearchModal(activeGame, activeTab === 'wishlist' ? 'wishlist' : 'collection'));
+    document.getElementById('openWishSearchBtn').addEventListener('click', () => openLiveSearchModal(wishFilterGame !== 'all' ? wishFilterGame : activeGame, 'wishlist'));
+    document.getElementById('wishLocalSearch').addEventListener('input', renderWishListView);
+    document.getElementById('addForCurrentGameBtn').addEventListener('click', () => openLiveSearchModal(activeGame));
+    document.getElementById('refreshPricesBtn').addEventListener('click', refreshAllLivePrices);
+    document.getElementById('exportBackupBtn').addEventListener('click', exportBackupJSON);
+    document.getElementById('importBackupFile').addEventListener('change', (e) => { importBackupJSON(e.target.files?.[0]); e.target.value = ''; });
+    document.getElementById('localSearch').addEventListener('input', renderCollection);
+    document.getElementById('localVariantFilter').addEventListener('change', renderCollection);
+    document.getElementById('localSortSelect').addEventListener('change', renderCollection);
+    document.getElementById('clearLocalFiltersBtn').addEventListener('click', () => { document.getElementById('localSearch').value = ''; document.getElementById('localVariantFilter').value = 'all'; document.getElementById('localSortSelect').value = 'recent'; renderCollection(); });
+    document.getElementById('mode-grid').addEventListener('click', () => setLayoutMode('grid'));
+    document.getElementById('mode-table').addEventListener('click', () => setLayoutMode('table'));
+    document.getElementById('backToBinderShelfBtn').addEventListener('click', backToBinderShelf);
+    document.getElementById('editCurrentBinderBtn').addEventListener('click', () => openBinderEditorModal(activeBinderId));
+    document.getElementById('prevSpreadBtn').addEventListener('click', () => flipBinderPage(-1));
+    document.getElementById('nextSpreadBtn').addEventListener('click', () => flipBinderPage(1));
+    document.getElementById('addSheetBtn').addEventListener('click', () => { const b = binders.find(x => x.id === activeBinderId); b.totalPages += 2; saveState(); renderBinderView(); });
+    document.getElementById('openNewBinderBtn').addEventListener('click', () => openBinderEditorModal(null));
+    document.getElementById('createBinderConfirmBtn').addEventListener('click', () => {
+      const game = document.getElementById('newBinderGame').value;
+      const name = document.getElementById('newBinderName').value.trim() || `Custom ${GAMES[game].short} Binder`;
+      const sheets = Math.max(1, parseInt(document.getElementById('newBinderSheets').value, 10) || 2);
+      if (editingBinderId) { const ex = binders.find(b => b.id === editingBinderId); if (ex) { ex.game = game; ex.name = name; ex.gridSize = selectedNewGridSize; ex.totalPages = sheets * 2; } }
+      else { const nb = { id: 'binder-' + Date.now(), game, name, gridSize: selectedNewGridSize, totalPages: sheets * 2, slots: {} }; binders.push(nb); activeBinderId = nb.id; binderViewSubMode = 'reader'; }
+      saveState(); document.getElementById('newBinderModal').classList.add('hidden'); renderAll();
+    });
+
+    // API Modal Listeners
+    document.getElementById('apiGameSelect').addEventListener('change', (e) => {
+      const g = e.target.value;
+      document.getElementById('apiSetInput').value = '';
+      populateSetDatalistForGame(g);
+      populateGameVariantSelect('apiVariantFilter', g, false);
+    });
+    document.getElementById('executeApiSearchBtn').addEventListener('click', executeLiveCardSearch);
+    document.getElementById('apiSearchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') executeLiveCardSearch(); });
+    document.getElementById('apiSetInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') executeLiveCardSearch(); });
+    document.getElementById('apiSetInput').addEventListener('change', () => {
+      if (document.getElementById('apiSetInput').value.trim()) executeLiveCardSearch();
+    });
+    document.getElementById('apiEraFilter').addEventListener('change', applySortAndFiltersToSearchResults);
+    document.getElementById('apiVariantFilter').addEventListener('change', applySortAndFiltersToSearchResults);
+    document.getElementById('apiSortSelect').addEventListener('change', applySortAndFiltersToSearchResults);
+    document.getElementById('clearApiSearchBtn').addEventListener('click', () => {
+      document.getElementById('apiSearchInput').value = '';
+      document.getElementById('apiSetInput').value = '';
+      document.getElementById('apiEraFilter').value = 'all';
+      document.getElementById('apiVariantFilter').value = 'all';
+      document.getElementById('apiSortSelect').value = 'set_asc';
+      window._rawApiSearchResults = [];
+      window._lastSearchResults = [];
+      document.getElementById('apiResultCountBadge').textContent = 'Ready';
+      document.getElementById('apiSearchResults').innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 14px; font-size:12px; color:var(--text-dim);">Search by <strong>Card Name</strong> or choose a <strong>Set</strong> to browse the complete set.</div>`;
+    });
+
+    document.getElementById('saveManualCardBtn').addEventListener('click', () => saveManualCustomCard('collection'));
+    document.getElementById('saveManualWishBtn').addEventListener('click', () => saveManualCustomCard('wishlist'));
+    document.getElementById('openNewDeckBtn').addEventListener('click', () => { document.getElementById('newDeckModal').classList.remove('hidden'); });
+    document.getElementById('confirmCreateDeckBtn').addEventListener('click', () => {
+      const game = document.getElementById('newDeckGame').value;
+      const name = document.getElementById('newDeckName').value.trim() || `Custom ${GAMES[game].short} Deck`;
+      const [format, countStr] = document.getElementById('newDeckFormat').value.split('|');
+      const nd = { id: 'deck-' + Date.now(), game, name, format, targetCount: Number(countStr) || 60, notes: '', entries: [] };
+      decks.unshift(nd); activeDeckId = nd.id; deckViewSubMode = 'reader'; saveState();
+      document.getElementById('newDeckModal').classList.add('hidden'); renderDeckView();
+    });
+    document.getElementById('backToDeckShelfBtn').addEventListener('click', () => { deckViewSubMode = 'library'; renderDeckView(); });
+    document.getElementById('deckAddSearchBtn').addEventListener('click', renderDeckPicker);
+    document.getElementById('photoScanInput').addEventListener('change', (e) => handleCardPhotoScan(e.target.files?.[0]));
+    document.getElementById('runPhotoQueryBtn').addEventListener('click', () => { const q = document.getElementById('photoDetectedQuery').value.trim(); if (q) { document.getElementById('apiSearchInput').value = q; setAddModalMode('api'); executeLiveCardSearch(); } });
+
+    function renderAll() {
+      renderGameHubs();
+      renderCollection();
+      if (activeTab === 'binders') renderBinderView();
+      if (activeTab === 'decks') renderDeckView();
+      if (activeTab === 'wishlist') renderWishListView();
+    }
+  </script>
+</body>
+</html>
