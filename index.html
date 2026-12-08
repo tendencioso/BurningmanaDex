@@ -149,9 +149,13 @@
       display: flex; background: var(--bg-surface); border: 1px solid var(--border);
       border-radius: 12px; padding: 4px; gap: 4px;
     }
-    .nav-btn { padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--text-muted); transition: 0.18s; }
+    .nav-btn { padding: 6px 13px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--text-muted); transition: 0.18s; display: inline-flex; align-items: center; gap: 5px; }
     .nav-btn:hover { color: var(--text-main); }
     .nav-btn.active { background: #272732; color: #fff; }
+    .nav-badge-drop {
+      background: var(--emerald); color: #09090b; font-family: var(--font-mono);
+      font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 999px;
+    }
 
     .header-actions { display: flex; align-items: center; gap: 8px; }
 
@@ -249,6 +253,13 @@
     .tcg-card:hover .foil-shimmer::after { transform: translateX(60%) rotate(15deg); }
 
     .qty-badge { position: absolute; top: 7px; right: 7px; background: rgba(9, 9, 11, 0.88); border: 1px solid rgba(255, 255, 255, 0.14); padding: 2px 7px; border-radius: 7px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; }
+    .drop-badge {
+      position: absolute; top: 7px; left: 7px;
+      background: rgba(6, 78, 59, 0.94); border: 1px solid rgba(52, 211, 153, 0.55);
+      color: var(--emerald); padding: 2px 7px; border-radius: 7px;
+      font-family: var(--font-mono); font-size: 10px; font-weight: 800;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+    }
     .card-bottom-tags { position: absolute; bottom: 7px; left: 7px; right: 7px; display: flex; justify-content: space-between; gap: 4px; }
     .mini-tag { background: rgba(9, 9, 11, 0.86); border: 1px solid rgba(255, 255, 255, 0.1); padding: 1px 6px; border-radius: 5px; font-family: var(--font-mono); font-size: 10px; color: #e4e4e7; }
     .mini-tag.neon { color: var(--neon); border-color: var(--neon-border); }
@@ -259,6 +270,23 @@
     .card-footer { margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(39, 39, 50, 0.75); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .card-loc { font-size: 10px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .card-price { font-family: var(--font-mono); font-size: 13px; font-weight: 800; color: var(--neon); }
+
+    /* Market KPI Grid & Quick Links */
+    .market-kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .market-kpi-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 15px;
+      padding: 16px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .market-kpi-label { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; }
+    .market-kpi-val { font-family: var(--font-mono); font-size: 22px; font-weight: 800; color: #fff; }
+    .market-kpi-sub { font-size: 11px; color: var(--text-dim); }
+    .market-links-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .market-link-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 16px; text-decoration: none; display: flex; align-items: center;
+      justify-content: space-between; gap: 10px; transition: 0.18s;
+    }
+    .market-link-card:hover { border-color: var(--neon-border); transform: translateY(-2px); }
 
     /* Ledger Table */
     .table-wrap { overflow-x: auto; background: var(--bg-input); border: 1px solid var(--border); border-radius: 12px; }
@@ -370,7 +398,7 @@
     .mobile-nav { display: none; position: fixed; bottom: 0; inset-x: 0; z-index: 40; background: rgba(9, 9, 11, 0.95); border-top: 1px solid var(--border); padding: 8px 0; justify-content: space-around; }
 
     @media (max-width: 900px) {
-      .game-hubs { grid-template-columns: 1fr; }
+      .game-hubs, .market-kpi-grid { grid-template-columns: 1fr; }
       .binder-spread { grid-template-columns: 1fr; }
       .binder-rings { display: none; }
     }
@@ -477,6 +505,7 @@
           <button class="nav-btn" id="nav-binders" data-tab="binders">Binders</button>
           <button class="nav-btn" id="nav-decks" data-tab="decks">Decks</button>
           <button class="nav-btn" id="nav-wishlist" data-tab="wishlist">Wish List</button>
+          <button class="nav-btn" id="nav-market" data-tab="market">Market <span class="nav-badge-drop hidden" id="navDropCountBadge">0</span></button>
         </nav>
 
         <div class="header-actions">
@@ -774,6 +803,111 @@
           </div>
         </div>
       </div>
+
+      <!-- ==================== VIEW 5: MARKET RADAR & OPPORTUNITIES ==================== -->
+      <div id="view-market" class="hidden" style="display:flex; flex-direction:column; gap:20px;">
+        <!-- 1. Budget & Missing Cards Calculator -->
+        <section class="workspace-box">
+          <div class="workspace-header">
+            <div class="ws-left">
+              <div class="ws-icon" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">€</div>
+              <div>
+                <div class="ws-title">
+                  <span>Market Radar &amp; Buying Planner</span>
+                  <span class="badge-game" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">Cardmarket EUR</span>
+                </div>
+                <div class="ws-sub">Track Wish List price drops, explore live market movers, and calculate deck completion budgets</div>
+              </div>
+            </div>
+            <div class="ws-actions">
+              <button type="button" class="btn-neon" id="checkWishDropsBtn">↻ Check Price Drops</button>
+            </div>
+          </div>
+
+          <div class="market-kpi-grid" id="marketBudgetKpis"></div>
+        </section>
+
+        <!-- 2. Wish List Price Drops Radar -->
+        <section class="workspace-box">
+          <div class="workspace-header">
+            <div class="ws-left">
+              <div class="ws-icon" style="background:rgba(52, 211, 153, 0.14); color:var(--emerald); border:1px solid rgba(52, 211, 153, 0.4);">↓</div>
+              <div>
+                <div class="ws-title">
+                  <span>Wish List Price Drops</span>
+                  <span class="badge-game" style="background:rgba(52, 211, 153, 0.14); color:var(--emerald); border:1px solid rgba(52, 211, 153, 0.4);" id="marketDropCountBadge">0 drops</span>
+                </div>
+                <div class="ws-sub">Cards on your Wish List whose current Cardmarket/API price dropped compared to your saved price</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="marketDropsGrid" class="cards-grid"></div>
+        </section>
+
+        <!-- 3. Movers & Featured Cards by Game -->
+        <section class="workspace-box">
+          <div class="workspace-header">
+            <div class="ws-left">
+              <div class="ws-icon" id="marketMoverGameIcon" style="background:var(--pkmn-bg); color:var(--pkmn); border:1px solid var(--pkmn-border);">PKM</div>
+              <div>
+                <div class="ws-title">
+                  <span>Market Movers &amp; Highlights</span>
+                </div>
+                <div class="ws-sub">Browse live high-demand chase cards, staples &amp; recent releases by game</div>
+              </div>
+            </div>
+            <div class="filter-right">
+              <div class="binder-game-tabs">
+                <button type="button" class="bg-tab active pkmn" id="mk-pokemon" data-mkgame="pokemon">Pokémon</button>
+                <button type="button" class="bg-tab" id="mk-mtg" data-mkgame="mtg">MTG</button>
+                <button type="button" class="bg-tab" id="mk-lorcana" data-mkgame="lorcana">Lorcana</button>
+              </div>
+              <select id="marketFeedCategory" class="select-dark">
+                <option value="chase">Top Chase / Alt-Arts</option>
+                <option value="staples">High-Demand / Staples</option>
+                <option value="recent">Recent Releases</option>
+              </select>
+              <button type="button" class="btn-secondary" id="refreshMarketFeedBtn">↻ Refresh Feed</button>
+            </div>
+          </div>
+
+          <div id="marketMoversGrid" class="cards-grid"></div>
+        </section>
+
+        <!-- 4. Cardmarket Quick Shortcuts -->
+        <section class="workspace-box">
+          <div class="workspace-header" style="padding-bottom:10px;">
+            <div>
+              <h3 style="font-size:15px; font-weight:800;">Cardmarket Direct Shortcuts</h3>
+              <p style="font-size:11px; color:var(--text-muted);">Jump straight to Cardmarket Europe to compare seller prices, shipping &amp; trends</p>
+            </div>
+          </div>
+          <div class="market-links-grid">
+            <a href="https://www.cardmarket.com/en/Pokemon/Products/Singles" target="_blank" rel="noopener" class="market-link-card">
+              <div>
+                <div style="font-size:13px; font-weight:800; color:var(--pkmn);">Pokémon TCG Singles</div>
+                <div style="font-size:11px; color:var(--text-muted);">Cardmarket Europe • Live Prices</div>
+              </div>
+              <span class="mono" style="color:var(--neon);">↗</span>
+            </a>
+            <a href="https://www.cardmarket.com/en/Magic/Products/Singles" target="_blank" rel="noopener" class="market-link-card">
+              <div>
+                <div style="font-size:13px; font-weight:800; color:var(--mtg);">Magic: The Gathering Singles</div>
+                <div style="font-size:11px; color:var(--text-muted);">Cardmarket Europe • Live Prices</div>
+              </div>
+              <span class="mono" style="color:var(--neon);">↗</span>
+            </a>
+            <a href="https://www.cardmarket.com/en/Lorcana/Products/Singles" target="_blank" rel="noopener" class="market-link-card">
+              <div>
+                <div style="font-size:13px; font-weight:800; color:var(--lorcana);">Disney Lorcana Singles</div>
+                <div style="font-size:11px; color:var(--text-muted);">Cardmarket Europe • Live Prices</div>
+              </div>
+              <span class="mono" style="color:var(--neon);">↗</span>
+            </a>
+          </div>
+        </section>
+      </div>
     </main>
 
     <nav class="mobile-nav">
@@ -781,6 +915,7 @@
       <button class="nav-btn" id="mnav-binders" data-tab="binders">Binders</button>
       <button class="nav-btn" id="mnav-decks" data-tab="decks">Decks</button>
       <button class="nav-btn" id="mnav-wishlist" data-tab="wishlist">Wish List</button>
+      <button class="nav-btn" id="mnav-market" data-tab="market">Market</button>
     </nav>
   </div>
 
@@ -1100,14 +1235,12 @@
       lorcana: { id: 'lorcana', name: 'Disney Lorcana', short: 'LOR', cls: 'lorcana', badgeCls: 'badge-lorcana', color: '#38bdf8', subtitle: 'Iconic, Enchanted & Foils' }
     };
 
-    // Game-specific Finish lists for Card Detail Modal
     const GAME_FINISHES = {
       pokemon: ['Normal', 'Holofoil', 'Reverse Holo', 'Poke Ball Foil', 'Master Ball Foil', 'Full Art / Illustration', 'Gold / Hyper'],
       mtg: ['Non-Foil', 'Traditional Foil', 'Etched Foil', 'Surge Foil', 'Galaxy / Textured Foil', 'Borderless / Extended', 'Showcase / Retro'],
       lorcana: ['Normal', 'Cold Foil', 'Enchanted', 'Iconic', 'Epic', 'Promo Foil']
     };
 
-    // Crisp SVG Flag Definitions (guaranteed to display on Windows, Mac, Android & iOS)
     const LANGUAGE_FLAGS = [
       {
         code: 'EN',
@@ -1325,6 +1458,8 @@
     let pendingPocketSlot = null;
     let selectedNewGridSize = 3;
     let uploadedManualDataUrl = '';
+    let marketActiveGame = 'pokemon';
+    let marketFeedItems = [];
 
     const DEFAULT_CARDS = [
       { id: 'c-1', game: 'pokemon', apiSource: 'tcgdex', apiId: 'sv03.5-199', name: 'Charizard ex', setName: 'Scarlet & Violet — 151', setCode: 'MEW', number: '199/165', rarity: 'Special Illustration Rare', finish: 'Holofoil', language: 'EN', condition: 'NM', qty: 1, priceEur: 184.50, typeLine: 'Stage 2 Pokémon • Tera Fire • 330 HP', cmc: 2, artist: 'miki kudo', notes: '', binderId: 'binder-pkm', image: 'https://assets.tcgdex.net/en/sv/sv03.5/199/high.webp' },
@@ -1552,9 +1687,18 @@
     function formatMoney(eurVal) { return `€${Number(eurVal || 0).toFixed(2)}`; }
     function getCardUnitPrice(card) { return Number(card.priceEur || 0); }
 
+    function updateMarketDropBadge() {
+      const drops = wishlist.filter(w => Number(w.prevPriceEur || 0) > Number(w.priceEur || 0));
+      const navBadge = document.getElementById('navDropCountBadge');
+      if (navBadge) {
+        navBadge.textContent = String(drops.length);
+        navBadge.classList.toggle('hidden', drops.length === 0);
+      }
+    }
+
     function switchTab(tab) {
       activeTab = tab;
-      ['collection', 'binders', 'decks', 'wishlist'].forEach(t => {
+      ['collection', 'binders', 'decks', 'wishlist', 'market'].forEach(t => {
         const viewEl = document.getElementById(`view-${t}`);
         if (viewEl) viewEl.classList.toggle('hidden', t !== tab);
         const nb = document.getElementById(`nav-${t}`);
@@ -1566,6 +1710,7 @@
       if (tab === 'binders') { binderViewSubMode = 'library'; setBinderGameTab('all'); }
       if (tab === 'decks') { deckViewSubMode = 'library'; renderDeckView(); }
       if (tab === 'wishlist') renderWishListView();
+      if (tab === 'market') renderMarketView();
     }
 
     function selectHomeGame(gameId) {
@@ -1888,23 +2033,268 @@
       }
       grid.innerHTML = filtered.map(item => {
         const meta = GAMES[item.game] || GAMES.pokemon;
+        const prevPrice = Number(item.prevPriceEur || 0);
+        const currPrice = Number(item.priceEur || 0);
+        const hasDrop = prevPrice > currPrice && currPrice > 0;
+        const dropPct = hasDrop ? Math.round(((prevPrice - currPrice) / prevPrice) * 100) : 0;
         return `
           <div class="tcg-card" style="cursor:default;">
             <div style="width:100%;">
               <div class="card-art-wrap foil-shimmer">
                 <img src="${item.image}" alt="${item.name}" loading="lazy" />
+                ${hasDrop ? `<span class="drop-badge">↓ -${dropPct}% (€${(prevPrice - currPrice).toFixed(2)})</span>` : ''}
                 <span class="qty-badge badge-game ${meta.badgeCls}">${meta.short}</span>
                 <div class="card-bottom-tags"><span class="mini-tag">${item.rarity || 'Chase'}</span><span class="mini-tag neon">${item.setCode} #${item.number}</span></div>
               </div>
               <div class="card-meta"><div class="card-name">${item.name}</div><div class="card-set">${item.setName}</div></div>
             </div>
             <div style="margin-top:9px; padding-top:8px; border-top:1px solid rgba(39, 39, 50, 0.75); display:flex; flex-direction:column; gap:8px;">
-              <div style="display:flex; justify-content:space-between; align-items:center;"><span style="font-size:10px; color:var(--text-dim);">Market Price</span><span class="card-price">${formatMoney(item.priceEur)}</span></div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:10px; color:var(--text-dim);">${hasDrop ? `Was €${prevPrice.toFixed(2)}` : 'Market Price'}</span>
+                <span class="card-price">${formatMoney(item.priceEur)}</span>
+              </div>
               <div style="display:flex; gap:6px;"><button type="button" class="btn-neon" style="flex:1; padding:5px 8px; font-size:11px;" data-acquire-wish="${item.id}">✓ Acquired</button><button type="button" class="btn-secondary" style="padding:5px 8px; font-size:11px; color:var(--danger);" data-remove-wish="${item.id}">✕</button></div>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    // ==================== MARKET RADAR & OPPORTUNITIES ====================
+    function setMarketGameTab(gKey) {
+      marketActiveGame = gKey;
+      ['pokemon', 'mtg', 'lorcana'].forEach(g => {
+        const btn = document.getElementById(`mk-${g}`);
+        if (btn) btn.className = g === gKey ? `bg-tab active ${GAMES[g].cls}` : 'bg-tab';
+      });
+      const meta = GAMES[gKey];
+      const iconEl = document.getElementById('marketMoverGameIcon');
+      if (iconEl) {
+        iconEl.className = `ws-icon ${meta.badgeCls}`;
+        iconEl.textContent = meta.short;
+      }
+      fetchMarketMoversFeed();
+    }
+
+    async function fetchMarketMoversFeed() {
+      const grid = document.getElementById('marketMoversGrid');
+      const category = document.getElementById('marketFeedCategory')?.value || 'chase';
+      if (!grid) return;
+
+      grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:42px 12px; font-size:12px; color:var(--neon);" class="mono">Loading live ${GAMES[marketActiveGame].name} market highlights...</div>`;
+
+      try {
+        let items = [];
+        if (marketActiveGame === 'pokemon') {
+          const queryTerm = category === 'chase' ? 'Charizard' : (category === 'staples' ? 'ex' : 'Pikachu');
+          const res = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(queryTerm)}`);
+          if (res.ok) {
+            const list = await res.json();
+            const sample = (Array.isArray(list) ? list : []).slice(-18).reverse();
+            const details = await Promise.all(
+              sample.map(async (b) => {
+                try {
+                  const dr = await fetch(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(b.id)}`);
+                  if (!dr.ok) return null;
+                  const d = await dr.json();
+                  const cm = d.pricing?.cardmarket || {};
+                  const eur = Number(cm.trend || cm.avg || cm.low || 0);
+                  if (!d.image) return null;
+                  return {
+                    game: 'pokemon',
+                    apiSource: 'tcgdex',
+                    apiId: d.id,
+                    name: d.name,
+                    setName: d.set?.name || 'Pokémon TCG',
+                    setCode: (d.set?.id || 'PKM').toUpperCase(),
+                    number: `${d.localId}/${d.set?.cardCount?.official || '?'}`,
+                    rarity: d.rarity || 'Rare',
+                    priceEur: eur,
+                    image: `${d.image}/high.webp`
+                  };
+                } catch (e) { return null; }
+              })
+            );
+            items = details.filter(Boolean).sort((a, b) => (b.priceEur || 0) - (a.priceEur || 0)).slice(0, 8);
+          }
+        } else if (marketActiveGame === 'mtg') {
+          const scryQ = category === 'chase'
+            ? 'r:mythic eur>15 -is:digital'
+            : (category === 'staples' ? 'f:commander eur>8 -is:digital' : 'year>=2025 r:mythic -is:digital');
+          const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(scryQ)}&order=eur&dir=desc`);
+          if (res.ok) {
+            const d = await res.json();
+            items = (d.data || []).slice(0, 8).map(c => ({
+              game: 'mtg',
+              apiSource: 'scryfall',
+              apiId: c.id,
+              name: c.name,
+              setName: c.set_name,
+              setCode: c.set.toUpperCase(),
+              number: c.collector_number,
+              rarity: c.rarity ? (c.rarity.charAt(0).toUpperCase() + c.rarity.slice(1)) : 'Mythic',
+              priceEur: parseFloat(c.prices?.eur || c.prices?.eur_foil || 0),
+              image: c.image_uris?.normal || c.card_faces?.[0]?.image_uris?.normal || makeFallbackCardArt('mtg', c.name, c.set.toUpperCase(), c.collector_number, c.rarity)
+            }));
+          }
+        } else if (marketActiveGame === 'lorcana') {
+          const lorQ = category === 'chase' ? 'rarity:enchanted' : (category === 'staples' ? 'rarity:legendary' : 'rarity:super_rare');
+          const res = await fetch(`https://api.lorcast.com/v0/cards/search?q=${encodeURIComponent(lorQ)}`);
+          if (res.ok) {
+            const d = await res.json();
+            items = (d.results || []).slice(-16).reverse().slice(0, 8).map(c => {
+              const fullName = c.version ? `${c.name} — ${c.version}` : c.name;
+              const setCode = String(c.set?.code || 'LOR').toUpperCase();
+              const num = String(c.collector_number || '1');
+              const usd = parseFloat(c.prices?.usd || c.prices?.usd_foil || 0);
+              return {
+                game: 'lorcana',
+                apiSource: 'lorcast',
+                apiId: c.id,
+                name: fullName,
+                setName: c.set?.name || 'Disney Lorcana',
+                setCode,
+                number: num,
+                rarity: c.rarity || 'Enchanted',
+                priceEur: Number((usd * 0.92).toFixed(2)),
+                image: c.image_uris?.digital?.normal || makeFallbackCardArt('lorcana', fullName, setCode, num, c.rarity)
+              };
+            });
+          }
+        }
+
+        marketFeedItems = items;
+        if (!items.length) {
+          grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:36px; font-size:12px; color:var(--text-dim);">No highlights returned right now. Click <strong>↻ Refresh Feed</strong> to retry.</div>`;
+          return;
+        }
+
+        const cmSlug = marketActiveGame === 'pokemon' ? 'Pokemon' : (marketActiveGame === 'mtg' ? 'Magic' : 'Lorcana');
+        grid.innerHTML = items.map((item, idx) => {
+          const cmUrl = `https://www.cardmarket.com/en/${cmSlug}/Products/Search?searchString=${encodeURIComponent(item.name)}`;
+          const fallbackImg = makeFallbackCardArt(item.game, item.name, item.setCode, item.number, item.rarity);
+          return `
+            <div class="tcg-card" style="cursor:default;">
+              <div style="width:100%;">
+                <div class="card-art-wrap foil-shimmer">
+                  <img src="${item.image}" alt="${item.name}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}';" />
+                  <div class="card-bottom-tags">
+                    <span class="mini-tag">${item.rarity}</span>
+                    <span class="mini-tag neon">${item.setCode} #${item.number}</span>
+                  </div>
+                </div>
+                <div class="card-meta">
+                  <div class="card-name" title="${item.name}">${item.name}</div>
+                  <div class="card-set">${item.setName}</div>
+                </div>
+              </div>
+              <div style="margin-top:9px; padding-top:8px; border-top:1px solid rgba(39, 39, 50, 0.75); display:flex; flex-direction:column; gap:7px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <a href="${cmUrl}" target="_blank" rel="noopener" style="font-size:10.5px; color:var(--text-muted); text-decoration:underline;">Cardmarket ↗</a>
+                  <span class="card-price">${item.priceEur > 0 ? formatMoney(item.priceEur) : 'N/A'}</span>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn-neon" style="flex:1; padding:5px 7px; font-size:10.5px;" data-mk-add="${idx}" data-mk-dest="collection">+ Vault</button>
+                  <button type="button" class="btn-secondary" style="flex:1; padding:5px 7px; font-size:10.5px; color:#facc15;" data-mk-add="${idx}" data-mk-dest="wishlist">★ Wish</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:36px; font-size:12px; color:var(--danger);">Error loading market highlights.</div>`;
+      }
+    }
+
+    function renderMarketView() {
+      // 1. Budget KPIs (Wish List + Missing Deck Cards)
+      const wishBudget = wishlist.reduce((acc, w) => acc + getCardUnitPrice(w), 0);
+      let missingDeckCardsCount = 0;
+      let missingDeckBudget = 0;
+
+      decks.forEach(d => {
+        d.entries.forEach(e => {
+          const owned = getOwnedQtyForCardName(d.game, e.name);
+          const missing = Math.max(0, e.qty - owned);
+          if (missing > 0) {
+            missingDeckCardsCount += missing;
+            missingDeckBudget += missing * Number(e.priceEur || 0);
+          }
+        });
+      });
+
+      const combinedBudget = wishBudget + missingDeckBudget;
+      document.getElementById('marketBudgetKpis').innerHTML = `
+        <div class="market-kpi-card">
+          <div class="market-kpi-label">Wish List Target Budget</div>
+          <div class="market-kpi-val" style="color:#facc15;">€${wishBudget.toFixed(2)}</div>
+          <div class="market-kpi-sub">${wishlist.length} chase cards tracked</div>
+        </div>
+        <div class="market-kpi-card">
+          <div class="market-kpi-label">Missing Deck Cards Cost</div>
+          <div class="market-kpi-val" style="color:var(--mtg);">€${missingDeckBudget.toFixed(2)}</div>
+          <div class="market-kpi-sub">${missingDeckCardsCount} missing copies across ${decks.length} decks</div>
+        </div>
+        <div class="market-kpi-card">
+          <div class="market-kpi-label">Total Acquisition Budget</div>
+          <div class="market-kpi-val" style="color:var(--neon);">€${combinedBudget.toFixed(2)}</div>
+          <div class="market-kpi-sub">Combined Wish List + Deck completions</div>
+        </div>
+      `;
+
+      // 2. Price Drops in Wish List
+      const drops = wishlist.filter(w => Number(w.prevPriceEur || 0) > Number(w.priceEur || 0) && Number(w.priceEur || 0) > 0);
+      document.getElementById('marketDropCountBadge').textContent = `${drops.length} ${drops.length === 1 ? 'drop' : 'drops'}`;
+      const dropsGrid = document.getElementById('marketDropsGrid');
+
+      if (!drops.length) {
+        dropsGrid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:34px 12px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">No price drops detected on your Wish List yet. Add cards to your Wish List and click <strong>↻ Check Price Drops</strong> to monitor discounts!</div>`;
+      } else {
+        dropsGrid.innerHTML = drops.map(item => {
+          const meta = GAMES[item.game] || GAMES.pokemon;
+          const prev = Number(item.prevPriceEur);
+          const curr = Number(item.priceEur);
+          const diff = prev - curr;
+          const pct = Math.round((diff / prev) * 100);
+          const cmSlug = item.game === 'pokemon' ? 'Pokemon' : (item.game === 'mtg' ? 'Magic' : 'Lorcana');
+          const cmUrl = `https://www.cardmarket.com/en/${cmSlug}/Products/Search?searchString=${encodeURIComponent(item.name)}`;
+
+          return `
+            <div class="tcg-card" style="cursor:default; border-color:rgba(52, 211, 153, 0.45);">
+              <div style="width:100%;">
+                <div class="card-art-wrap foil-shimmer">
+                  <img src="${item.image}" alt="${item.name}" loading="lazy" />
+                  <span class="drop-badge">↓ -${pct}% (-€${diff.toFixed(2)})</span>
+                  <span class="qty-badge badge-game ${meta.badgeCls}">${meta.short}</span>
+                  <div class="card-bottom-tags">
+                    <span class="mini-tag">${item.rarity || 'Chase'}</span>
+                    <span class="mini-tag neon">${item.setCode} #${item.number}</span>
+                  </div>
+                </div>
+                <div class="card-meta">
+                  <div class="card-name">${item.name}</div>
+                  <div class="card-set">${item.setName}</div>
+                </div>
+              </div>
+              <div style="margin-top:9px; padding-top:8px; border-top:1px solid rgba(39, 39, 50, 0.75); display:flex; flex-direction:column; gap:7px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="mono" style="font-size:10.5px; color:var(--text-dim); text-decoration:line-through;">€${prev.toFixed(2)}</span>
+                  <span class="card-price" style="color:var(--emerald);">€${curr.toFixed(2)}</span>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <a href="${cmUrl}" target="_blank" rel="noopener" class="btn-secondary" style="flex:1; text-align:center; text-decoration:none; padding:5px 7px; font-size:10.5px; color:var(--neon);">Buy ↗</a>
+                  <button type="button" class="btn-neon" style="flex:1; padding:5px 7px; font-size:10.5px;" data-acquire-wish="${item.id}">✓ Acquired</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 3. Load Movers Feed if empty
+      if (!marketFeedItems.length) {
+        fetchMarketMoversFeed();
+      }
     }
 
     // ==================== REFINED LIVE API SEARCH ====================
@@ -2256,9 +2646,10 @@
 
     function addCardToVaultAndBinder(cardObj) {
       if (addModalDestination === 'wishlist') {
-        wishlist.unshift({ ...cardObj, id: 'wish-' + Date.now() + '-' + Math.floor(Math.random() * 999) });
+        wishlist.unshift({ ...cardObj, prevPriceEur: Number(cardObj.priceEur || 0), id: 'wish-' + Date.now() + '-' + Math.floor(Math.random() * 999) });
         saveState();
         renderWishListView();
+        updateMarketDropBadge();
         document.getElementById('liveSearchModal').classList.add('hidden');
         return;
       }
@@ -2314,22 +2705,57 @@
       uploadedManualDataUrl = '';
     }
 
-    async function refreshAllLivePrices() {
-      const btn = document.getElementById('refreshPricesBtn');
-      btn.textContent = '↻ Syncing...'; btn.disabled = true;
-      for (const card of cards) {
-        try {
-          if (card.game === 'mtg' && card.apiId) {
-            const res = await fetch(`https://api.scryfall.com/cards/${card.apiId}`);
-            if (res.ok) { const d = await res.json(); const eur = parseFloat(d.prices?.eur || d.prices?.eur_foil); if (eur) card.priceEur = eur; }
-          } else if (card.game === 'pokemon' && card.apiId) {
-            const res = await fetch(`https://api.tcgdex.net/v2/en/cards/${card.apiId}`);
-            if (res.ok) { const d = await res.json(); const eur = d.pricing?.cardmarket?.trend || d.pricing?.cardmarket?.avg; if (eur) card.priceEur = Number(eur); }
+    async function fetchLivePriceForSingleCard(card) {
+      try {
+        if (card.game === 'mtg' && card.apiId) {
+          const res = await fetch(`https://api.scryfall.com/cards/${card.apiId}`);
+          if (res.ok) {
+            const d = await res.json();
+            const eur = parseFloat(d.prices?.eur || d.prices?.eur_foil);
+            if (eur) return eur;
           }
-        } catch (e) {}
+        } else if (card.game === 'pokemon' && card.apiId) {
+          const res = await fetch(`https://api.tcgdex.net/v2/en/cards/${card.apiId}`);
+          if (res.ok) {
+            const d = await res.json();
+            const eur = d.pricing?.cardmarket?.trend || d.pricing?.cardmarket?.avg;
+            if (eur) return Number(eur);
+          }
+        } else if (card.game === 'lorcana' && card.apiId) {
+          const res = await fetch(`https://api.lorcast.com/v0/cards/${card.apiId}`);
+          if (res.ok) {
+            const d = await res.json();
+            const usd = parseFloat(d.prices?.usd || d.prices?.usd_foil);
+            if (usd) return Number((usd * 0.92).toFixed(2));
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function refreshAllLivePrices(includeWishOnly = false) {
+      const btn = includeWishOnly ? document.getElementById('checkWishDropsBtn') : document.getElementById('refreshPricesBtn');
+      const origText = btn ? btn.textContent : '';
+      if (btn) { btn.textContent = '↻ Syncing...'; btn.disabled = true; }
+
+      if (!includeWishOnly) {
+        for (const card of cards) {
+          const newEur = await fetchLivePriceForSingleCard(card);
+          if (newEur !== null) card.priceEur = newEur;
+        }
       }
-      saveState(); renderAll();
-      btn.textContent = '↻ Sync Live Prices'; btn.disabled = false;
+
+      for (const wish of wishlist) {
+        const newEur = await fetchLivePriceForSingleCard(wish);
+        if (newEur !== null && newEur !== Number(wish.priceEur)) {
+          wish.prevPriceEur = Number(wish.priceEur || newEur);
+          wish.priceEur = newEur;
+        }
+      }
+
+      saveState();
+      renderAll();
+      if (btn) { btn.textContent = origText; btn.disabled = false; }
     }
 
     // ==================== CARD DETAIL MODAL ====================
@@ -2341,7 +2767,6 @@
       const binderOptions = `<option value="" ${!card.binderId ? 'selected' : ''}>None (Loose / Unassigned)</option>` + gameBinders.map(b => `<option value="${b.id}" ${b.id === card.binderId ? 'selected' : ''}>${b.name}</option>`).join('');
       const conds = [['MT', 'Mint (MT)'], ['NM', 'Near Mint (NM)'], ['EX', 'Excellent (EX)'], ['GD', 'Good (GD)'], ['LP', 'Light Played (LP)'], ['PL', 'Played (PL)'], ['PO', 'Poor (PO)']];
 
-      // Game-specific Finish list (plus existing custom finish if any)
       const baseFinishes = [...(GAME_FINISHES[card.game] || ['Normal'])];
       if (card.finish && !baseFinishes.includes(card.finish)) baseFinishes.unshift(card.finish);
 
@@ -2605,13 +3030,38 @@
         document.getElementById('editLangMenu')?.classList.add('hidden');
       }
 
+      // Market tab actions
+      const mkGameBtn = e.target.closest('[data-mkgame]');
+      if (mkGameBtn) return setMarketGameTab(mkGameBtn.dataset.mkgame);
+
+      const mkAddBtn = e.target.closest('[data-mk-add]');
+      if (mkAddBtn) {
+        const item = marketFeedItems[Number(mkAddBtn.dataset.mkAdd)];
+        if (item) {
+          addModalDestination = mkAddBtn.dataset.mkDest || 'collection';
+          const defaultFin = (GAME_FINISHES[item.game] || ['Normal'])[0];
+          addCardToVaultAndBinder({
+            id: 'card-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+            ...item,
+            finish: defaultFin,
+            language: 'EN',
+            condition: 'NM',
+            notes: '',
+            qty: 1,
+            binderId: ''
+          });
+          if (activeTab === 'market') renderMarketView();
+        }
+        return;
+      }
+
       const dGameBtn = e.target.closest('[data-dgame]'); if (dGameBtn) return setDeckGameTab(dGameBtn.dataset.dgame);
       const openDeckBtn = e.target.closest('[data-open-deck]'); if (openDeckBtn) { activeDeckId = openDeckBtn.dataset.openDeck; deckViewSubMode = 'reader'; return renderDeckView(); }
       const deckQtyBtn = e.target.closest('[data-deck-qty]'); if (deckQtyBtn) { const deck = decks.find(d => d.id === activeDeckId); const idx = Number(deckQtyBtn.dataset.deckQty); if (deck?.entries[idx]) { deck.entries[idx].qty += Number(deckQtyBtn.dataset.delta); if (deck.entries[idx].qty <= 0) deck.entries.splice(idx, 1); saveState(); renderDeckEditor(); } return; }
       const deckAddBtn = e.target.closest('[data-deck-add-idx]'); if (deckAddBtn) { const item = window._deckPickerItems?.[Number(deckAddBtn.dataset.deckAddIdx)]; if (item) addCardEntryToActiveDeck(item); return; }
       const wFilterBtn = e.target.closest('[data-wfilter]'); if (wFilterBtn) { wishFilterGame = wFilterBtn.dataset.wfilter; return renderWishListView(); }
-      const removeWishBtn = e.target.closest('[data-remove-wish]'); if (removeWishBtn) { wishlist = wishlist.filter(w => w.id !== removeWishBtn.dataset.removeWish); saveState(); return renderWishListView(); }
-      const acquireWishBtn = e.target.closest('[data-acquire-wish]'); if (acquireWishBtn) { const item = wishlist.find(w => w.id === acquireWishBtn.dataset.acquireWish); if (item) { wishlist = wishlist.filter(w => w.id !== item.id); addModalDestination = 'collection'; const defaultFin = (GAME_FINISHES[item.game] || ['Normal'])[0]; addCardToVaultAndBinder({ ...item, id: 'card-' + Date.now(), finish: defaultFin, language: 'EN', condition: 'NM', notes: '', qty: 1, binderId: '' }); renderWishListView(); } return; }
+      const removeWishBtn = e.target.closest('[data-remove-wish]'); if (removeWishBtn) { wishlist = wishlist.filter(w => w.id !== removeWishBtn.dataset.removeWish); saveState(); updateMarketDropBadge(); renderWishListView(); if (activeTab === 'market') renderMarketView(); return; }
+      const acquireWishBtn = e.target.closest('[data-acquire-wish]'); if (acquireWishBtn) { const item = wishlist.find(w => w.id === acquireWishBtn.dataset.acquireWish); if (item) { wishlist = wishlist.filter(w => w.id !== item.id); addModalDestination = 'collection'; const defaultFin = (GAME_FINISHES[item.game] || ['Normal'])[0]; addCardToVaultAndBinder({ ...item, id: 'card-' + Date.now(), finish: defaultFin, language: 'EN', condition: 'NM', notes: '', qty: 1, binderId: '' }); renderWishListView(); updateMarketDropBadge(); if (activeTab === 'market') renderMarketView(); } return; }
       const tabBtn = e.target.closest('[data-tab]'); if (tabBtn) return switchTab(tabBtn.dataset.tab);
       const gameHubBtn = e.target.closest('[data-select-game]'); if (gameHubBtn) return selectHomeGame(gameHubBtn.dataset.selectGame);
       const openBinderBtn = e.target.closest('[data-open-binder]'); if (openBinderBtn) return openSpecificBinder(openBinderBtn.dataset.openBinder);
@@ -2634,7 +3084,10 @@
     document.getElementById('openWishSearchBtn').addEventListener('click', () => openLiveSearchModal(wishFilterGame !== 'all' ? wishFilterGame : activeGame, 'wishlist'));
     document.getElementById('wishLocalSearch').addEventListener('input', renderWishListView);
     document.getElementById('addForCurrentGameBtn').addEventListener('click', () => openLiveSearchModal(activeGame));
-    document.getElementById('refreshPricesBtn').addEventListener('click', refreshAllLivePrices);
+    document.getElementById('refreshPricesBtn').addEventListener('click', () => refreshAllLivePrices(false));
+    document.getElementById('checkWishDropsBtn').addEventListener('click', () => refreshAllLivePrices(true));
+    document.getElementById('marketFeedCategory').addEventListener('change', fetchMarketMoversFeed);
+    document.getElementById('refreshMarketFeedBtn').addEventListener('click', fetchMarketMoversFeed);
     document.getElementById('exportBackupBtn').addEventListener('click', exportBackupJSON);
     document.getElementById('importBackupFile').addEventListener('change', (e) => { importBackupJSON(e.target.files?.[0]); e.target.value = ''; });
     document.getElementById('localSearch').addEventListener('input', renderCollection);
@@ -2714,9 +3167,11 @@
     function renderAll() {
       renderGameHubs();
       renderCollection();
+      updateMarketDropBadge();
       if (activeTab === 'binders') renderBinderView();
       if (activeTab === 'decks') renderDeckView();
       if (activeTab === 'wishlist') renderWishListView();
+      if (activeTab === 'market') renderMarketView();
     }
   </script>
 </body>
