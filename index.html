@@ -271,6 +271,16 @@
     .card-loc { font-size: 10px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .card-price { font-family: var(--font-mono); font-size: 13px; font-weight: 800; color: var(--neon); }
 
+    /* Progress bar for Suggested Decks */
+    .match-bar-track {
+      width: 100%; height: 6px; border-radius: 999px;
+      background: var(--bg-input); border: 1px solid var(--border); overflow: hidden; margin-top: 8px;
+    }
+    .match-bar-fill {
+      height: 100%; background: linear-gradient(90deg, var(--emerald), var(--neon));
+      border-radius: 999px; transition: width 0.3s ease;
+    }
+
     /* Market KPI Grid & Quick Links */
     .market-kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
     .market-kpi-card {
@@ -718,15 +728,21 @@
         </section>
       </div>
 
-      <!-- ==================== VIEW 4: DECK BUILDER ==================== -->
+      <!-- ==================== VIEW 4: DECK BUILDER & SUGGESTIONS ==================== -->
       <div id="view-decks" class="hidden" style="display:flex; flex-direction:column; gap:18px;">
         <div id="deckLibraryView" style="display:flex; flex-direction:column; gap:16px;">
           <div class="binder-toolbar">
-            <div class="binder-game-tabs">
-              <button type="button" class="bg-tab active pkmn" id="dg-all" data-dgame="all">All Decks</button>
-              <button type="button" class="bg-tab" id="dg-pokemon" data-dgame="pokemon">Pokémon</button>
-              <button type="button" class="bg-tab" id="dg-mtg" data-dgame="mtg">MTG</button>
-              <button type="button" class="bg-tab" id="dg-lorcana" data-dgame="lorcana">Lorcana</button>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+              <div class="toggle-group">
+                <button type="button" class="toggle-opt active" id="deckModeMyBtn">My Decks</button>
+                <button type="button" class="toggle-opt" id="deckModeSugBtn" style="color:var(--neon);">✦ Suggested Decks</button>
+              </div>
+              <div class="binder-game-tabs">
+                <button type="button" class="bg-tab active pkmn" id="dg-all" data-dgame="all">All Games</button>
+                <button type="button" class="bg-tab" id="dg-pokemon" data-dgame="pokemon">Pokémon</button>
+                <button type="button" class="bg-tab" id="dg-mtg" data-dgame="mtg">MTG</button>
+                <button type="button" class="bg-tab" id="dg-lorcana" data-dgame="lorcana">Lorcana</button>
+              </div>
             </div>
             <div class="filter-right">
               <button type="button" class="btn-neon" id="openNewDeckBtn">+ New Deck</button>
@@ -736,11 +752,11 @@
           <div class="workspace-box">
             <div class="workspace-header" style="padding-bottom:12px;">
               <div>
-                <h2 style="font-size:18px; font-weight:800;">Deck Builder &amp; Collection Checker</h2>
-                <p style="font-size:12px; color:var(--text-muted);">Build Commander, 60-card Standard, Pokémon or Lorcana decks and see immediately which cards you own vs. need.</p>
+                <h2 style="font-size:18px; font-weight:800;" id="deckShelfHeading">Deck Builder &amp; Collection Checker</h2>
+                <p style="font-size:12px; color:var(--text-muted);" id="deckShelfSubheading">Build Commander, 60-card Standard, Pokémon or Lorcana decks and see immediately which cards you own vs. need.</p>
               </div>
             </div>
-            <div id="deckShelfGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:16px;"></div>
+            <div id="deckShelfGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(295px, 1fr)); gap:16px;"></div>
           </div>
         </div>
 
@@ -806,7 +822,6 @@
 
       <!-- ==================== VIEW 5: MARKET RADAR & OPPORTUNITIES ==================== -->
       <div id="view-market" class="hidden" style="display:flex; flex-direction:column; gap:20px;">
-        <!-- 1. Budget & Missing Cards Calculator -->
         <section class="workspace-box">
           <div class="workspace-header">
             <div class="ws-left">
@@ -827,7 +842,6 @@
           <div class="market-kpi-grid" id="marketBudgetKpis"></div>
         </section>
 
-        <!-- 2. Wish List Price Drops Radar -->
         <section class="workspace-box">
           <div class="workspace-header">
             <div class="ws-left">
@@ -845,7 +859,6 @@
           <div id="marketDropsGrid" class="cards-grid"></div>
         </section>
 
-        <!-- 3. Movers & Featured Cards by Game -->
         <section class="workspace-box">
           <div class="workspace-header">
             <div class="ws-left">
@@ -875,7 +888,6 @@
           <div id="marketMoversGrid" class="cards-grid"></div>
         </section>
 
-        <!-- 4. Cardmarket Quick Shortcuts -->
         <section class="workspace-box">
           <div class="workspace-header" style="padding-bottom:10px;">
             <div>
@@ -1241,6 +1253,100 @@
       lorcana: ['Normal', 'Cold Foil', 'Enchanted', 'Iconic', 'Epic', 'Promo Foil']
     };
 
+    // Curated Archetype Blueprints for Suggested Decks (matched live against user Vault)
+    const SUGGESTED_DECK_TEMPLATES = [
+      {
+        id: 'sug-mtg-goblins',
+        game: 'mtg',
+        name: 'Rakdos Goblins Swarm',
+        format: 'Commander (100)',
+        targetCount: 100,
+        notes: 'Aggressive Goblin tribal tokens, sacrifice synergies & burn finishers.',
+        entries: [
+          { name: 'The Great Goblin', setCode: 'LTR', number: '132', qty: 1, cmc: 3, priceEur: 0.45 },
+          { name: 'Krenko, Mob Boss', setCode: 'JMP', number: '339', qty: 1, cmc: 4, priceEur: 3.80 },
+          { name: 'Goblin Chieftain', setCode: 'M12', number: '138', qty: 1, cmc: 3, priceEur: 2.90 },
+          { name: 'Goblin Warchief', setCode: 'DOM', number: '130', qty: 1, cmc: 3, priceEur: 0.65 },
+          { name: 'Skirk Prospector', setCode: 'DOM', number: '144', qty: 1, cmc: 1, priceEur: 0.40 },
+          { name: 'Goblin Matron', setCode: 'MH1', number: '129', qty: 1, cmc: 3, priceEur: 0.55 },
+          { name: 'Muxus, Goblin Grandee', setCode: 'JMP', number: '24', qty: 1, cmc: 6, priceEur: 4.50 },
+          { name: 'Pashalik Mons', setCode: 'MH1', number: '138', qty: 1, cmc: 3, priceEur: 1.90 },
+          { name: 'Sol Ring', setCode: 'CMM', number: '410', qty: 1, cmc: 1, priceEur: 1.50 },
+          { name: 'Arcane Signet', setCode: 'CMM', number: '367', qty: 1, cmc: 2, priceEur: 0.90 },
+          { name: 'Command Tower', setCode: 'CMM', number: '419', qty: 1, cmc: 0, priceEur: 0.35 },
+          { name: 'Swamp', setCode: 'LTR', number: '267', qty: 16, cmc: 0, priceEur: 0.10 },
+          { name: 'Mountain', setCode: 'LTR', number: '269', qty: 18, cmc: 0, priceEur: 0.10 }
+        ]
+      },
+      {
+        id: 'sug-mtg-elves',
+        game: 'mtg',
+        name: 'Mono-Green Elves & Stompy',
+        format: 'Standard / Modern (60)',
+        targetCount: 60,
+        notes: 'Fast mana ramp into massive overrun finishers.',
+        entries: [
+          { name: 'Llanowar Elves', setCode: 'FDN', number: '227', qty: 4, cmc: 1, priceEur: 0.25 },
+          { name: 'Elvish Mystic', setCode: 'CMM', number: '284', qty: 4, cmc: 1, priceEur: 0.45 },
+          { name: 'Elvish Archdruid', setCode: 'FDN', number: '219', qty: 4, cmc: 3, priceEur: 1.40 },
+          { name: 'Ezuri, Renegade Leader', setCode: 'DDU', number: '1', qty: 2, cmc: 3, priceEur: 5.50 },
+          { name: 'Craterhoof Behemoth', setCode: 'AVR', number: '172', qty: 2, cmc: 8, priceEur: 24.00 },
+          { name: 'Collected Company', setCode: 'DTK', number: '177', qty: 4, cmc: 4, priceEur: 6.80 },
+          { name: 'Forest', setCode: 'FDN', number: '280', qty: 20, cmc: 0, priceEur: 0.10 }
+        ]
+      },
+      {
+        id: 'sug-mtg-dimir',
+        game: 'mtg',
+        name: 'Dimir Reanimator & Control',
+        format: 'Standard / Modern (60)',
+        targetCount: 60,
+        notes: 'Counterspells, graveyard setup & cheat huge threats into play.',
+        entries: [
+          { name: 'The One Ring', setCode: 'LTR', number: '246', qty: 2, cmc: 4, priceEur: 74.90 },
+          { name: 'Counterspell', setCode: 'CMM', number: '81', qty: 4, cmc: 2, priceEur: 1.10 },
+          { name: 'Fatal Push', setCode: '2XM', number: '93', qty: 4, cmc: 1, priceEur: 2.20 },
+          { name: 'Reanimate', setCode: 'OTP', number: '18', qty: 4, cmc: 1, priceEur: 6.50 },
+          { name: 'Archon of Cruelty', setCode: 'MH2', number: '75', qty: 3, cmc: 8, priceEur: 11.50 },
+          { name: 'Island', setCode: 'LTR', number: '265', qty: 12, cmc: 0, priceEur: 0.10 },
+          { name: 'Swamp', setCode: 'LTR', number: '267', qty: 10, cmc: 0, priceEur: 0.10 }
+        ]
+      },
+      {
+        id: 'sug-pkm-charizard',
+        game: 'pokemon',
+        name: 'Charizard ex Tera Inferno',
+        format: 'Standard / Modern (60)',
+        targetCount: 60,
+        notes: 'Accelerate Fire Energy directly from deck with Infernal Reign.',
+        entries: [
+          { name: 'Charizard ex', setCode: 'MEW', number: '199/165', qty: 3, cmc: 2, priceEur: 184.50 },
+          { name: 'Charmander', setCode: 'MEW', number: '004/165', qty: 4, cmc: 1, priceEur: 0.40 },
+          { name: 'Charmeleon', setCode: 'MEW', number: '005/165', qty: 2, cmc: 2, priceEur: 0.50 },
+          { name: 'Pidgeot ex', setCode: 'OBF', number: '164/197', qty: 2, cmc: 2, priceEur: 8.90 },
+          { name: 'Rare Candy', setCode: 'SVI', number: '191/198', qty: 4, cmc: 0, priceEur: 0.60 },
+          { name: 'Ultra Ball', setCode: 'SVI', number: '196/198', qty: 4, cmc: 0, priceEur: 0.45 },
+          { name: 'Boss’s Orders', setCode: 'PAL', number: '172/193', qty: 3, cmc: 0, priceEur: 1.20 },
+          { name: 'Basic Fire Energy', setCode: 'SVE', number: '002', qty: 10, cmc: 0, priceEur: 0.10 }
+        ]
+      },
+      {
+        id: 'sug-lor-amethyst-ruby',
+        game: 'lorcana',
+        name: 'Ruby / Amethyst Bounce Control',
+        format: 'Standard / Modern (60)',
+        targetCount: 60,
+        notes: 'Draw cards with Madam Mim/Merlin bounce package and control board with Elsa.',
+        entries: [
+          { name: 'Elsa — Spirit of Winter', setCode: 'TFC', number: '207/204', qty: 2, cmc: 8, priceEur: 28.00 },
+          { name: 'Madam Mim — Fox', setCode: 'ROF', number: '46/204', qty: 4, cmc: 3, priceEur: 3.40 },
+          { name: 'Merlin — Rabbit', setCode: 'ROF', number: '52/204', qty: 4, cmc: 4, priceEur: 2.80 },
+          { name: 'Friends on the Other Side', setCode: 'TFC', number: '64/204', qty: 4, cmc: 3, priceEur: 1.90 },
+          { name: 'Be Prepared', setCode: 'TFC', number: '128/204', qty: 4, cmc: 7, priceEur: 6.50 }
+        ]
+      }
+    ];
+
     const LANGUAGE_FLAGS = [
       {
         code: 'EN',
@@ -1481,6 +1587,7 @@
     let wishlist = JSON.parse(localStorage.getItem('bm_dex_pc_wishlist_v1')) || DEFAULT_WISHLIST;
     let decks = JSON.parse(localStorage.getItem('bm_dex_pc_decks_v1')) || DEFAULT_DECKS;
     let deckFilterGame = 'all';
+    let deckLibraryBrowseMode = 'my'; // 'my' or 'suggested'
     let deckViewSubMode = 'library';
     let activeDeckId = '';
     let deckAddSource = 'vault';
@@ -2207,7 +2314,6 @@
     }
 
     function renderMarketView() {
-      // 1. Budget KPIs (Wish List + Missing Deck Cards)
       const wishBudget = wishlist.reduce((acc, w) => acc + getCardUnitPrice(w), 0);
       let missingDeckCardsCount = 0;
       let missingDeckBudget = 0;
@@ -2242,7 +2348,6 @@
         </div>
       `;
 
-      // 2. Price Drops in Wish List
       const drops = wishlist.filter(w => Number(w.prevPriceEur || 0) > Number(w.priceEur || 0) && Number(w.priceEur || 0) > 0);
       document.getElementById('marketDropCountBadge').textContent = `${drops.length} ${drops.length === 1 ? 'drop' : 'drops'}`;
       const dropsGrid = document.getElementById('marketDropsGrid');
@@ -2291,7 +2396,6 @@
         }).join('');
       }
 
-      // 3. Load Movers Feed if empty
       if (!marketFeedItems.length) {
         fetchMarketMoversFeed();
       }
@@ -2866,7 +2970,20 @@
       reader.readAsText(file);
     }
 
-    // ==================== DECKS ====================
+    // ==================== DECKS & SUGGESTED DECKS ====================
+    function setDeckLibraryBrowseMode(mode) {
+      deckLibraryBrowseMode = mode;
+      document.getElementById('deckModeMyBtn').classList.toggle('active', mode === 'my');
+      document.getElementById('deckModeSugBtn').classList.toggle('active', mode === 'suggested');
+      document.getElementById('deckShelfHeading').textContent = mode === 'suggested'
+        ? 'Suggested Decks Matched to Your Vault'
+        : 'Deck Builder & Collection Checker';
+      document.getElementById('deckShelfSubheading').textContent = mode === 'suggested'
+        ? 'Archetypes ranked by how many cards you already own in your collection. Click "+ Build Deck" to copy & customize.'
+        : 'Build Commander, 60-card Standard, Pokémon or Lorcana decks and see immediately which cards you own vs. need.';
+      renderDeckView();
+    }
+
     function setDeckGameTab(gKey) {
       deckFilterGame = gKey;
       ['all', 'pokemon', 'mtg', 'lorcana'].forEach(g => {
@@ -2881,6 +2998,64 @@
       return cards.filter(c => c.game === game && (c.name || '').toLowerCase().trim() === target).reduce((sum, c) => sum + (c.qty || 1), 0);
     }
 
+    function adoptSuggestedDeck(templateId) {
+      const tpl = SUGGESTED_DECK_TEMPLATES.find(t => t.id === templateId);
+      if (!tpl) return;
+      const newDeck = {
+        id: 'deck-' + Date.now(),
+        game: tpl.game,
+        name: tpl.name,
+        format: tpl.format,
+        targetCount: tpl.targetCount,
+        notes: tpl.notes,
+        entries: tpl.entries.map(e => ({
+          ...e,
+          image: makeFallbackCardArt(tpl.game, e.name, e.setCode, e.number, 'Deck Card')
+        }))
+      };
+      decks.unshift(newDeck);
+      activeDeckId = newDeck.id;
+      deckViewSubMode = 'reader';
+      saveState();
+      renderDeckView();
+    }
+
+    function sendMissingDeckCardsToWishList() {
+      const deck = decks.find(d => d.id === activeDeckId);
+      if (!deck) return;
+      let addedCount = 0;
+
+      deck.entries.forEach(e => {
+        const owned = getOwnedQtyForCardName(deck.game, e.name);
+        if (owned < e.qty) {
+          const alreadyWished = wishlist.some(w => w.game === deck.game && w.name.toLowerCase().trim() === e.name.toLowerCase().trim());
+          if (!alreadyWished) {
+            wishlist.unshift({
+              id: 'wish-' + Date.now() + '-' + Math.floor(Math.random() * 9999),
+              game: deck.game,
+              apiSource: 'deck',
+              apiId: '',
+              name: e.name,
+              setName: `${GAMES[deck.game].name} (${deck.name})`,
+              setCode: e.setCode || GAMES[deck.game].short,
+              number: e.number || '1',
+              rarity: 'Deck Need',
+              priceEur: Number(e.priceEur || 0),
+              prevPriceEur: Number(e.priceEur || 0),
+              image: e.image || makeFallbackCardArt(deck.game, e.name, e.setCode, e.number, 'Deck Need')
+            });
+            addedCount++;
+          }
+        }
+      });
+
+      saveState();
+      updateMarketDropBadge();
+      alert(addedCount > 0
+        ? `Added ${addedCount} missing card(s) from "${deck.name}" to your Wish List!`
+        : 'All missing cards from this deck are already on your Wish List (or you already own them all)!');
+    }
+
     function renderDeckView() {
       const shelfView = document.getElementById('deckLibraryView');
       const editorView = document.getElementById('deckEditorView');
@@ -2889,10 +3064,59 @@
     }
 
     function renderDeckShelf() {
-      const list = deckFilterGame === 'all' ? decks : decks.filter(d => d.game === deckFilterGame);
       const grid = document.getElementById('deckShelfGrid');
+
+      if (deckLibraryBrowseMode === 'suggested') {
+        const templates = (deckFilterGame === 'all'
+          ? SUGGESTED_DECK_TEMPLATES
+          : SUGGESTED_DECK_TEMPLATES.filter(t => t.game === deckFilterGame)
+        ).map(tpl => {
+          let totalCards = 0, ownedCards = 0, missingCost = 0;
+          tpl.entries.forEach(e => {
+            totalCards += e.qty;
+            const have = Math.min(e.qty, getOwnedQtyForCardName(tpl.game, e.name));
+            ownedCards += have;
+            missingCost += Math.max(0, e.qty - have) * Number(e.priceEur || 0);
+          });
+          const pct = totalCards > 0 ? Math.round((ownedCards / totalCards) * 100) : 0;
+          return { tpl, totalCards, ownedCards, missingCost, pct };
+        }).sort((a, b) => b.pct - a.pct);
+
+        if (!templates.length) {
+          grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 12px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">No suggested templates in this game filter.</div>`;
+          return;
+        }
+
+        grid.innerHTML = templates.map(({ tpl, totalCards, ownedCards, missingCost, pct }) => {
+          const meta = GAMES[tpl.game] || GAMES.mtg;
+          const keyCardsPreview = tpl.entries.slice(0, 3).map(e => e.name).join(' • ');
+          return `
+            <div class="hub-card ${meta.cls} active" style="cursor:default; justify-content:space-between;">
+              <div style="width:100%;">
+                <div class="hub-top">
+                  <span class="badge-game ${meta.badgeCls}">${meta.short} • ${tpl.format}</span>
+                  <span class="mono" style="font-size:11px; font-weight:800; color:${pct >= 50 ? 'var(--emerald)' : 'var(--neon)'};">${pct}% Owned</span>
+                </div>
+                <h3 style="font-size:16px; font-weight:800; color:#fff; margin-top:10px;">${tpl.name}</h3>
+                <p style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">${tpl.notes}</p>
+                <div class="match-bar-track"><div class="match-bar-fill" style="width:${pct}%;"></div></div>
+                <div class="mono" style="font-size:10.5px; color:var(--text-dim); margin-top:7px;">
+                  Core list: ${ownedCards}/${totalCards} cards in Vault • Key: ${keyCardsPreview}
+                </div>
+              </div>
+              <div class="hub-bot" style="align-items:center; margin-top:8px;">
+                <span style="font-size:12px; color:var(--text-muted);">Missing: <strong style="color:#fff;">€${missingCost.toFixed(2)}</strong></span>
+                <button type="button" class="btn-neon" style="padding:6px 13px;" data-adopt-deck="${tpl.id}">+ Build Deck</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      const list = deckFilterGame === 'all' ? decks : decks.filter(d => d.game === deckFilterGame);
       if (!list.length) {
-        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 12px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">No decks yet. Click <strong>+ New Deck</strong> to build your first list!</div>`;
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 12px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">No decks yet. Click <strong>+ New Deck</strong> or check <strong>✦ Suggested Decks</strong> to start from an archetype matched to your collection!</div>`;
         return;
       }
       grid.innerHTML = list.map(d => {
@@ -3001,7 +3225,6 @@
 
     // ==================== EVENT DELEGATION ====================
     document.addEventListener('click', (e) => {
-      // Custom Flag Dropdown handling
       const langTrigger = e.target.closest('#editLangTrigger');
       if (langTrigger) {
         e.stopPropagation();
@@ -3030,7 +3253,6 @@
         document.getElementById('editLangMenu')?.classList.add('hidden');
       }
 
-      // Market tab actions
       const mkGameBtn = e.target.closest('[data-mkgame]');
       if (mkGameBtn) return setMarketGameTab(mkGameBtn.dataset.mkgame);
 
@@ -3054,6 +3276,9 @@
         }
         return;
       }
+
+      const adoptDeckBtn = e.target.closest('[data-adopt-deck]');
+      if (adoptDeckBtn) return adoptSuggestedDeck(adoptDeckBtn.dataset.adoptDeck);
 
       const dGameBtn = e.target.closest('[data-dgame]'); if (dGameBtn) return setDeckGameTab(dGameBtn.dataset.dgame);
       const openDeckBtn = e.target.closest('[data-open-deck]'); if (openDeckBtn) { activeDeckId = openDeckBtn.dataset.openDeck; deckViewSubMode = 'reader'; return renderDeckView(); }
@@ -3150,6 +3375,8 @@
 
     document.getElementById('saveManualCardBtn').addEventListener('click', () => saveManualCustomCard('collection'));
     document.getElementById('saveManualWishBtn').addEventListener('click', () => saveManualCustomCard('wishlist'));
+    document.getElementById('deckModeMyBtn').addEventListener('click', () => setDeckLibraryBrowseMode('my'));
+    document.getElementById('deckModeSugBtn').addEventListener('click', () => setDeckLibraryBrowseMode('suggested'));
     document.getElementById('openNewDeckBtn').addEventListener('click', () => { document.getElementById('newDeckModal').classList.remove('hidden'); });
     document.getElementById('confirmCreateDeckBtn').addEventListener('click', () => {
       const game = document.getElementById('newDeckGame').value;
@@ -3160,7 +3387,26 @@
       document.getElementById('newDeckModal').classList.add('hidden'); renderDeckView();
     });
     document.getElementById('backToDeckShelfBtn').addEventListener('click', () => { deckViewSubMode = 'library'; renderDeckView(); });
+    document.getElementById('addMissingToWishBtn').addEventListener('click', sendMissingDeckCardsToWishList);
+    document.getElementById('deleteCurrentDeckBtn').addEventListener('click', () => {
+      decks = decks.filter(d => d.id !== activeDeckId);
+      deckViewSubMode = 'library';
+      saveState();
+      renderDeckView();
+    });
     document.getElementById('deckAddSearchBtn').addEventListener('click', renderDeckPicker);
+    document.getElementById('deckSrcColBtn').addEventListener('click', () => {
+      deckAddSource = 'vault';
+      document.getElementById('deckSrcColBtn').classList.add('active');
+      document.getElementById('deckSrcApiBtn').classList.remove('active');
+      renderDeckPicker();
+    });
+    document.getElementById('deckSrcApiBtn').addEventListener('click', () => {
+      deckAddSource = 'api';
+      document.getElementById('deckSrcApiBtn').classList.add('active');
+      document.getElementById('deckSrcColBtn').classList.remove('active');
+      renderDeckPicker();
+    });
     document.getElementById('photoScanInput').addEventListener('change', (e) => handleCardPhotoScan(e.target.files?.[0]));
     document.getElementById('runPhotoQueryBtn').addEventListener('click', () => { const q = document.getElementById('photoDetectedQuery').value.trim(); if (q) { document.getElementById('apiSearchInput').value = q; setAddModalMode('api'); executeLiveCardSearch(); } });
 
