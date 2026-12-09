@@ -125,13 +125,13 @@
     box-shadow: 0 2px 8px rgba(0,0,0,0.4);
   }
 
-  .form-group { margin-bottom: 16px; }
+  .form-group { margin-bottom: 14px; }
   .form-label {
     display: block;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 11px;
+    font-weight: 700;
     color: var(--text-muted);
-    margin-bottom: 6px;
+    margin-bottom: 5px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
   }
@@ -140,7 +140,7 @@
     background: var(--bg-base);
     border: 1px solid var(--border-subtle);
     color: var(--text-main);
-    padding: 11px 14px;
+    padding: 10px 13px;
     border-radius: var(--radius-sm);
     font-family: var(--font-sans);
     font-size: 14px;
@@ -771,8 +771,8 @@
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-lg);
     width: 100%;
-    max-width: 580px;
-    max-height: 90vh;
+    max-width: 600px;
+    max-height: 92vh;
     overflow-y: auto;
     padding: 24px;
     box-shadow: 0 24px 64px rgba(0,0,0,0.85);
@@ -830,7 +830,7 @@
     color: var(--text-muted);
   }
   .empty-state-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.7; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -961,7 +961,8 @@
           <div class="panel-title">📦 <span class="active-tcg-label">Pokémon</span> Collection Vault</div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn btn-secondary btn-sm" onclick="refreshCollectionPrices()">🔄 Refresh Prices</button>
-            <button class="btn btn-primary btn-sm" onclick="switchView('search')">+ Add Cards</button>
+            <button class="btn btn-secondary btn-sm" onclick="openCustomCardModal()">✍️ Custom Card</button>
+            <button class="btn btn-primary btn-sm" onclick="switchView('search')">+ Search Cards</button>
           </div>
         </div>
 
@@ -1010,13 +1011,16 @@
       <div class="panel">
         <div class="panel-header">
           <div class="panel-title">🔍 Search <span class="active-tcg-label">Pokémon</span> Database</div>
-          <span class="tag" id="api-source-badge">API: TCGdex + OpenTCG</span>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="tag" id="api-source-badge">API: TCGdex + OpenTCG</span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openCustomCardModal()">✍️ + Custom Card</button>
+          </div>
         </div>
 
         <form onsubmit="executeCardSearch(event)" class="search-bar-row" style="margin-bottom:14px;">
           <div class="search-input-wrap">
             <span class="search-icon">✨</span>
-            <input type="text" id="global-search-input" class="form-input" placeholder="Search card name, set, or rarity (e.g. Buzz Iconic, Charizard, Black Lotus)...">
+            <input type="text" id="global-search-input" class="form-input" placeholder="Search card name, version, set, or number (e.g. Buzz Lightyear Jungle Ranger 241)...">
           </div>
           <button type="submit" class="btn btn-primary" id="search-submit-btn">Search Cards</button>
         </form>
@@ -1027,7 +1031,7 @@
           <div class="empty-state">
             <div class="empty-state-icon">🃏</div>
             <p>Search any card across <strong>Pokémon</strong>, <strong>Magic: The Gathering</strong>, or <strong>Disney Lorcana</strong>.</p>
-            <p style="font-size:12px; margin-top:6px;">Tip for Lorcana: Try searching <code>Buzz Iconic</code>, <code>Buzz Lightyear</code>, or <code>241</code> to find Iconic & Enchanted prints.</p>
+            <p style="font-size:12px; margin-top:6px;">If a newly released card isn't indexed in public APIs yet, click <strong>+ Custom Card</strong> above to add it directly.</p>
           </div>
         </div>
       </div>
@@ -1125,28 +1129,50 @@
   </main>
 </div>
 
-<!-- MODAL: ADD / EDIT VAULT CARD -->
+<!-- MODAL: ADD / EDIT / CUSTOM VAULT CARD -->
 <div class="modal-backdrop" id="card-modal">
   <div class="modal-box">
     <div class="modal-header">
       <div class="modal-title" id="card-modal-title">Add Card to Vault</div>
       <button class="btn btn-ghost btn-sm" onclick="closeModal('card-modal')">✕</button>
     </div>
-    <div style="display:flex; gap:16px; margin-bottom:18px; align-items:center;">
-      <img id="modal-card-preview" src="" alt="" style="width:90px; border-radius:8px; border:1px solid var(--border-subtle);">
-      <div>
-        <div id="modal-card-name" style="font-weight:700; font-size:16px;">Card Name</div>
-        <div id="modal-card-set" style="font-size:12px; color:var(--text-muted); margin-top:4px;">Set • #001</div>
-        <div id="modal-card-rarity" class="tag" style="margin-top:6px;">Rare</div>
+
+    <div style="display:flex; gap:16px; margin-bottom:16px; align-items:flex-start;">
+      <img id="modal-card-preview" src="" alt="" style="width:94px; aspect-ratio:2.5/3.5; object-fit:cover; border-radius:8px; border:1px solid var(--border-subtle); background:#090d0b; flex-shrink:0;">
+      <div style="flex:1;">
+        <div class="form-group" style="margin-bottom:10px;">
+          <label class="form-label">Card Name & Version</label>
+          <input type="text" id="modal-card-name-input" class="form-input" placeholder="e.g. Buzz Lightyear - Jungle Ranger" required>
+        </div>
+        <div class="grid-2">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Set Name</label>
+            <input type="text" id="modal-card-set-input" class="form-input" placeholder="e.g. Wilds Unknown">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Card Number</label>
+            <input type="text" id="modal-card-number-input" class="form-input" placeholder="e.g. 241/204">
+          </div>
+        </div>
       </div>
     </div>
 
     <form id="card-modal-form" onsubmit="saveVaultCardFromModal(event)">
       <input type="hidden" id="modal-card-id">
+
       <div class="grid-2">
         <div class="form-group">
-          <label class="form-label">Quantity Owned</label>
-          <input type="number" id="modal-card-qty" class="form-input" min="1" value="1" required>
+          <label class="form-label">Rarity</label>
+          <select id="modal-card-rarity-input" class="form-select">
+            <option value="Common">Common</option>
+            <option value="Uncommon">Uncommon</option>
+            <option value="Rare">Rare</option>
+            <option value="Super Rare">Super Rare</option>
+            <option value="Legendary">Legendary</option>
+            <option value="Enchanted">Enchanted</option>
+            <option value="Iconic">Iconic</option>
+            <option value="Promo">Promo</option>
+          </select>
         </div>
         <div class="form-group">
           <label class="form-label">Finish / Variant</label>
@@ -1161,27 +1187,35 @@
         </div>
       </div>
 
+      <div class="form-group">
+        <label class="form-label">Card Image URL (Optional)</label>
+        <input type="url" id="modal-card-image-input" class="form-input" placeholder="https://... (leave blank for default card frame)" oninput="updateModalImagePreview(this.value)">
+      </div>
+
       <div class="grid-2">
         <div class="form-group">
-          <label class="form-label">Condition</label>
-          <select id="modal-card-condition" class="form-select">
-            <option value="NM">Near Mint (NM)</option>
-            <option value="EX">Excellent (EX)</option>
-            <option value="GD">Good (GD)</option>
-            <option value="LP">Light Played (LP)</option>
-            <option value="PL">Played (PL)</option>
-          </select>
+          <label class="form-label">Quantity Owned</label>
+          <input type="number" id="modal-card-qty" class="form-input" min="1" value="1" required>
         </div>
         <div class="form-group">
-          <label class="form-label">Language</label>
-          <select id="modal-card-lang" class="form-select">
-            <option value="EN">English (EN)</option>
-            <option value="PT">Portuguese (PT)</option>
-            <option value="JP">Japanese (JP)</option>
-            <option value="ES">Spanish (ES)</option>
-            <option value="FR">French (FR)</option>
-            <option value="DE">German (DE)</option>
-          </select>
+          <label class="form-label">Condition & Language</label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <select id="modal-card-condition" class="form-select">
+              <option value="NM">NM</option>
+              <option value="EX">EX</option>
+              <option value="GD">GD</option>
+              <option value="LP">LP</option>
+              <option value="PL">PL</option>
+            </select>
+            <select id="modal-card-lang" class="form-select">
+              <option value="EN">EN</option>
+              <option value="PT">PT</option>
+              <option value="JP">JP</option>
+              <option value="ES">ES</option>
+              <option value="FR">FR</option>
+              <option value="DE">DE</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -1320,6 +1354,15 @@ try {
   }
 } catch (e) { console.warn('Supabase init skipped, using local vault.', e); }
 
+const FALLBACK_CARD_IMG = "data:image/svg+xml;utf8," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420" viewBox="0 0 300 420">' +
+  '<rect width="300" height="420" rx="18" fill="#0d1310" stroke="#39ff88" stroke-width="4"/>' +
+  '<rect x="16" y="16" width="268" height="388" rx="12" fill="none" stroke="rgba(57,255,136,0.25)" stroke-width="1.5" stroke-dasharray="6 4"/>' +
+  '<text x="150" y="190" fill="#39ff88" font-family="sans-serif" font-size="22" font-weight="bold" text-anchor="middle">BurningMana Dex</text>' +
+  '<text x="150" y="222" fill="#94a89e" font-family="sans-serif" font-size="13" text-anchor="middle">Custom Vault Entry</text>' +
+  '</svg>'
+);
+
 const DEFAULT_STATE = () => ({
   pokemon: { collection: [], binders: [], decks: [], wishlist: [], sales: [] },
   mtg:     { collection: [], binders: [], decks: [], wishlist: [], sales: [] },
@@ -1351,7 +1394,6 @@ function switchAuthMode(mode) {
   document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'Unlock Cloud Vault' : 'Create Cloud Vault';
 }
 
-// Auto-restore active Supabase session if user is already signed in
 window.addEventListener('DOMContentLoaded', async () => {
   if (!supabaseClient) return;
   try {
@@ -1421,7 +1463,6 @@ async function handleAuthSubmit(e) {
     }
   }
 
-  // Local credential store fallback
   const localUsers = JSON.parse(localStorage.getItem('bm_users') || '{}');
   if (authMode === 'register') {
     if (localUsers[username]) {
@@ -1501,7 +1542,6 @@ async function loadVaultData() {
         appState = { ...DEFAULT_STATE(), ...data.vault_data };
         localStorage.setItem(localKey, JSON.stringify(appState));
       } else if (savedLocal) {
-        // Push existing local vault to cloud on first login
         await supabaseClient.from('user_vaults').upsert({
           user_id: currentUser.id,
           vault_data: appState,
@@ -1549,7 +1589,7 @@ function saveVaultData() {
 const TCG_META = {
   pokemon: {
     label: 'Pokémon',
-    apiLabel: 'API: TCGdex (EN) + Price Fallback',
+    apiLabel: 'API: TCGdex (EN) + Custom Entry',
     chips: ['Charizard', 'Pikachu', 'Eevee', 'Mewtwo', 'Umbreon', 'Bulbasaur']
   },
   mtg: {
@@ -1559,8 +1599,8 @@ const TCG_META = {
   },
   lorcana: {
     label: 'Lorcana',
-    apiLabel: 'API: Lorcast Live (All Sets & Iconic)',
-    chips: ['Buzz Iconic', 'Buzz Lightyear', 'Elsa Enchanted', 'Mickey Mouse', 'Maleficent', 'Stitch']
+    apiLabel: 'API: Lorcast + Lorcana-API Dual Search',
+    chips: ['Buzz Lightyear', 'Buzz Iconic', 'Elsa Enchanted', 'Mickey Mouse', 'Maleficent', 'Stitch']
   }
 };
 
@@ -1651,7 +1691,7 @@ function updateTopStats() {
 }
 
 // ============================================================================
-// MULTI-TCG LIVE SEARCH ENGINE (FIXED LORCANA ICONIC & LORCAST QUERY PARSER)
+// MULTI-TCG LIVE SEARCH ENGINE (DUAL LORCANA API + NAME/VERSION SPLITTER)
 // ============================================================================
 function quickSearch(term) {
   document.getElementById('global-search-input').value = term;
@@ -1667,7 +1707,7 @@ async function executeCardSearch(e) {
   const btn = document.getElementById('search-submit-btn');
   btn.disabled = true;
   btn.textContent = 'Searching...';
-  container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⏳</div><p>Querying live ${TCG_META[activeTCG].label} database for "${escapeHTML(rawQuery)}"...</p></div>`;
+  container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⏳</div><p>Querying live ${TCG_META[activeTCG].label} databases for "${escapeHTML(rawQuery)}"...</p></div>`;
 
   try {
     let results = [];
@@ -1676,10 +1716,15 @@ async function executeCardSearch(e) {
     else if (activeTCG === 'lorcana') results = await searchLorcana(rawQuery);
 
     searchResultsCache = results;
-    renderSearchResults(results);
+    renderSearchResults(results, rawQuery);
   } catch (err) {
     console.error(err);
-    container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⚠️</div><p>Search error: ${escapeHTML(err.message)}</p></div>`;
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">⚠️</div>
+        <p>Search error: ${escapeHTML(err.message)}</p>
+        <button class="btn btn-primary btn-sm" style="margin-top:12px;" onclick="openCustomCardModal()">✍️ Add "${escapeHTML(rawQuery)}" Manually</button>
+      </div>`;
   } finally {
     btn.disabled = false;
     btn.textContent = 'Search Cards';
@@ -1703,7 +1748,7 @@ async function searchPokemon(query) {
         set: d.set?.name || 'Pokémon Set',
         number: d.localId || '?',
         rarity: d.rarity || 'Common',
-        image: d.image ? `${d.image}/high.webp` : 'https://images.pokemontcg.io/base1/back.png',
+        image: d.image ? `${d.image}/high.webp` : FALLBACK_CARD_IMG,
         price: Number(price) || 0
       };
     } catch {
@@ -1713,7 +1758,7 @@ async function searchPokemon(query) {
         set: 'Pokémon TCG',
         number: item.localId || '?',
         rarity: 'Common',
-        image: item.image ? `${item.image}/high.webp` : 'https://images.pokemontcg.io/base1/back.png',
+        image: item.image ? `${item.image}/high.webp` : FALLBACK_CARD_IMG,
         price: 0.50
       };
     }
@@ -1729,7 +1774,7 @@ async function searchMTG(query) {
   }
   const data = await res.json();
   return (data.data || []).slice(0, 48).map(c => {
-    const img = c.image_uris?.normal || c.card_faces?.[0]?.image_uris?.normal || '';
+    const img = c.image_uris?.normal || c.card_faces?.[0]?.image_uris?.normal || FALLBACK_CARD_IMG;
     const eur = parseFloat(c.prices?.eur || c.prices?.eur_foil || (parseFloat(c.prices?.usd || 0) * 0.92).toFixed(2)) || 0;
     const rarityCap = c.rarity ? c.rarity.charAt(0).toUpperCase() + c.rarity.slice(1) : 'Common';
     return {
@@ -1744,8 +1789,7 @@ async function searchMTG(query) {
   });
 }
 
-// FIXED LORCANA SEARCH: Normalizes joined names (e.g. Buzzlightyear -> Buzz Lightyear),
-// extracts rarity & collector number, queries Lorcast broadly, and filters client-side
+// DUAL-API LORCANA SEARCH: Queries BOTH Lorcast (separating name & version) and Lorcana-API
 async function searchLorcana(rawQuery) {
   const rarityKeywords = {
     'iconic': 'iconic',
@@ -1782,14 +1826,12 @@ async function searchLorcana(rawQuery) {
   let detectedRarity = null;
   let detectedNumber = null;
 
-  // Extract collector number if user typed e.g. "241", "#241", or "241/204"
   const numMatch = cleaned.match(/(?:^|\s)#?(\d{1,3})(?:\/\d{1,3})?(?=\s|$)/);
   if (numMatch) {
     detectedNumber = numMatch[1].replace(/^0+/, '') || '0';
     cleaned = cleaned.replace(numMatch[0], ' ').replace(/\s+/g, ' ').trim();
   }
 
-  // Extract rarity keyword so Lorcast doesn't look for "Iconic" inside the card's title
   for (const [label, lorcastVal] of Object.entries(rarityKeywords)) {
     const regex = new RegExp(`\\b${label}\\b`, 'i');
     if (regex.test(cleaned)) {
@@ -1799,63 +1841,30 @@ async function searchLorcana(rawQuery) {
     }
   }
 
-  async function fetchLorcast(qStr) {
-    const url = `https://api.lorcast.com/v0/cards/search?q=${encodeURIComponent(qStr)}`;
-    const res = await fetch(url);
-    if (!res.ok) {
-      if (res.status === 404) return [];
-      throw new Error('Lorcast API error');
+  // Split character name vs version/subtitle so Lorcast doesn't fail when subtitle is included
+  const knownCharacters = [
+    'Buzz Lightyear', 'Mickey Mouse', 'Minnie Mouse', 'Donald Duck', 'Daisy Duck',
+    'Scrooge McDuck', 'Snow White', 'Winnie the Pooh', 'Captain Hook', 'Peter Pan', 'Tinker Bell'
+  ];
+
+  let charQuery = cleaned;
+  let versionQuery = '';
+
+  for (const kc of knownCharacters) {
+    const kcRegex = new RegExp(`\\b${kc}\\b`, 'i');
+    if (kcRegex.test(cleaned)) {
+      charQuery = kc;
+      versionQuery = cleaned.replace(kcRegex, ' ').replace(/[-–—]/g, ' ').replace(/\s+/g, ' ').trim();
+      break;
     }
-    const data = await res.json();
-    return Array.isArray(data.results) ? data.results : (Array.isArray(data) ? data : []);
   }
 
-  let cards = [];
-
-  if (cleaned) {
-    // 1. Search by card name/version first so all rarities (including Iconic) are returned
-    cards = await fetchLorcast(cleaned);
-
-    // 2. Fallback: if multi-word query failed (e.g. partial typo), try individual words
-    if (cards.length === 0 && cleaned.includes(' ')) {
-      const words = cleaned.split(/\s+/).filter(w => w.length >= 3);
-      for (const word of words) {
-        const partial = await fetchLorcast(word);
-        if (partial.length > 0) {
-          cards = partial;
-          break;
-        }
-      }
+  if (!versionQuery && cleaned.includes('-')) {
+    const parts = cleaned.split('-').map(s => s.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+      charQuery = parts[0];
+      versionQuery = parts.slice(1).join(' ');
     }
-  } else if (detectedRarity) {
-    cards = await fetchLorcast(`rarity:${detectedRarity}`);
-  } else if (detectedNumber) {
-    cards = await fetchLorcast(`number:${detectedNumber}`);
-    if (cards.length === 0) cards = await fetchLorcast(detectedNumber);
-  } else {
-    cards = await fetchLorcast(rawQuery);
-  }
-
-  const normalizeRarity = r => String(r || 'common').toLowerCase().trim().replace(/\s+/g, '_');
-  const normalizeNum = n => String(n || '').split('/')[0].trim().replace(/^0+/, '') || '0';
-
-  // Client-side filtering for rarity and collector number with smart fallback
-  if (detectedRarity && detectedNumber) {
-    const both = cards.filter(c => normalizeRarity(c.rarity) === detectedRarity && normalizeNum(c.collector_number) === detectedNumber);
-    if (both.length > 0) {
-      cards = both;
-    } else {
-      const byNum = cards.filter(c => normalizeNum(c.collector_number) === detectedNumber);
-      const byRar = cards.filter(c => normalizeRarity(c.rarity) === detectedRarity);
-      if (byNum.length > 0) cards = byNum;
-      else if (byRar.length > 0) cards = byRar;
-    }
-  } else if (detectedRarity) {
-    const byRar = cards.filter(c => normalizeRarity(c.rarity) === detectedRarity);
-    if (byRar.length > 0) cards = byRar;
-  } else if (detectedNumber) {
-    const byNum = cards.filter(c => normalizeNum(c.collector_number) === detectedNumber);
-    if (byNum.length > 0) cards = byNum;
   }
 
   const rarityDisplayMap = {
@@ -1868,39 +1877,128 @@ async function searchLorcana(rawQuery) {
     'iconic': 'Iconic',
     'promo': 'Promo'
   };
+  const normalizeRarity = r => String(r || 'common').toLowerCase().trim().replace(/\s+/g, '_');
+  const normalizeNum = n => String(n || '').split('/')[0].trim().replace(/^0+/, '') || '0';
 
-  // Sort Iconic & Enchanted prints higher when searching broadly
+  async function fetchLorcast(qStr) {
+    try {
+      const res = await fetch(`https://api.lorcast.com/v0/cards/search?q=${encodeURIComponent(qStr)}`);
+      if (!res.ok) return [];
+      const data = await res.json();
+      const raw = Array.isArray(data.results) ? data.results : (Array.isArray(data) ? data : []);
+      return raw.map(c => {
+        const fullName = c.version ? `${c.name} - ${c.version}` : c.name;
+        const rawRar = normalizeRarity(c.rarity);
+        const usdPrice = parseFloat(c.prices?.usd_foil || c.prices?.usd || 0);
+        return {
+          apiId: c.id || `lc_${fullName}_${c.collector_number}`,
+          name: fullName,
+          set: c.set?.name || 'Disney Lorcana',
+          number: String(c.collector_number || '?'),
+          rarity: rarityDisplayMap[rawRar] || (rawRar.charAt(0).toUpperCase() + rawRar.slice(1)),
+          image: c.image_uris?.digital?.large || c.image_uris?.digital?.normal || c.image_uris?.digital?.small || FALLBACK_CARD_IMG,
+          price: usdPrice > 0 ? Number((usdPrice * 0.92).toFixed(2)) : 0
+        };
+      });
+    } catch { return []; }
+  }
+
+  async function fetchLorcanaAPI(term) {
+    try {
+      const res = await fetch(`https://api.lorcana-api.com/cards/fetch?search=name~${encodeURIComponent(term)}`);
+      if (!res.ok) return [];
+      const raw = await res.json();
+      if (!Array.isArray(raw)) return [];
+      return raw.map(c => {
+        const rawRar = normalizeRarity(c.Rarity);
+        return {
+          apiId: c.Unique_ID || `lapi_${c.Name}_${c.Card_Num}`,
+          name: c.Name || 'Unknown Card',
+          set: c.Set_Name || 'Disney Lorcana',
+          number: String(c.Card_Num || '?'),
+          rarity: rarityDisplayMap[rawRar] || (rawRar.charAt(0).toUpperCase() + rawRar.slice(1)),
+          image: c.Image || FALLBACK_CARD_IMG,
+          price: 0
+        };
+      });
+    } catch { return []; }
+  }
+
+  const tasks = [];
+  if (charQuery) {
+    tasks.push(fetchLorcast(charQuery));
+    tasks.push(fetchLorcanaAPI(charQuery));
+  }
+  if (versionQuery) {
+    tasks.push(fetchLorcast(`version:"${versionQuery}"`));
+    tasks.push(fetchLorcanaAPI(versionQuery));
+  }
+  if (!charQuery && !versionQuery) {
+    if (detectedRarity) tasks.push(fetchLorcast(`rarity:${detectedRarity}`));
+    if (detectedNumber) tasks.push(fetchLorcast(`number:${detectedNumber}`));
+  }
+
+  const batches = await Promise.all(tasks);
+  const merged = [];
+  const seenKeys = new Set();
+
+  for (const batch of batches) {
+    for (const card of batch) {
+      const dedupKey = `${card.name.toLowerCase().trim()}|${normalizeNum(card.number)}|${card.rarity.toLowerCase()}`;
+      if (!seenKeys.has(dedupKey)) {
+        seenKeys.add(dedupKey);
+        merged.push(card);
+      }
+    }
+  }
+
+  let results = merged;
+
+  // Prefer subtitle/version matches when user specified e.g. "Jungle Ranger"
+  if (versionQuery) {
+    const vTokens = versionQuery.toLowerCase().split(/\s+/).filter(Boolean);
+    const versionMatches = results.filter(c => vTokens.every(tok => c.name.toLowerCase().includes(tok)));
+    if (versionMatches.length > 0) results = versionMatches;
+  }
+
+  // Filter by rarity and/or collector number with smart fallback
+  if (detectedRarity && detectedNumber) {
+    const both = results.filter(c => normalizeRarity(c.rarity) === detectedRarity && normalizeNum(c.number) === detectedNumber);
+    if (both.length > 0) results = both;
+    else {
+      const byNum = results.filter(c => normalizeNum(c.number) === detectedNumber);
+      const byRar = results.filter(c => normalizeRarity(c.rarity) === detectedRarity);
+      if (byNum.length > 0) results = byNum;
+      else if (byRar.length > 0) results = byRar;
+    }
+  } else if (detectedRarity) {
+    const byRar = results.filter(c => normalizeRarity(c.rarity) === detectedRarity);
+    if (byRar.length > 0) results = byRar;
+  } else if (detectedNumber) {
+    const byNum = results.filter(c => normalizeNum(c.number) === detectedNumber);
+    if (byNum.length > 0) results = byNum;
+  }
+
   const rarityWeight = { iconic: 1, enchanted: 2, legendary: 3, super_rare: 4, rare: 5, promo: 6, uncommon: 7, common: 8 };
-  cards.sort((a, b) => {
+  results.sort((a, b) => {
     const wa = rarityWeight[normalizeRarity(a.rarity)] || 9;
     const wb = rarityWeight[normalizeRarity(b.rarity)] || 9;
     return wa - wb;
   });
 
-  return cards.slice(0, 60).map(c => {
-    const fullName = c.version ? `${c.name} - ${c.version}` : c.name;
-    const rawRarity = normalizeRarity(c.rarity);
-    const displayRarity = rarityDisplayMap[rawRarity] || (rawRarity.charAt(0).toUpperCase() + rawRarity.slice(1));
-    const img = c.image_uris?.digital?.large || c.image_uris?.digital?.normal || c.image_uris?.digital?.small || '';
-    const usdPrice = parseFloat(c.prices?.usd_foil || c.prices?.usd || 0);
-    const eurPrice = usdPrice > 0 ? Number((usdPrice * 0.92).toFixed(2)) : 0;
-
-    return {
-      apiId: c.id,
-      name: fullName,
-      set: c.set?.name || 'Disney Lorcana',
-      number: c.collector_number || '?',
-      rarity: displayRarity,
-      image: img,
-      price: eurPrice
-    };
-  });
+  return results.slice(0, 60);
 }
 
-function renderSearchResults(results) {
+function renderSearchResults(results, rawQuery = '') {
   const container = document.getElementById('search-results-container');
   if (!results || results.length === 0) {
-    container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🔍</div><p>No cards matched your search. Try fewer keywords (e.g., <strong>Buzz</strong> or <strong>Buzz Iconic</strong>).</p></div>`;
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">🔍</div>
+        <p>No public API entry found for <strong>"${escapeHTML(rawQuery)}"</strong> yet.</p>
+        <p style="font-size:12px; margin-top:6px; margin-bottom:14px;">For brand-new sets or secret Iconic cards not yet indexed online, add it directly to your vault:</p>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openCustomCardModal()">✍️ Add "${escapeHTML(rawQuery || 'Custom Card')}" to Vault</button>
+      </div>`;
     return;
   }
 
@@ -1909,7 +2007,7 @@ function renderSearchResults(results) {
     return `
       <div class="tcg-card">
         <div class="card-img-wrap" onclick="openAddCardModal(${idx})">
-          <img src="${escapeHTML(card.image)}" alt="${escapeHTML(card.name)}" loading="lazy">
+          <img src="${escapeHTML(card.image)}" alt="${escapeHTML(card.name)}" loading="lazy" onerror="this.src='${FALLBACK_CARD_IMG}'">
           <span class="card-variant-badge ${isIconic ? 'card-rarity-iconic' : ''}">${escapeHTML(card.rarity)}</span>
         </div>
         <div class="card-body">
@@ -1932,8 +2030,55 @@ function renderSearchResults(results) {
 }
 
 // ============================================================================
-// COLLECTION VAULT MANAGEMENT
+// COLLECTION VAULT MANAGEMENT & CUSTOM CARD ENTRY
 // ============================================================================
+function updateModalImagePreview(url) {
+  const imgEl = document.getElementById('modal-card-preview');
+  imgEl.src = (url && url.trim()) ? url.trim() : FALLBACK_CARD_IMG;
+}
+
+function openCustomCardModal() {
+  const searchVal = (document.getElementById('global-search-input')?.value || '').trim();
+  modalCardContext = { mode: 'custom', card: null };
+
+  // Smart pre-fill from search bar if user typed something like "buzzlightyear jungle ranger 241 iconic"
+  let preName = searchVal;
+  let preNumber = '';
+  let preRarity = 'Rare';
+  let preSet = activeTCG === 'lorcana' ? 'Disney Lorcana' : (activeTCG === 'mtg' ? 'Magic: The Gathering' : 'Pokémon TCG');
+
+  if (searchVal) {
+    let temp = searchVal.replace(/\bbuzz\s*-?\s*lightyear\b/gi, 'Buzz Lightyear').replace(/\bjungle\s*-?\s*ranger\b/gi, 'Jungle Ranger');
+    const numM = temp.match(/#?(\d{1,3}(?:\/\d{1,3})?)/);
+    if (numM) {
+      preNumber = numM[1];
+      temp = temp.replace(numM[0], ' ');
+    }
+    if (/\biconic\b/i.test(temp)) { preRarity = 'Iconic'; temp = temp.replace(/\biconic\b/i, ' '); }
+    else if (/\benchanted\b/i.test(temp)) { preRarity = 'Enchanted'; temp = temp.replace(/\benchanted\b/i, ' '); }
+    else if (/\blegendary\b/i.test(temp)) { preRarity = 'Legendary'; temp = temp.replace(/\blegendary\b/i, ' '); }
+    preName = temp.replace(/\s+/g, ' ').trim();
+  }
+
+  document.getElementById('card-modal-title').textContent = `Add Custom ${TCG_META[activeTCG].label} Card`;
+  document.getElementById('modal-card-id').value = '';
+  document.getElementById('modal-card-preview').src = FALLBACK_CARD_IMG;
+  document.getElementById('modal-card-name-input').value = preName;
+  document.getElementById('modal-card-set-input').value = preSet;
+  document.getElementById('modal-card-number-input').value = preNumber;
+  document.getElementById('modal-card-rarity-input').value = preRarity;
+  document.getElementById('modal-card-image-input').value = '';
+  document.getElementById('modal-card-qty').value = 1;
+  document.getElementById('modal-card-variant').value = (preRarity === 'Iconic' || preRarity === 'Enchanted') ? 'Iconic / Enchanted' : 'Normal';
+  document.getElementById('modal-card-condition').value = 'NM';
+  document.getElementById('modal-card-lang').value = 'EN';
+  document.getElementById('modal-card-price').value = '0.00';
+  document.getElementById('modal-card-cost').value = '0.00';
+  document.getElementById('modal-card-forsale').checked = false;
+
+  openModal('card-modal');
+}
+
 function openAddCardModal(searchIdx) {
   const card = searchResultsCache[searchIdx];
   if (!card) return;
@@ -1941,10 +2086,12 @@ function openAddCardModal(searchIdx) {
 
   document.getElementById('card-modal-title').textContent = 'Add Card to Vault';
   document.getElementById('modal-card-id').value = '';
-  document.getElementById('modal-card-preview').src = card.image;
-  document.getElementById('modal-card-name').textContent = card.name;
-  document.getElementById('modal-card-set').textContent = `${card.set} • #${card.number}`;
-  document.getElementById('modal-card-rarity').textContent = card.rarity;
+  document.getElementById('modal-card-preview').src = card.image || FALLBACK_CARD_IMG;
+  document.getElementById('modal-card-name-input').value = card.name;
+  document.getElementById('modal-card-set-input').value = card.set;
+  document.getElementById('modal-card-number-input').value = card.number;
+  document.getElementById('modal-card-rarity-input').value = card.rarity;
+  document.getElementById('modal-card-image-input').value = (card.image && !card.image.startsWith('data:')) ? card.image : '';
   document.getElementById('modal-card-qty').value = 1;
   document.getElementById('modal-card-variant').value = (card.rarity === 'Iconic' || card.rarity === 'Enchanted') ? 'Iconic / Enchanted' : 'Normal';
   document.getElementById('modal-card-condition').value = 'NM';
@@ -1964,10 +2111,12 @@ function openEditVaultCardModal(vaultId) {
 
   document.getElementById('card-modal-title').textContent = 'Edit Vault Card';
   document.getElementById('modal-card-id').value = card.id;
-  document.getElementById('modal-card-preview').src = card.image;
-  document.getElementById('modal-card-name').textContent = card.name;
-  document.getElementById('modal-card-set').textContent = `${card.set} • #${card.number}`;
-  document.getElementById('modal-card-rarity').textContent = card.rarity;
+  document.getElementById('modal-card-preview').src = card.image || FALLBACK_CARD_IMG;
+  document.getElementById('modal-card-name-input').value = card.name;
+  document.getElementById('modal-card-set-input').value = card.set;
+  document.getElementById('modal-card-number-input').value = card.number;
+  document.getElementById('modal-card-rarity-input').value = card.rarity;
+  document.getElementById('modal-card-image-input').value = (card.image && !card.image.startsWith('data:')) ? card.image : '';
   document.getElementById('modal-card-qty').value = card.qty;
   document.getElementById('modal-card-variant').value = card.variant || 'Normal';
   document.getElementById('modal-card-condition').value = card.condition || 'NM';
@@ -1983,6 +2132,15 @@ function saveVaultCardFromModal(e) {
   e.preventDefault();
   const v = getCurrentVault();
   const editId = document.getElementById('modal-card-id').value;
+  const name = document.getElementById('modal-card-name-input').value.trim();
+  if (!name) return;
+
+  const set = document.getElementById('modal-card-set-input').value.trim() || TCG_META[activeTCG].label;
+  const number = document.getElementById('modal-card-number-input').value.trim() || '?';
+  const rarity = document.getElementById('modal-card-rarity-input').value;
+  const rawImg = document.getElementById('modal-card-image-input').value.trim();
+  const image = rawImg || FALLBACK_CARD_IMG;
+
   const qty = parseInt(document.getElementById('modal-card-qty').value, 10) || 1;
   const variant = document.getElementById('modal-card-variant').value;
   const condition = document.getElementById('modal-card-condition').value;
@@ -1994,25 +2152,26 @@ function saveVaultCardFromModal(e) {
   if (editId) {
     const existing = v.collection.find(c => c.id === editId);
     if (existing) {
-      Object.assign(existing, { qty, variant, condition, lang, price, cost, forSale });
+      Object.assign(existing, { name, set, number, rarity, image, qty, variant, condition, lang, price, cost, forSale });
       showToast(`Updated ${existing.name}`);
     }
-  } else if (modalCardContext && modalCardContext.card) {
-    const base = modalCardContext.card;
-    const duplicate = v.collection.find(c => c.apiId === base.apiId && c.variant === variant && c.condition === condition && c.lang === lang);
+  } else {
+    const apiId = modalCardContext?.card?.apiId || `custom_${Date.now()}`;
+    const duplicate = v.collection.find(c => c.name.toLowerCase() === name.toLowerCase() && String(c.number) === String(number) && c.variant === variant && c.condition === condition && c.lang === lang);
     if (duplicate) {
       duplicate.qty += qty;
       duplicate.price = price;
+      if (rawImg) duplicate.image = rawImg;
       showToast(`Added +${qty} to existing ${duplicate.name}`);
     } else {
       v.collection.unshift({
         id: 'card_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        apiId: base.apiId,
-        name: base.name,
-        set: base.set,
-        number: base.number,
-        rarity: base.rarity,
-        image: base.image,
+        apiId,
+        name,
+        set,
+        number,
+        rarity,
+        image,
         qty,
         variant,
         condition,
@@ -2022,7 +2181,7 @@ function saveVaultCardFromModal(e) {
         forSale,
         addedAt: Date.now()
       });
-      showToast(`Added ${base.name} to Vault!`);
+      showToast(`Added ${name} to Vault!`);
     }
   }
 
@@ -2146,7 +2305,7 @@ function renderCollection() {
     return `
       <div class="tcg-card">
         <div class="card-img-wrap" onclick="openEditVaultCardModal('${c.id}')">
-          <img src="${escapeHTML(c.image)}" alt="${escapeHTML(c.name)}" loading="lazy">
+          <img src="${escapeHTML(c.image)}" alt="${escapeHTML(c.name)}" loading="lazy" onerror="this.src='${FALLBACK_CARD_IMG}'">
           <span class="card-variant-badge ${isSpecial ? 'card-rarity-iconic' : ''}">${escapeHTML(c.rarity)}</span>
           <span class="card-qty-badge">${c.qty}x</span>
           <div class="card-alloc-strip">
@@ -2180,14 +2339,14 @@ async function refreshCollectionPrices() {
 
   for (const card of v.collection) {
     try {
-      if (activeTCG === 'mtg' && card.apiId) {
+      if (activeTCG === 'mtg' && card.apiId && !String(card.apiId).startsWith('custom_')) {
         const res = await fetch(`https://api.scryfall.com/cards/${card.apiId}`);
         if (res.ok) {
           const d = await res.json();
           const eur = parseFloat(d.prices?.eur || d.prices?.eur_foil || 0);
           if (eur > 0) { card.price = eur; updated++; }
         }
-      } else if (activeTCG === 'lorcana' && card.apiId) {
+      } else if (activeTCG === 'lorcana' && card.apiId && !String(card.apiId).startsWith('custom_') && !String(card.apiId).startsWith('lapi_')) {
         const res = await fetch(`https://api.lorcast.com/v0/cards/${card.apiId}`);
         if (res.ok) {
           const d = await res.json();
@@ -2311,7 +2470,7 @@ function renderBinderSpread(binder) {
       html += `
         <div class="binder-pocket filled ${isSwapSrc ? 'swap-selected' : ''}" onclick="handlePocketClick(${pocketIdx})">
           <span class="pocket-num">#${pocketIdx + 1}</span>
-          <img src="${escapeHTML(card.image)}" alt="${escapeHTML(card.name)}">
+          <img src="${escapeHTML(card.image)}" alt="${escapeHTML(card.name)}" onerror="this.src='${FALLBACK_CARD_IMG}'">
           <div class="pocket-overlay-actions">
             <div style="font-size:11px; font-weight:700; text-align:center;">${escapeHTML(card.name)}</div>
             <button class="btn btn-secondary btn-xs" onclick="event.stopPropagation(); triggerPocketSwap(${pocketIdx})">⇄ Swap</button>
@@ -2381,7 +2540,7 @@ function renderPocketPickerList() {
   listEl.innerHTML = matches.map(c => `
     <div style="display:flex; align-items:center; justify-content:space-between; background:var(--bg-elevated); padding:8px 12px; border-radius:8px; cursor:pointer;" onclick="assignCardToPocket('${c.id}')">
       <div style="display:flex; align-items:center; gap:10px;">
-        <img src="${escapeHTML(c.image)}" style="width:34px; height:48px; object-fit:cover; border-radius:4px;">
+        <img src="${escapeHTML(c.image)}" style="width:34px; height:48px; object-fit:cover; border-radius:4px;" onerror="this.src='${FALLBACK_CARD_IMG}'">
         <div>
           <div style="font-weight:700; font-size:13px;">${escapeHTML(c.name)}</div>
           <div style="font-size:11px; color:var(--text-muted);">${escapeHTML(c.set)} • #${escapeHTML(String(c.number))}</div>
@@ -2646,7 +2805,7 @@ function renderWishlist() {
   container.innerHTML = `<div class="cards-grid">` + v.wishlist.map(w => `
     <div class="tcg-card">
       <div class="card-img-wrap">
-        <img src="${escapeHTML(w.image)}" alt="${escapeHTML(w.name)}">
+        <img src="${escapeHTML(w.image)}" alt="${escapeHTML(w.name)}" onerror="this.src='${FALLBACK_CARD_IMG}'">
         <span class="card-variant-badge">${escapeHTML(w.rarity)}</span>
       </div>
       <div class="card-body">
