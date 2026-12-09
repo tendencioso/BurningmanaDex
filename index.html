@@ -1644,30 +1644,6 @@
             <div class="ws-left">
               <div class="ws-icon" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">⇄</div>
               <div>
-                <!-- ==================== DEDICATED POKÉMON VIEW ==================== -->
-      <div id="pokemonView" class="hidden" style="flex-direction:column; gap:20px;">
-        <section class="workspace-box">
-          <div class="workspace-header">
-            <div class="ws-left">
-              <div class="ws-icon" style="background:rgba(250, 204, 21, 0.16); color:#facc15; border:1px solid rgba(250, 204, 21, 0.42);">PKMN</div>
-              <div>
-                <div class="ws-title">
-                  <span>Pokémon TCG Vault &amp; Binders</span>
-                  <span class="badge-game" style="background:rgba(250, 204, 21, 0.16); color:#facc15; border:1px solid rgba(250, 204, 21, 0.42);">Pokémon</span>
-                </div>
-                <div class="ws-sub" id="pkmnVaultStats">0 cards • €0.00 • Connected to Supabase</div>
-              </div>
-            </div>
-            <div class="ws-actions">
-              <button type="button" class="btn-neon" id="openPkmnAddModalBtn" style="background:#facc15; color:#09090b;">+ Add Card</button>
-            </div>
-          </div>
-
-          <div id="pkmnWorkspaceContent" style="text-align:center; padding:44px 16px; font-size:12px; color:var(--text-muted); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">
-            Vista de Pokémon pronta. No próximo passo ligamos aqui os teus Binders e a pesquisa via <code>js/pokemon/pokemonApi.js</code>.
-          </div>
-        </section>
-      </div>
                 <div class="ws-title">
                   <span>Community Hub &amp; Trade Matcher</span>
                   <span class="badge-game badge-mtg" id="communityMemberCountBadge">0 Members</span>
@@ -1699,34 +1675,6 @@
             </div>
           </div>
         </section>
-<!-- ==================== POKÉMON ADD CARD MODAL ==================== -->
-      <div id="pkmnAddModal" class="modal-backdrop hidden">
-        <div class="modal-card" style="max-width: 780px; width: 95%; max-height: 88vh; display: flex; flex-direction: column;">
-          <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-            <div>
-              <h3 style="margin:0; font-size:16px; color:#facc15;">Add Pokémon Card (TCGdex)</h3>
-              <p style="margin:2px 0 0; font-size:12px; color:var(--text-muted);">Search by Pokémon name (e.g. Charizard, Pikachu, Gengar, Umbreon)</p>
-            </div>
-            <button type="button" class="btn-secondary" id="closePkmnAddModalBtn">✕</button>
-          </div>
-
-          <form id="pkmnSearchForm" style="display:flex; gap:8px; margin-bottom:14px;">
-            <input type="text" id="pkmnSearchInput" class="input" placeholder="Pokémon name..." style="flex:1;" autocomplete="off" />
-            <select id="pkmnLangSelect" class="input" style="width:90px;">
-              <option value="en" selected>EN</option>
-              <option value="pt">PT</option>
-              <option value="ja">JA</option>
-            </select>
-            <button type="submit" class="btn-neon" style="background:#facc15; color:#09090b;">Search</button>
-          </form>
-
-          <div id="pkmnSearchStatus" style="font-size:12px; color:var(--text-muted); margin-bottom:10px;"></div>
-
-          <div id="pkmnSearchResults" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(155px, 1fr)); gap:12px; overflow-y:auto; padding-right:4px; flex:1;">
-            <!-- Resultados do TCGdex aparecem aqui -->
-          </div>
-        </div>
-      </div>
         <!-- My Public Sharing Settings -->
         <section class="workspace-box">
           <div class="workspace-header" style="padding-bottom:10px;">
@@ -1773,6 +1721,30 @@
           </div>
 
           <div id="communityMembersGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:16px;"></div>
+        </section>
+      </div>
+      <!-- ==================== DEDICATED POKÉMON VIEW ==================== -->
+      <div id="pokemonView" class="hidden" style="flex-direction:column; gap:20px;">
+        <section class="workspace-box">
+          <div class="workspace-header">
+            <div class="ws-left">
+              <div class="ws-icon" style="background:rgba(250, 204, 21, 0.16); color:#facc15; border:1px solid rgba(250, 204, 21, 0.42);">PKMN</div>
+              <div>
+                <div class="ws-title">
+                  <span>Pokémon TCG Vault &amp; Binders</span>
+                  <span class="badge-game" style="background:rgba(250, 204, 21, 0.16); color:#facc15; border:1px solid rgba(250, 204, 21, 0.42);">Pokémon</span>
+                </div>
+                <div class="ws-sub" id="pkmnVaultStats">0 cards • €0.00 • Connected to Supabase</div>
+              </div>
+            </div>
+            <div class="ws-actions">
+              <button type="button" class="btn-neon" id="openPkmnAddModalBtn" style="background:#facc15; color:#09090b;">+ Add Card</button>
+            </div>
+          </div>
+
+          <div id="pkmnWorkspaceContent" style="text-align:center; padding:44px 16px; font-size:12px; color:var(--text-muted); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">
+            Vista de Pokémon pronta. No próximo passo ligamos aqui os teus Binders e a pesquisa via <code>js/pokemon/pokemonApi.js</code>.
+          </div>
         </section>
       </div>
     </main>
@@ -2250,6 +2222,35 @@
     </div>
   </div>
 <script type="module" src="./js/pokemon/pokemonApi.js"></script>
+  <!-- ==================== POKÉMON ADD CARD MODAL ==================== -->
+  <div id="pkmnAddModal" class="modal-backdrop hidden">
+    <div class="modal-box md">
+      <div class="modal-head">
+        <div>
+          <h3 style="font-size:16px; font-weight:800; color:#facc15;">Add Pokémon Card (TCGdex)</h3>
+          <p style="font-size:11px; color:var(--text-muted);">Search by Pokémon name (e.g. Charizard, Pikachu, Gengar, Umbreon)</p>
+        </div>
+        <button type="button" class="btn-secondary" id="closePkmnAddModalBtn">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <form id="pkmnSearchForm" style="display:flex; gap:8px;">
+          <input type="text" id="pkmnSearchInput" class="input-dark search-grow" placeholder="Pokémon name..." autocomplete="off" />
+          <select id="pkmnLangSelect" class="select-dark" style="width:90px;">
+            <option value="en" selected>EN</option>
+            <option value="pt">PT</option>
+            <option value="ja">JP</option>
+          </select>
+          <button type="submit" class="btn-neon" style="background:#facc15; color:#09090b;">Search</button>
+        </form>
+
+        <div id="pkmnSearchStatus" class="mono" style="font-size:11px; color:var(--text-muted);"></div>
+
+        <div id="pkmnSearchResults" class="api-grid" style="min-height:220px;"></div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // SUPABASE CONFIGURATION (ZERO-EMAIL USERNAME AUTH + COMMUNITY PROFILES)
@@ -2267,6 +2268,7 @@
     const sb = isSupabaseConfigured
       ? window.supabase.createClient(cleanSupabaseUrl, SUPABASE_ANON_KEY)
       : null;
+    window.sb = sb;
 
     let currentUser = null;
     let authMode = 'login';
@@ -3151,6 +3153,7 @@
 
     function enterAppShell(userObj = null) {
       currentUser = userObj;
+      window.currentUser = userObj;
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
 
@@ -6943,12 +6946,59 @@
     document.getElementById('switchMtgBtn')?.addEventListener('click', () => setActiveTcgMode('mtg'));
     document.getElementById('switchPkmnBtn')?.addEventListener('click', () => setActiveTcgMode('pokemon'));
   </script>
-  <script type="module" src="./js/pokemon/pokemonApp.js">
-   // ==================== POKÉMON TCG ENGINE & VAULT ====================
+  <script type="module" src="./js/pokemon/pokemonApp.js"></script>
+  <script type="module">
+    // ==================== POKÉMON TCG ENGINE & SUPABASE SYNC ====================
+    const PKMN_TABLE = 'pokemon_collection';
     let pokemonCards = JSON.parse(localStorage.getItem('burningmanadex_pkmn_cards') || '[]');
 
     function savePokemonLocal() {
       localStorage.setItem('burningmanadex_pkmn_cards', JSON.stringify(pokemonCards));
+    }
+
+    async function loadPokemonFromSupabase() {
+      if (!window.sb || !window.currentUser) return;
+      const { data, error } = await window.sb
+        .from(PKMN_TABLE)
+        .select('*')
+        .eq('user_id', window.currentUser.id)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Erro ao carregar Pokémon do Supabase:', error);
+        return;
+      }
+
+      if (Array.isArray(data)) {
+        const enriched = await Promise.all(data.map(async (row) => {
+          const cached = pokemonCards.find(c => c.card_id === row.card_id);
+          if (cached && cached.image_small) {
+            return { ...cached, ...row };
+          }
+          try {
+            const langPath = (row.language || 'EN').toLowerCase() === 'jp' ? 'ja' : (row.language || 'en').toLowerCase();
+            const res = await fetch(`https://api.tcgdex.net/v2/${langPath}/cards/${encodeURIComponent(row.card_id)}`);
+            if (res.ok) {
+              const raw = await res.json();
+              return {
+                ...row,
+                name: raw.name || row.card_id,
+                set_id: raw.set?.id || '',
+                set_name: raw.set?.name || '',
+                number: raw.localId || '',
+                image_small: raw.image ? `${raw.image}/low.webp` : '',
+                image_large: raw.image ? `${raw.image}/high.webp` : '',
+                market_price: raw.pricing?.cardmarket?.trend ?? raw.pricing?.cardmarket?.avg ?? 0
+              };
+            }
+          } catch (e) {}
+          return { ...row, name: row.card_id };
+        }));
+
+        pokemonCards = enriched;
+        savePokemonLocal();
+        renderPokemonVault();
+      }
     }
 
     function renderPokemonVault() {
@@ -6956,11 +7006,11 @@
       const statsEl = document.getElementById('pkmnVaultStats');
       if (!container) return;
 
-      const totalQty = pokemonCards.reduce((acc, c) => acc + (Number(c.qty) || 1), 0);
-      const totalVal = pokemonCards.reduce((acc, c) => acc + ((Number(c.market_price) || 0) * (Number(c.qty) || 1)), 0);
+      const totalQty = pokemonCards.reduce((acc, c) => acc + (Number(c.quantity) || 1), 0);
+      const totalVal = pokemonCards.reduce((acc, c) => acc + ((Number(c.market_price) || 0) * (Number(c.quantity) || 1)), 0);
 
       if (statsEl) {
-        statsEl.textContent = `${totalQty} cards • €${totalVal.toFixed(2)} • ${currentUser ? 'Supabase Ready' : 'Local Mode'}`;
+        statsEl.textContent = `${totalQty} cards • €${totalVal.toFixed(2)} • ${window.currentUser ? 'Connected to Supabase' : 'Local Mode'}`;
       }
 
       if (!pokemonCards.length) {
@@ -6976,20 +7026,30 @@
 
       container.style.textAlign = 'left';
       container.innerHTML = `
-        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(175px, 1fr)); gap:14px;">
+        <div class="cards-grid">
           ${pokemonCards.map((c, idx) => `
-            <div style="background:var(--bg-surface); border:1px solid var(--border); border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:8px;">
-              <img src="${c.image_small || c.image_large || ''}" alt="${c.name}" style="width:100%; border-radius:8px; aspect-ratio:2.5/3.5; object-fit:cover; background:#111;" loading="lazy" />
+            <div class="tcg-card" style="cursor:default;">
               <div>
-                <div style="font-size:13px; font-weight:800; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}</div>
-                <div style="font-size:11px; color:var(--text-muted);">${c.set_name || c.set_id || ''} • #${c.number || ''}</div>
-                <div style="font-size:11px; color:#facc15; font-weight:700; margin-top:2px;">
-                  ${c.market_price != null ? `€${Number(c.market_price).toFixed(2)}` : 'No price'} • Qty: ${c.qty || 1}
+                <div class="card-art-wrap">
+                  <img src="${c.image_small || c.image_large || ''}" alt="${c.name || c.card_id}" loading="lazy" />
+                  <span class="qty-badge">×${c.quantity || 1}</span>
+                  <div class="card-bottom-tags">
+                    <span class="mini-tag">${c.variant || 'normal'} • ${c.condition || 'NM'}</span>
+                    <span class="mini-tag neon">#${c.number || ''}</span>
+                  </div>
+                </div>
+                <div class="card-meta">
+                  <div class="card-name" title="${c.name || c.card_id}">${c.name || c.card_id}</div>
+                  <div class="card-set">${c.set_name || c.set_id || ''}</div>
                 </div>
               </div>
-              <div style="display:flex; gap:6px; margin-top:auto;">
-                <button type="button" class="btn-secondary" style="flex:1; padding:4px 0; font-size:11px;" onclick="updatePkmnQty(${idx}, 1)">+1</button>
-                <button type="button" class="btn-secondary" style="flex:1; padding:4px 0; font-size:11px;" onclick="updatePkmnQty(${idx}, -1)">-1</button>
+              <div class="card-footer">
+                <span class="card-price">${c.market_price != null ? `€${Number(c.market_price).toFixed(2)}` : 'No €'}</span>
+                <div class="quick-qty-bar">
+                  <button type="button" class="quick-qty-btn" onclick="updatePkmnQty(${idx}, -1)">−</button>
+                  <span class="mono" style="font-size:11px; font-weight:800; padding:0 4px;">${c.quantity || 1}</span>
+                  <button type="button" class="quick-qty-btn" onclick="updatePkmnQty(${idx}, 1)">+</button>
+                </div>
               </div>
             </div>
           `).join('')}
@@ -6997,12 +7057,24 @@
       `;
     }
 
-    window.updatePkmnQty = function(index, delta) {
-      if (!pokemonCards[index]) return;
-      pokemonCards[index].qty = (Number(pokemonCards[index].qty) || 1) + delta;
-      if (pokemonCards[index].qty <= 0) {
+    window.updatePkmnQty = async function(index, delta) {
+      const item = pokemonCards[index];
+      if (!item) return;
+
+      const newQty = (Number(item.quantity) || 1) + delta;
+
+      if (newQty <= 0) {
         pokemonCards.splice(index, 1);
+        if (window.sb && window.currentUser && item.id) {
+          await window.sb.from(PKMN_TABLE).delete().eq('id', item.id);
+        }
+      } else {
+        item.quantity = newQty;
+        if (window.sb && window.currentUser && item.id) {
+          await window.sb.from(PKMN_TABLE).update({ quantity: newQty }).eq('id', item.id);
+        }
       }
+
       savePokemonLocal();
       renderPokemonVault();
     };
@@ -7027,7 +7099,7 @@
 
       if (!query.trim()) return;
       if (!window.PokemonApi?.searchPokemonCards) {
-        statusEl.textContent = 'Erro: pokemonApi.js não carregado. Verifica o caminho do ficheiro.';
+        statusEl.textContent = 'Erro: pokemonApi.js não carregado. Verifica o caminho ./js/pokemon/pokemonApi.js';
         return;
       }
 
@@ -7040,11 +7112,15 @@
         statusEl.textContent = `${validCards.length} cartas encontradas (a mostrar até 40):`;
 
         resultsEl.innerHTML = validCards.slice(0, 40).map(card => `
-          <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:8px; display:flex; flex-direction:column; gap:6px;">
-            <img src="${card.imageSmall}" alt="${card.name}" style="width:100%; border-radius:6px; aspect-ratio:2.5/3.5; object-fit:cover;" loading="lazy" />
-            <div style="font-size:12px; font-weight:700; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${card.name}</div>
-            <div style="font-size:10px; color:var(--text-muted);">#${card.localId || ''} • ${card.id}</div>
-            <button type="button" class="btn-neon" style="background:#facc15; color:#09090b; font-size:11px; padding:5px; width:100%;" onclick="addPokemonCardToVault('${card.id}', '${lang}', this)">
+          <div class="api-item">
+            <div>
+              <div class="api-item-art-wrap">
+                <img src="${card.imageSmall}" alt="${card.name}" loading="lazy" />
+              </div>
+              <div style="font-size:12px; font-weight:700; margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${card.name}</div>
+              <div style="font-size:10px; color:var(--text-muted);">#${card.localId || ''} • ${card.id}</div>
+            </div>
+            <button type="button" class="btn-neon" style="background:#facc15; color:#09090b; font-size:11px; padding:6px; width:100%;" onclick="addPokemonCardToVault('${card.id}', '${lang}', this)">
               + Add to Vault
             </button>
           </div>
@@ -7055,7 +7131,7 @@
       }
     });
 
-    // Obter detalhes (com cache Supabase) e adicionar ao Cofre
+    // Obter detalhes e guardar na tabela do Supabase com as colunas exatas do schema
     window.addPokemonCardToVault = async function(cardId, lang, btnEl) {
       if (btnEl) {
         btnEl.disabled = true;
@@ -7064,10 +7140,9 @@
 
       try {
         let cardDetails = null;
-        if (typeof supabaseClient !== 'undefined' && supabaseClient && window.PokemonApi?.getAndCachePokemonCard) {
-          cardDetails = await window.PokemonApi.getAndCachePokemonCard(supabaseClient, cardId, lang);
+        if (window.sb && window.PokemonApi?.getAndCachePokemonCard) {
+          cardDetails = await window.PokemonApi.getAndCachePokemonCard(window.sb, cardId, lang);
         } else {
-          // Fallback direto caso esteja offline sem Supabase
           const res = await fetch(`https://api.tcgdex.net/v2/${lang}/cards/${encodeURIComponent(cardId)}`);
           const raw = await res.json();
           cardDetails = {
@@ -7083,11 +7158,51 @@
           };
         }
 
-        const existing = pokemonCards.find(c => c.card_id === cardDetails.card_id);
+        const dbLang = lang === 'ja' ? 'JP' : lang.toUpperCase();
+        const existing = pokemonCards.find(c => c.card_id === cardDetails.card_id && (c.language || 'EN') === dbLang);
+
         if (existing) {
-          existing.qty = (Number(existing.qty) || 1) + 1;
+          existing.quantity = (Number(existing.quantity) || 1) + 1;
+          if (window.sb && window.currentUser && existing.id) {
+            await window.sb
+              .from(PKMN_TABLE)
+              .update({ quantity: existing.quantity })
+              .eq('id', existing.id);
+          }
         } else {
-          pokemonCards.unshift({ ...cardDetails, qty: 1, added_at: new Date().toISOString() });
+          const dbPayload = {
+            user_id: window.currentUser?.id,
+            binder_id: null,
+            card_id: cardDetails.card_id,
+            quantity: 1,
+            variant: 'normal',
+            condition: 'NM',
+            language: dbLang,
+            is_graded: false,
+            grade_company: null,
+            grade_value: null,
+            purchase_price: null,
+            notes: null
+          };
+
+          let insertedRow = { ...dbPayload, created_at: new Date().toISOString() };
+
+          if (window.sb && window.currentUser) {
+            const { data, error } = await window.sb
+              .from(PKMN_TABLE)
+              .insert(dbPayload)
+              .select()
+              .single();
+
+            if (error) {
+              console.error('Erro ao inserir no Supabase:', error);
+              alert(`Erro Supabase: ${error.message}`);
+            } else if (data) {
+              insertedRow = data;
+            }
+          }
+
+          pokemonCards.unshift({ ...cardDetails, ...insertedRow });
         }
 
         savePokemonLocal();
@@ -7109,7 +7224,11 @@
       }
     };
 
-    // Renderizar logo ao iniciar
+    document.getElementById('switchPkmnBtn')?.addEventListener('click', () => {
+      renderPokemonVault();
+      loadPokemonFromSupabase();
+    });
+
     renderPokemonVault();
   </script>
 </body>
