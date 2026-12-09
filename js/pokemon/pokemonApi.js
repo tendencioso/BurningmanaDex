@@ -61,3 +61,7 @@ export async function getAndCachePokemonCard(supabaseClient, cardId, lang = 'en'
 
   return { ...newCacheRecord, variants: card.variants };
 }
+window.PokemonApi = {
+  searchPokemonCards,
+  getAndCachePokemonCard,
+};
