@@ -2222,42 +2222,7 @@
       </div>
     </div>
   </div>
-// ==================== GAME SWITCHER (MAGIC | POKÉMON) ====================
-    let activeTcgMode = 'mtg'; // 'mtg' | 'pokemon'
 
-    function setActiveTcgMode(mode) {
-      activeTcgMode = mode;
-      const isPkmn = mode === 'pokemon';
-
-      document.getElementById('switchMtgBtn')?.classList.toggle('active-mtg', !isPkmn);
-      document.getElementById('switchPkmnBtn')?.classList.toggle('active-pkmn', isPkmn);
-
-      document.querySelector('.nav-tabs')?.classList.toggle('hidden', isPkmn);
-      document.querySelector('.mobile-nav')?.classList.toggle('hidden', isPkmn);
-
-      const pkmnView = document.getElementById('pokemonView');
-      if (pkmnView) {
-        pkmnView.classList.toggle('hidden', !isPkmn);
-        pkmnView.style.display = isPkmn ? 'flex' : 'none';
-      }
-
-      if (isPkmn) {
-        ['collection', 'search', 'binders', 'decks', 'wishlist', 'market', 'community'].forEach(t => {
-          document.getElementById(`view-${t}`)?.classList.add('hidden');
-        });
-        document.getElementById('loggedUserLabel').textContent = currentUser
-          ? `Pokémon Vault: @${extractDisplayUsername(currentUser)}`
-          : 'Pokémon TCG • Offline Local Mode';
-      } else {
-        document.getElementById('loggedUserLabel').textContent = currentUser
-          ? `Vault: @${extractDisplayUsername(currentUser)}`
-          : 'Offline Local Mode';
-        switchTab(activeTab || 'collection');
-      }
-    }
-
-    document.getElementById('switchMtgBtn')?.addEventListener('click', () => setActiveTcgMode('mtg'));
-    document.getElementById('switchPkmnBtn')?.addEventListener('click', () => setActiveTcgMode('pokemon'));
   <script>
     // =========================================================================
     // SUPABASE CONFIGURATION (ZERO-EMAIL USERNAME AUTH + COMMUNITY PROFILES)
@@ -6914,6 +6879,42 @@
       if (e.key === 'ArrowLeft' && currentSpreadIndex > 0) { currentSpreadIndex--; pendingSwapSlot = null; renderBinderView(); }
       if (e.key === 'ArrowRight' && currentSpreadIndex < maxS) { currentSpreadIndex++; pendingSwapSlot = null; renderBinderView(); }
     });
+    // ==================== GAME SWITCHER (MAGIC | POKÉMON) ====================
+    let activeTcgMode = 'mtg'; // 'mtg' | 'pokemon'
+
+    function setActiveTcgMode(mode) {
+      activeTcgMode = mode;
+      const isPkmn = mode === 'pokemon';
+
+      document.getElementById('switchMtgBtn')?.classList.toggle('active-mtg', !isPkmn);
+      document.getElementById('switchPkmnBtn')?.classList.toggle('active-pkmn', isPkmn);
+
+      document.querySelector('.nav-tabs')?.classList.toggle('hidden', isPkmn);
+      document.querySelector('.mobile-nav')?.classList.toggle('hidden', isPkmn);
+
+      const pkmnView = document.getElementById('pokemonView');
+      if (pkmnView) {
+        pkmnView.classList.toggle('hidden', !isPkmn);
+        pkmnView.style.display = isPkmn ? 'flex' : 'none';
+      }
+
+      if (isPkmn) {
+        ['collection', 'search', 'binders', 'decks', 'wishlist', 'market', 'community'].forEach(t => {
+          document.getElementById(`view-${t}`)?.classList.add('hidden');
+        });
+        document.getElementById('loggedUserLabel').textContent = currentUser
+          ? `Pokémon Vault: @${extractDisplayUsername(currentUser)}`
+          : 'Pokémon TCG • Offline Local Mode';
+      } else {
+        document.getElementById('loggedUserLabel').textContent = currentUser
+          ? `Vault: @${extractDisplayUsername(currentUser)}`
+          : 'Offline Local Mode';
+        switchTab(activeTab || 'collection');
+      }
+    }
+
+    document.getElementById('switchMtgBtn')?.addEventListener('click', () => setActiveTcgMode('mtg'));
+    document.getElementById('switchPkmnBtn')?.addEventListener('click', () => setActiveTcgMode('pokemon'));
   </script>
 </body>
 </html>
