@@ -1699,7 +1699,34 @@
             </div>
           </div>
         </section>
+<!-- ==================== POKÉMON ADD CARD MODAL ==================== -->
+      <div id="pkmnAddModal" class="modal-backdrop hidden">
+        <div class="modal-card" style="max-width: 780px; width: 95%; max-height: 88vh; display: flex; flex-direction: column;">
+          <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <div>
+              <h3 style="margin:0; font-size:16px; color:#facc15;">Add Pokémon Card (TCGdex)</h3>
+              <p style="margin:2px 0 0; font-size:12px; color:var(--text-muted);">Search by Pokémon name (e.g. Charizard, Pikachu, Gengar, Umbreon)</p>
+            </div>
+            <button type="button" class="btn-secondary" id="closePkmnAddModalBtn">✕</button>
+          </div>
 
+          <form id="pkmnSearchForm" style="display:flex; gap:8px; margin-bottom:14px;">
+            <input type="text" id="pkmnSearchInput" class="input" placeholder="Pokémon name..." style="flex:1;" autocomplete="off" />
+            <select id="pkmnLangSelect" class="input" style="width:90px;">
+              <option value="en" selected>EN</option>
+              <option value="pt">PT</option>
+              <option value="ja">JA</option>
+            </select>
+            <button type="submit" class="btn-neon" style="background:#facc15; color:#09090b;">Search</button>
+          </form>
+
+          <div id="pkmnSearchStatus" style="font-size:12px; color:var(--text-muted); margin-bottom:10px;"></div>
+
+          <div id="pkmnSearchResults" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(155px, 1fr)); gap:12px; overflow-y:auto; padding-right:4px; flex:1;">
+            <!-- Resultados do TCGdex aparecem aqui -->
+          </div>
+        </div>
+      </div>
         <!-- My Public Sharing Settings -->
         <section class="workspace-box">
           <div class="workspace-header" style="padding-bottom:10px;">
@@ -2222,7 +2249,7 @@
       </div>
     </div>
   </div>
-
+<script type="module" src="./js/pokemon/pokemonApi.js"></script>
   <script>
     // =========================================================================
     // SUPABASE CONFIGURATION (ZERO-EMAIL USERNAME AUTH + COMMUNITY PROFILES)
@@ -6917,6 +6944,173 @@
     document.getElementById('switchPkmnBtn')?.addEventListener('click', () => setActiveTcgMode('pokemon'));
   </script>
   <script type="module" src="./js/pokemon/pokemonApp.js">
-   </script>
+   // ==================== POKÉMON TCG ENGINE & VAULT ====================
+    let pokemonCards = JSON.parse(localStorage.getItem('burningmanadex_pkmn_cards') || '[]');
+
+    function savePokemonLocal() {
+      localStorage.setItem('burningmanadex_pkmn_cards', JSON.stringify(pokemonCards));
+    }
+
+    function renderPokemonVault() {
+      const container = document.getElementById('pkmnWorkspaceContent');
+      const statsEl = document.getElementById('pkmnVaultStats');
+      if (!container) return;
+
+      const totalQty = pokemonCards.reduce((acc, c) => acc + (Number(c.qty) || 1), 0);
+      const totalVal = pokemonCards.reduce((acc, c) => acc + ((Number(c.market_price) || 0) * (Number(c.qty) || 1)), 0);
+
+      if (statsEl) {
+        statsEl.textContent = `${totalQty} cards • €${totalVal.toFixed(2)} • ${currentUser ? 'Supabase Ready' : 'Local Mode'}`;
+      }
+
+      if (!pokemonCards.length) {
+        container.style.textAlign = 'center';
+        container.innerHTML = `
+          <div style="padding:28px 12px;">
+            <div style="font-size:14px; font-weight:700; color:var(--text-main); margin-bottom:6px;">Your Pokémon Vault is empty</div>
+            <div style="font-size:12px; color:var(--text-muted);">Click <strong>+ Add Card</strong> above to search TCGdex and add cards to your collection.</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.style.textAlign = 'left';
+      container.innerHTML = `
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(175px, 1fr)); gap:14px;">
+          ${pokemonCards.map((c, idx) => `
+            <div style="background:var(--bg-surface); border:1px solid var(--border); border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:8px;">
+              <img src="${c.image_small || c.image_large || ''}" alt="${c.name}" style="width:100%; border-radius:8px; aspect-ratio:2.5/3.5; object-fit:cover; background:#111;" loading="lazy" />
+              <div>
+                <div style="font-size:13px; font-weight:800; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}</div>
+                <div style="font-size:11px; color:var(--text-muted);">${c.set_name || c.set_id || ''} • #${c.number || ''}</div>
+                <div style="font-size:11px; color:#facc15; font-weight:700; margin-top:2px;">
+                  ${c.market_price != null ? `€${Number(c.market_price).toFixed(2)}` : 'No price'} • Qty: ${c.qty || 1}
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; margin-top:auto;">
+                <button type="button" class="btn-secondary" style="flex:1; padding:4px 0; font-size:11px;" onclick="updatePkmnQty(${idx}, 1)">+1</button>
+                <button type="button" class="btn-secondary" style="flex:1; padding:4px 0; font-size:11px;" onclick="updatePkmnQty(${idx}, -1)">-1</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    window.updatePkmnQty = function(index, delta) {
+      if (!pokemonCards[index]) return;
+      pokemonCards[index].qty = (Number(pokemonCards[index].qty) || 1) + delta;
+      if (pokemonCards[index].qty <= 0) {
+        pokemonCards.splice(index, 1);
+      }
+      savePokemonLocal();
+      renderPokemonVault();
+    };
+
+    // Abrir / Fechar Modal de Pesquisa Pokémon
+    document.getElementById('openPkmnAddModalBtn')?.addEventListener('click', () => {
+      document.getElementById('pkmnAddModal')?.classList.remove('hidden');
+      setTimeout(() => document.getElementById('pkmnSearchInput')?.focus(), 50);
+    });
+
+    document.getElementById('closePkmnAddModalBtn')?.addEventListener('click', () => {
+      document.getElementById('pkmnAddModal')?.classList.add('hidden');
+    });
+
+    // Submeter Pesquisa no TCGdex
+    document.getElementById('pkmnSearchForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const query = document.getElementById('pkmnSearchInput')?.value || '';
+      const lang = document.getElementById('pkmnLangSelect')?.value || 'en';
+      const statusEl = document.getElementById('pkmnSearchStatus');
+      const resultsEl = document.getElementById('pkmnSearchResults');
+
+      if (!query.trim()) return;
+      if (!window.PokemonApi?.searchPokemonCards) {
+        statusEl.textContent = 'Erro: pokemonApi.js não carregado. Verifica o caminho do ficheiro.';
+        return;
+      }
+
+      statusEl.textContent = `A pesquisar "${query}" no TCGdex...`;
+      resultsEl.innerHTML = '';
+
+      try {
+        const cardsFound = await window.PokemonApi.searchPokemonCards(query, lang);
+        const validCards = cardsFound.filter(c => c.imageSmall);
+        statusEl.textContent = `${validCards.length} cartas encontradas (a mostrar até 40):`;
+
+        resultsEl.innerHTML = validCards.slice(0, 40).map(card => `
+          <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:8px; display:flex; flex-direction:column; gap:6px;">
+            <img src="${card.imageSmall}" alt="${card.name}" style="width:100%; border-radius:6px; aspect-ratio:2.5/3.5; object-fit:cover;" loading="lazy" />
+            <div style="font-size:12px; font-weight:700; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${card.name}</div>
+            <div style="font-size:10px; color:var(--text-muted);">#${card.localId || ''} • ${card.id}</div>
+            <button type="button" class="btn-neon" style="background:#facc15; color:#09090b; font-size:11px; padding:5px; width:100%;" onclick="addPokemonCardToVault('${card.id}', '${lang}', this)">
+              + Add to Vault
+            </button>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = `Erro na pesquisa: ${err.message}`;
+      }
+    });
+
+    // Obter detalhes (com cache Supabase) e adicionar ao Cofre
+    window.addPokemonCardToVault = async function(cardId, lang, btnEl) {
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = 'Adding...';
+      }
+
+      try {
+        let cardDetails = null;
+        if (typeof supabaseClient !== 'undefined' && supabaseClient && window.PokemonApi?.getAndCachePokemonCard) {
+          cardDetails = await window.PokemonApi.getAndCachePokemonCard(supabaseClient, cardId, lang);
+        } else {
+          // Fallback direto caso esteja offline sem Supabase
+          const res = await fetch(`https://api.tcgdex.net/v2/${lang}/cards/${encodeURIComponent(cardId)}`);
+          const raw = await res.json();
+          cardDetails = {
+            card_id: raw.id,
+            name: raw.name,
+            set_id: raw.set?.id ?? 'unknown',
+            set_name: raw.set?.name ?? 'Unknown Set',
+            number: raw.localId ?? '',
+            rarity: raw.rarity ?? null,
+            image_small: raw.image ? `${raw.image}/low.webp` : null,
+            image_large: raw.image ? `${raw.image}/high.webp` : null,
+            market_price: raw.pricing?.cardmarket?.trend ?? raw.pricing?.cardmarket?.avg ?? null,
+          };
+        }
+
+        const existing = pokemonCards.find(c => c.card_id === cardDetails.card_id);
+        if (existing) {
+          existing.qty = (Number(existing.qty) || 1) + 1;
+        } else {
+          pokemonCards.unshift({ ...cardDetails, qty: 1, added_at: new Date().toISOString() });
+        }
+
+        savePokemonLocal();
+        renderPokemonVault();
+
+        if (btnEl) {
+          btnEl.textContent = '✓ Added!';
+          setTimeout(() => {
+            btnEl.disabled = false;
+            btnEl.textContent = '+ Add to Vault';
+          }, 900);
+        }
+      } catch (err) {
+        console.error(err);
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = 'Retry';
+        }
+      }
+    };
+
+    // Renderizar logo ao iniciar
+    renderPokemonVault();
+  </script>
 </body>
 </html>
