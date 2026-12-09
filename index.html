@@ -3162,6 +3162,7 @@
       if (userObj) {
         document.getElementById('loggedUserLabel').textContent = `Vault: @${extractDisplayUsername(userObj)}`;
         loadVaultFromSupabase(userObj.id);
+        window.dispatchEvent(new Event('bm:user-authenticated'));
       } else {
         document.getElementById('loggedUserLabel').textContent = 'Offline Local Mode';
         updateCloudBadge('Local Only', false);
@@ -6946,10 +6947,10 @@
     document.getElementById('switchMtgBtn')?.addEventListener('click', () => setActiveTcgMode('mtg'));
     document.getElementById('switchPkmnBtn')?.addEventListener('click', () => setActiveTcgMode('pokemon'));
   </script>
-  <script type="module" src="./js/pokemon/pokemonApp.js"></script>
   <script type="module">
     // ==================== POKÉMON TCG ENGINE & SUPABASE SYNC ====================
     const PKMN_TABLE = 'pokemon_collection';
+    const PKMN_CACHE_TABLE = 'pokemon_cards';
     let pokemonCards = JSON.parse(localStorage.getItem('burningmanadex_pkmn_cards') || '[]');
 
     function savePokemonLocal() {
@@ -6970,10 +6971,26 @@
       }
 
       if (Array.isArray(data)) {
+        const cardIds = [...new Set(data.map(r => r.card_id).filter(Boolean))];
+        let dbCacheMap = {};
+        if (cardIds.length) {
+          const { data: cachedRows } = await window.sb
+            .from(PKMN_CACHE_TABLE)
+            .select('*')
+            .in('card_id', cardIds);
+          if (Array.isArray(cachedRows)) {
+            cachedRows.forEach(cr => { dbCacheMap[cr.card_id] = cr; });
+          }
+        }
+
         const enriched = await Promise.all(data.map(async (row) => {
-          const cached = pokemonCards.find(c => c.card_id === row.card_id);
-          if (cached && cached.image_small) {
-            return { ...cached, ...row };
+          const dbMeta = dbCacheMap[row.card_id];
+          if (dbMeta && (dbMeta.image_small || dbMeta.name)) {
+            return { ...dbMeta, ...row };
+          }
+          const localCached = pokemonCards.find(c => c.card_id === row.card_id);
+          if (localCached && localCached.image_small) {
+            return { ...localCached, ...row };
           }
           try {
             const langPath = (row.language || 'EN').toLowerCase() === 'jp' ? 'ja' : (row.language || 'en').toLowerCase();
@@ -7111,7 +7128,7 @@
         const validCards = cardsFound.filter(c => c.imageSmall);
         statusEl.textContent = `${validCards.length} cartas encontradas (a mostrar até 40):`;
 
-        resultsEl.innerHTML = validCards.slice(0, 40).map(card => `
+        resultsEl.innerHTML = validCards.slice(0, 40).map((card, i) => `
           <div class="api-item">
             <div>
               <div class="api-item-art-wrap">
@@ -7120,7 +7137,24 @@
               <div style="font-size:12px; font-weight:700; margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${card.name}</div>
               <div style="font-size:10px; color:var(--text-muted);">#${card.localId || ''} • ${card.id}</div>
             </div>
-            <button type="button" class="btn-neon" style="background:#facc15; color:#09090b; font-size:11px; padding:6px; width:100%;" onclick="addPokemonCardToVault('${card.id}', '${lang}', this)">
+            <div style="display:flex; gap:4px; margin-top:2px;">
+              <select id="pkmnVar-${i}" class="select-dark" style="flex:1; padding:4px 5px; font-size:10px;">
+                <option value="normal">Normal</option>
+                <option value="reverse_holo">Reverse</option>
+                <option value="holo">Holo</option>
+                <option value="first_edition">1st Ed</option>
+                <option value="promo">Promo</option>
+              </select>
+              <select id="pkmnCond-${i}" class="select-dark" style="width:52px; padding:4px 4px; font-size:10px;">
+                <option value="NM" selected>NM</option>
+                <option value="MT">MT</option>
+                <option value="EX">EX</option>
+                <option value="GD">GD</option>
+                <option value="LP">LP</option>
+                <option value="PL">PL</option>
+              </select>
+            </div>
+            <button type="button" class="btn-neon" style="background:#facc15; color:#09090b; font-size:11px; padding:6px; width:100%;" onclick="addPokemonCardToVault('${card.id}', '${lang}', this, ${i})">
               + Add to Vault
             </button>
           </div>
@@ -7132,7 +7166,9 @@
     });
 
     // Obter detalhes e guardar na tabela do Supabase com as colunas exatas do schema
-    window.addPokemonCardToVault = async function(cardId, lang, btnEl) {
+    window.addPokemonCardToVault = async function(cardId, lang, btnEl, rowIdx = null) {
+      const selectedVariant = rowIdx !== null ? (document.getElementById(`pkmnVar-${rowIdx}`)?.value || 'normal') : 'normal';
+      const selectedCond = rowIdx !== null ? (document.getElementById(`pkmnCond-${rowIdx}`)?.value || 'NM') : 'NM';
       if (btnEl) {
         btnEl.disabled = true;
         btnEl.textContent = 'Adding...';
@@ -7159,7 +7195,12 @@
         }
 
         const dbLang = lang === 'ja' ? 'JP' : lang.toUpperCase();
-        const existing = pokemonCards.find(c => c.card_id === cardDetails.card_id && (c.language || 'EN') === dbLang);
+        const existing = pokemonCards.find(c =>
+          c.card_id === cardDetails.card_id &&
+          (c.language || 'EN') === dbLang &&
+          (c.variant || 'normal') === selectedVariant &&
+          (c.condition || 'NM') === selectedCond
+        );
 
         if (existing) {
           existing.quantity = (Number(existing.quantity) || 1) + 1;
@@ -7175,8 +7216,8 @@
             binder_id: null,
             card_id: cardDetails.card_id,
             quantity: 1,
-            variant: 'normal',
-            condition: 'NM',
+            variant: selectedVariant,
+            condition: selectedCond,
             language: dbLang,
             is_graded: false,
             grade_company: null,
@@ -7229,7 +7270,12 @@
       loadPokemonFromSupabase();
     });
 
+    window.addEventListener('bm:user-authenticated', () => {
+      loadPokemonFromSupabase();
+    });
+
     renderPokemonVault();
+    if (window.currentUser) loadPokemonFromSupabase();
   </script>
 </body>
 </html>
