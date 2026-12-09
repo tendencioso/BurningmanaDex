@@ -161,6 +161,38 @@
     }
     .btn-primary:hover { filter: brightness(1.08); }
 
+    /* Game Switcher (Magic | Pokémon) */
+    .game-switcher {
+      display: inline-flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .game-switch-btn {
+      padding: 6px 13px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
+      transition: 0.18s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .game-switch-btn:hover { color: var(--text-main); }
+    .game-switch-btn.active-mtg {
+      background: linear-gradient(90deg, #f97316, #f59e0b);
+      color: #09090b;
+      box-shadow: 0 3px 12px rgba(249, 115, 22, 0.3);
+    }
+    .game-switch-btn.active-pkmn {
+      background: linear-gradient(90deg, #facc15, #eab308);
+      color: #09090b;
+      box-shadow: 0 3px 12px rgba(250, 204, 21, 0.3);
+    }
+    
     .btn-secondary {
       padding: 7px 12px; border-radius: 10px; background: #22222b;
       border: 1px solid #32323f; font-size: 12px; font-weight: 600;
@@ -974,7 +1006,10 @@
         </nav>
 
         <div class="header-actions">
-          <button class="btn-primary" id="openSearchTopBtn">+ Add Card</button>
+          <div class="game-switcher" role="group" aria-label="Game Switcher">
+            <button type="button" class="game-switch-btn active-mtg" id="switchMtgBtn">Magic</button>
+            <button type="button" class="game-switch-btn" id="switchPkmnBtn">Pokémon</button>
+          </div>
           <button class="btn-secondary" id="logoutBtn" title="Sign Out">Sign Out</button>
         </div>
       </div>
@@ -1609,6 +1644,30 @@
             <div class="ws-left">
               <div class="ws-icon" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">⇄</div>
               <div>
+                <!-- ==================== DEDICATED POKÉMON VIEW ==================== -->
+      <div id="pokemonView" class="hidden" style="display:flex; flex-direction:column; gap:20px;">
+        <section class="workspace-box">
+          <div class="workspace-header">
+            <div class="ws-left">
+              <div class="ws-icon" style="background:rgba(250, 204, 21, 0.16); color:#facc15; border:1px solid rgba(250, 204, 21, 0.42);">PKMN</div>
+              <div>
+                <div class="ws-title">
+                  <span>Pokémon TCG Vault &amp; Binders</span>
+                  <span class="badge-game" style="background:rgba(250, 204, 21, 0.16); color:#facc15; border:1px solid rgba(250, 204, 21, 0.42);">Pokémon</span>
+                </div>
+                <div class="ws-sub" id="pkmnVaultStats">0 cards • €0.00 • Connected to Supabase</div>
+              </div>
+            </div>
+            <div class="ws-actions">
+              <button type="button" class="btn-neon" id="openPkmnAddModalBtn" style="background:#facc15; color:#09090b;">+ Add Card</button>
+            </div>
+          </div>
+
+          <div id="pkmnWorkspaceContent" style="text-align:center; padding:44px 16px; font-size:12px; color:var(--text-muted); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">
+            Vista de Pokémon pronta. No próximo passo ligamos aqui os teus Binders e a pesquisa via <code>js/pokemon/pokemonApi.js</code>.
+          </div>
+        </section>
+      </div>
                 <div class="ws-title">
                   <span>Community Hub &amp; Trade Matcher</span>
                   <span class="badge-game badge-mtg" id="communityMemberCountBadge">0 Members</span>
@@ -2163,7 +2222,39 @@
       </div>
     </div>
   </div>
+// ==================== GAME SWITCHER (MAGIC | POKÉMON) ====================
+    let activeTcgMode = 'mtg'; // 'mtg' | 'pokemon'
 
+    function setActiveTcgMode(mode) {
+      activeTcgMode = mode;
+      const isPkmn = mode === 'pokemon';
+
+      // Atualiza estado visual dos botões no topo
+      document.getElementById('switchMtgBtn')?.classList.toggle('active-mtg', !isPkmn);
+      document.getElementById('switchPkmnBtn')?.classList.toggle('active-pkmn', isPkmn);
+
+      // Mostra/esconde navegação de Magic vs Vista isolada de Pokémon
+      document.querySelector('.nav-tabs')?.classList.toggle('hidden', isPkmn);
+      document.querySelector('.mobile-nav')?.classList.toggle('hidden', isPkmn);
+      document.getElementById('pokemonView')?.classList.toggle('hidden', !isPkmn);
+
+      if (isPkmn) {
+        ['collection', 'search', 'binders', 'decks', 'wishlist', 'market', 'community'].forEach(t => {
+          document.getElementById(`view-${t}`)?.classList.add('hidden');
+        });
+        document.getElementById('loggedUserLabel').textContent = currentUser
+          ? `Pokémon Vault: @${extractDisplayUsername(currentUser)}`
+          : 'Pokémon TCG • Offline Local Mode';
+      } else {
+        document.getElementById('loggedUserLabel').textContent = currentUser
+          ? `Vault: @${extractDisplayUsername(currentUser)}`
+          : 'Offline Local Mode';
+        switchTab(activeTab || 'collection');
+      }
+    }
+
+    document.getElementById('switchMtgBtn')?.addEventListener('click', () => setActiveTcgMode('mtg'));
+    document.getElementById('switchPkmnBtn')?.addEventListener('click', () => setActiveTcgMode('pokemon'));
   <script>
     // =========================================================================
     // SUPABASE CONFIGURATION (ZERO-EMAIL USERNAME AUTH + COMMUNITY PROFILES)
@@ -5982,7 +6073,6 @@
 
     // ==================== EVENT LISTENERS ====================
     document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
-    document.getElementById('openSearchTopBtn').addEventListener('click', () => openAddModal(activeGame, activeTab === 'wishlist' ? 'wishlist' : 'collection'));
     document.getElementById('addForCurrentGameBtn').addEventListener('click', () => openAddModal(activeGame, 'collection'));
     document.getElementById('openWishSearchBtn').addEventListener('click', () => openAddModal(wishFilterGame, 'wishlist'));
     document.getElementById('createWishListBtn').addEventListener('click', createNewWishList);
