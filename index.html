@@ -1311,14 +1311,14 @@
 // ============================================================================
 // SUPABASE CONFIG & STATE
 // ============================================================================
-const SUPABASE_URL = 'https://zqvqhqhqhqhqhqhqhqhq.supabase.co';
-const SUPABASE_ANON_KEY = 'public-anon-key-placeholder';
+const SUPABASE_URL = 'https://rusycyzmtmrvcdebysxm.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_vblgTykU3e_snYvfatt4ng_XxtWOdb3';
 let supabaseClient = null;
 try {
-  if (window.supabase && !SUPABASE_URL.includes('placeholder')) {
+  if (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_URL.includes('placeholder')) {
     supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   }
-} catch (e) { console.warn('Supabase init skipped, using local vault.'); }
+} catch (e) { console.warn('Supabase init skipped, using local vault.', e); }
 
 const DEFAULT_STATE = () => ({
   pokemon: { collection: [], binders: [], decks: [], wishlist: [], sales: [] },
@@ -1351,15 +1351,33 @@ function switchAuthMode(mode) {
   document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'Unlock Cloud Vault' : 'Create Cloud Vault';
 }
 
+// Auto-restore active Supabase session if user is already signed in
+window.addEventListener('DOMContentLoaded', async () => {
+  if (!supabaseClient) return;
+  try {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (session && session.user) {
+      const savedUsername = session.user.user_metadata?.username || session.user.email.split('@')[0];
+      currentUser = { id: session.user.id, username: savedUsername };
+      isOfflineMode = false;
+      await loadVaultData();
+      enterApp();
+    }
+  } catch (e) {
+    console.warn('Session check skipped:', e);
+  }
+});
+
 async function handleAuthSubmit(e) {
   e.preventDefault();
   const username = document.getElementById('auth-username').value.trim();
   const password = document.getElementById('auth-password').value;
   const errEl = document.getElementById('auth-error');
+  const submitBtn = document.getElementById('auth-submit-btn');
   errEl.style.display = 'none';
 
-  if (!username || password.length < 4) {
-    errEl.textContent = 'Username required and password must be at least 4 characters.';
+  if (!username || password.length < 6) {
+    errEl.textContent = 'Username required and password must be at least 6 characters.';
     errEl.style.display = 'block';
     return;
   }
@@ -1367,23 +1385,39 @@ async function handleAuthSubmit(e) {
   const fakeEmail = `${username.toLowerCase().replace(/[^a-z0-9]/g, '')}@burningmana.local`;
 
   if (supabaseClient) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = authMode === 'register' ? 'Creating Cloud Vault...' : 'Unlocking Vault...';
     try {
       let res;
       if (authMode === 'register') {
-        res = await supabaseClient.auth.signUp({ email: fakeEmail, password });
+        res = await supabaseClient.auth.signUp({
+          email: fakeEmail,
+          password,
+          options: { data: { username } }
+        });
       } else {
         res = await supabaseClient.auth.signInWithPassword({ email: fakeEmail, password });
       }
       if (res.error) throw res.error;
+
+      if (authMode === 'register' && !res.data.session) {
+        errEl.textContent = 'Account created, but Supabase Email Confirmation is enabled. Disable "Confirm email" in Supabase Authentication -> Providers -> Email, then Sign In.';
+        errEl.style.display = 'block';
+        return;
+      }
+
       currentUser = { id: res.data.user.id, username };
       isOfflineMode = false;
       await loadVaultData();
       enterApp();
       return;
     } catch (err) {
-      errEl.textContent = err.message || 'Authentication failed. Try Local Offline Mode below.';
+      errEl.textContent = err.message || 'Authentication failed. Check your connection or try Local Offline Mode below.';
       errEl.style.display = 'block';
       return;
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = authMode === 'login' ? 'Unlock Cloud Vault' : 'Create Cloud Vault';
     }
   }
 
@@ -1421,8 +1455,10 @@ function enterOfflineDemo() {
   loadVaultData().then(enterApp);
 }
 
-function handleLogout() {
-  if (supabaseClient && !isOfflineMode) supabaseClient.auth.signOut();
+async function handleLogout() {
+  if (supabaseClient && !isOfflineMode) {
+    try { await supabaseClient.auth.signOut(); } catch (e) {}
+  }
   currentUser = null;
   document.getElementById('app-shell').style.display = 'none';
   document.getElementById('auth-screen').style.display = 'flex';
@@ -1459,13 +1495,22 @@ async function loadVaultData() {
         .from('user_vaults')
         .select('vault_data')
         .eq('user_id', currentUser.id)
-        .single();
+        .maybeSingle();
+      if (error) throw error;
       if (data && data.vault_data) {
         appState = { ...DEFAULT_STATE(), ...data.vault_data };
         localStorage.setItem(localKey, JSON.stringify(appState));
+      } else if (savedLocal) {
+        // Push existing local vault to cloud on first login
+        await supabaseClient.from('user_vaults').upsert({
+          user_id: currentUser.id,
+          vault_data: appState,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id' });
       }
       updateSyncBadge('synced', 'Cloud Synced');
     } catch (e) {
+      console.warn('Cloud load error:', e);
       updateSyncBadge('offline', 'Local Fallback');
     }
   }
@@ -1483,13 +1528,15 @@ function saveVaultData() {
     clearTimeout(saveTimeout);
     saveTimeout = setTimeout(async () => {
       try {
-        await supabaseClient.from('user_vaults').upsert({
+        const { error } = await supabaseClient.from('user_vaults').upsert({
           user_id: currentUser.id,
           vault_data: appState,
           updated_at: new Date().toISOString()
-        });
+        }, { onConflict: 'user_id' });
+        if (error) throw error;
         updateSyncBadge('synced', 'Cloud Synced');
       } catch (e) {
+        console.error('Cloud sync error:', e);
         updateSyncBadge('offline', 'Sync Error');
       }
     }, 600);
