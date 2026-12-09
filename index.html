@@ -858,7 +858,7 @@
         </div>
 
         <nav class="nav-tabs">
-          <button class="nav-btn active" id="nav-collection" data-tab="collection">Collection</button>
+          <button class="nav-btn active" id="nav-collection" data-tab="collection">Collection</button><button class="nav-btn" id="nav-search" data-tab="search">Search</button>
           <button class="nav-btn" id="nav-binders" data-tab="binders">Binders</button>
           <button class="nav-btn" id="nav-decks" data-tab="decks">Decks</button>
           <button class="nav-btn" id="nav-wishlist" data-tab="wishlist">Wish List</button>
@@ -1046,6 +1046,7 @@
         </div>
       </div>
 
+      <div id="view-search" class="hidden" style="display:flex;flex-direction:column;gap:20px;"><section class="workspace-box"><div class="workspace-header"><div><div class="ws-title">🔎 Card Search</div><div class="ws-sub">Search cards without adding them to your Collection or Wish Lists.</div></div></div><div class="filter-bar"><input id="standaloneSearchInput" class="input-dark search-grow" placeholder="Search any Magic card..." /><select id="standaloneSearchFinish" class="select-dark"><option value="all">All finishes</option><option value="nonfoil">Non-Foil</option><option value="foil">Foil</option></select><button class="btn-neon" id="standaloneSearchBtn">Search</button></div><div id="standaloneSearchStatus" class="ws-sub">Search Scryfall. Cards stay search-only until you choose an action.</div><div id="standaloneSearchResults" class="cards-grid"></div></section></div>
       <!-- ==================== VIEW 3: WISH LIST ==================== -->
       <div id="view-wishlist" class="hidden" style="display:flex; flex-direction:column; gap:20px;">
         <section class="workspace-box">
@@ -1061,7 +1062,7 @@
               </div>
             </div>
             <div class="ws-actions">
-              <button class="btn-neon" id="openWishSearchBtn">+ Add to Wish List</button>
+              <select id="wishListSelect" class="select-dark"></select><button class="btn-secondary" id="createWishListBtn">＋ New List</button><button class="btn-neon" id="openWishSearchBtn">+ Add to Wish List</button>
             </div>
           </div>
 
@@ -1150,7 +1151,7 @@
               </div>
               <p style="font-size:12.5px; color:var(--text-main);" id="aiCoachSummary"></p>
               <div class="ai-coach-grid" id="aiCoachTipsGrid"></div>
-            </div>
+            </div><div class="deck-panel" style="margin-top:12px;"><strong>✦ Deck Building Assistant</strong><p class="ws-sub">Ask about strategy, mana curve, archetypes or upgrades.</p><div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="deckAssistantPrompt" class="input-dark search-grow" placeholder="e.g. How can I improve this Commander deck?" /><button class="btn-neon" id="deckAssistantAskBtn">Ask Assistant</button></div><p id="deckAssistantResponse" class="ws-sub hidden" style="white-space:normal;line-height:1.6;"></p></div>
 
             <div class="deck-builder-layout">
               <div class="deck-panel">
@@ -1390,7 +1391,7 @@
     </main>
 
     <nav class="mobile-nav">
-      <button class="nav-btn active" id="mnav-collection" data-tab="collection">Collection</button>
+      <button class="nav-btn active" id="mnav-collection" data-tab="collection">Collection</button><button class="nav-btn" id="mnav-search" data-tab="search">Search</button>
       <button class="nav-btn" id="mnav-binders" data-tab="binders">Binders</button>
       <button class="nav-btn" id="mnav-decks" data-tab="decks">Decks</button>
       <button class="nav-btn" id="mnav-wishlist" data-tab="wishlist">Wish List</button>
@@ -2305,6 +2306,9 @@
     let cards = JSON.parse(localStorage.getItem('bm_dex_pc_cards_v2')) || DEFAULT_CARDS;
     let binders = JSON.parse(localStorage.getItem('bm_dex_pc_binders_v2')) || DEFAULT_BINDERS;
     let wishlist = JSON.parse(localStorage.getItem('bm_dex_pc_wishlist_v1')) || DEFAULT_WISHLIST;
+    let wishLists = JSON.parse(localStorage.getItem('bm_dex_pc_wishlists_v1')) || [{id:'default',name:'Main Wish List'}];
+    let activeWishListId = wishLists[0]?.id || 'default';
+    wishlist.forEach(w => { if (!w.listId) w.listId = 'default'; });
     let decks = JSON.parse(localStorage.getItem('bm_dex_pc_decks_v1')) || DEFAULT_DECKS;
     let marketListings = JSON.parse(localStorage.getItem('bm_dex_pc_market_v1')) || [];
 
@@ -2484,12 +2488,16 @@
           cards = data.vault_data.cards;
           binders = Array.isArray(data.vault_data.binders) ? data.vault_data.binders : DEFAULT_BINDERS;
           wishlist = Array.isArray(data.vault_data.wishlist) ? data.vault_data.wishlist : [];
+          wishLists = Array.isArray(data.vault_data.wishLists) ? data.vault_data.wishLists : wishLists;
+          activeWishListId = wishLists[0]?.id || 'default';
+          wishlist.forEach(w => { if (!w.listId) w.listId = 'default'; });
           decks = Array.isArray(data.vault_data.decks) ? data.vault_data.decks : [];
           marketListings = Array.isArray(data.vault_data.marketListings) ? data.vault_data.marketListings : [];
           keepOnlyMtg();
           localStorage.setItem('bm_dex_pc_cards_v2', JSON.stringify(cards));
           localStorage.setItem('bm_dex_pc_binders_v2', JSON.stringify(binders));
           localStorage.setItem('bm_dex_pc_wishlist_v1', JSON.stringify(wishlist));
+      localStorage.setItem('bm_dex_pc_wishlists_v1', JSON.stringify(wishLists));
           localStorage.setItem('bm_dex_pc_decks_v1', JSON.stringify(decks));
       localStorage.setItem('bm_dex_pc_market_v1', JSON.stringify(marketListings));
           localStorage.setItem('bm_dex_pc_market_v1', JSON.stringify(marketListings));
@@ -2507,7 +2515,7 @@
     async function pushVaultToSupabase() {
       if (!sb || !currentUser) return;
       updateCloudBadge('☁ Saving...');
-      const payload = { cards, binders, wishlist, decks, marketListings };
+      const payload = { cards, binders, wishlist, wishLists, decks, marketListings };
       const { error } = await sb
         .from('user_vaults')
         .upsert({
@@ -2524,10 +2532,16 @@
       }
     }
 
+    function isFoilFinish(finish) {
+      const f = String(finish || '').trim().toLowerCase();
+      return ['foil','traditional foil','etched foil'].includes(f);
+    }
+
     function saveState() {
       localStorage.setItem('bm_dex_pc_cards_v2', JSON.stringify(cards));
       localStorage.setItem('bm_dex_pc_binders_v2', JSON.stringify(binders));
       localStorage.setItem('bm_dex_pc_wishlist_v1', JSON.stringify(wishlist));
+      localStorage.setItem('bm_dex_pc_wishlists_v1', JSON.stringify(wishLists));
       localStorage.setItem('bm_dex_pc_decks_v1', JSON.stringify(decks));
 
       if (sb && currentUser) {
@@ -2667,7 +2681,7 @@
       activeTab = tab;
       hideDeckCardHoverTooltip();
       pendingSwapSlot = null;
-      ['collection', 'binders', 'decks', 'wishlist', 'market'].forEach(t => {
+      ['collection', 'search', 'binders', 'decks', 'wishlist', 'market'].forEach(t => {
         const viewEl = document.getElementById(`view-${t}`);
         if (viewEl) viewEl.classList.toggle('hidden', t !== tab);
         const nb = document.getElementById(`nav-${t}`);
@@ -2676,6 +2690,7 @@
         if (mb) mb.classList.toggle('active', t === tab);
       });
       if (tab === 'collection') { renderGameHubs(); renderCollection(); }
+      if (tab === 'search') document.getElementById('standaloneSearchInput')?.focus();
       if (tab === 'binders') { binderViewSubMode = 'library'; setBinderGameTab('all'); }
       if (tab === 'decks') { deckViewSubMode = 'library'; renderDeckView(); }
       if (tab === 'wishlist') renderWishListView();
@@ -2781,7 +2796,7 @@
       }
 
       grid.innerHTML = filtered.map(card => {
-        const isFoil = (card.finish || '').toLowerCase().includes('foil') || (card.finish || '').toLowerCase().includes('enchanted') || (card.finish || '').toLowerCase().includes('iconic') || (card.finish || '').toLowerCase().includes('holo');
+        const isFoil = isFoilFinish(card.finish);
         const langObj = getLanguageFlagObj(card.language || 'EN');
         const allocs = getCardAllocations(card);
         const fallbackImg = makeFallbackCardArt(card.game, card.name, card.setCode, card.number, card.rarity);
@@ -3174,16 +3189,21 @@
     // ==================== WISH LIST ====================
     function renderWishListView() {
       const q = (document.getElementById('wishLocalSearch')?.value || '').toLowerCase();
+      if (!wishLists.length) wishLists = [{id:'default',name:'Main Wish List'}];
+      if (!wishLists.some(l => l.id === activeWishListId)) activeWishListId = wishLists[0].id;
+      const listSelect = document.getElementById('wishListSelect');
+      if (listSelect) { listSelect.innerHTML = wishLists.map(l => `<option value="${l.id}">${escapeHtml(l.name)}</option>`).join(''); listSelect.value = activeWishListId; }
       populateGameVariantSelect('wishVariantFilter', wishFilterGame, true);
       const wVariant = document.getElementById('wishVariantFilter')?.value || 'all';
-      const filtered = wishlist.filter(w => {
+      const currentWishItems = wishlist.filter(w => (w.listId || 'default') === activeWishListId);
+      const filtered = currentWishItems.filter(w => {
         if (wishFilterGame !== 'all' && w.game !== wishFilterGame) return false;
         if (!cardMatchesGameVariant(w, wishFilterGame === 'all' ? w.game : wishFilterGame, wVariant)) return false;
         if (q && !w.name.toLowerCase().includes(q) && !w.setName.toLowerCase().includes(q) && !w.setCode.toLowerCase().includes(q)) return false;
         return true;
       });
-      const totalVal = wishlist.reduce((acc, w) => acc + getCardUnitPrice(w), 0);
-      document.getElementById('wishTotalBadge').textContent = `${wishlist.length} ${wishlist.length === 1 ? 'card' : 'cards'}`;
+      const totalVal = currentWishItems.reduce((acc, w) => acc + getCardUnitPrice(w), 0);
+      document.getElementById('wishTotalBadge').textContent = `${currentWishItems.length} ${currentWishItems.length === 1 ? 'card' : 'cards'}`;
       document.getElementById('wishStatsSub').textContent = `Total Market Value: €${totalVal.toFixed(2)} • Click "Acquired" to move straight into your Collection`;
       const grid = document.getElementById('wishListGrid');
       if (!filtered.length) {
@@ -3199,7 +3219,7 @@
         return `
           <div class="tcg-card" style="cursor:default;">
             <div style="width:100%;">
-              <div class="card-art-wrap foil-shimmer">
+              <div class="card-art-wrap ${isFoilFinish(item.finish) ? 'foil-shimmer' : ''}">
                 <img src="${item.image}" alt="${item.name}" loading="lazy" onerror="handleSmartCardImgError(this, '${makeFallbackCardArt(item.game, item.name, item.setCode, item.number, item.rarity)}')" />
                 ${hasDrop ? `<span class="drop-badge">↓ -${dropPct}% (€${(prevPrice - currPrice).toFixed(2)})</span>` : ''}
                 <span class="qty-badge badge-game ${meta.badgeCls}">${meta.short}</span>
@@ -3264,7 +3284,7 @@
           return `
             <div class="tcg-card" style="cursor:default;">
               <div style="width:100%;">
-                <div class="card-art-wrap foil-shimmer">
+                <div class="card-art-wrap ${isFoilFinish(item.finish) ? 'foil-shimmer' : ''}">
                   <img src="${item.image}" alt="${item.name}" loading="lazy" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
                   <div class="card-bottom-tags">
                     <span class="mini-tag">${item.rarity}</span>
@@ -3348,7 +3368,7 @@
           return `
             <div class="tcg-card" style="cursor:default; border-color:rgba(52, 211, 153, 0.45);">
               <div style="width:100%;">
-                <div class="card-art-wrap foil-shimmer">
+                <div class="card-art-wrap ${isFoilFinish(item.finish) ? 'foil-shimmer' : ''}">
                   <img src="${item.image}" alt="${item.name}" loading="lazy" onerror="handleSmartCardImgError(this, '${makeFallbackCardArt(item.game, item.name, item.setCode, item.number, item.rarity)}')" />
                   <span class="drop-badge">↓ -${pct}% (-€${diff.toFixed(2)})</span>
                   <span class="qty-badge badge-game ${meta.badgeCls}">${meta.short}</span>
@@ -3705,7 +3725,7 @@
       const finalImage = uploadedManualDataUrl || customUrl || makeFallbackCardArt(game, name, setCode, number, rarity);
 
       if (destination === 'wishlist') {
-        wishlist.unshift({ id: `w-${Date.now()}`, game, name, setName, setCode, number, rarity, finish, priceEur, prevPriceEur: priceEur, image: finalImage });
+        wishlist.unshift({ id: `w-${Date.now()}`, listId: activeWishListId, game, name, setName, setCode, number, rarity, finish, priceEur, prevPriceEur: priceEur, image: finalImage });
         saveState();
         updateMarketDropBadge();
         document.getElementById('liveSearchModal').classList.add('hidden');
@@ -3963,7 +3983,7 @@
 
     // ==================== BACKUP & RESTORE ====================
     function exportCollectionBackup() {
-      const payload = { app: 'BurningMana Dex', exportedAt: new Date().toISOString(), cards, binders, wishlist, decks, marketListings };
+      const payload = { app: 'BurningMana Dex', exportedAt: new Date().toISOString(), cards, binders, wishlist, wishLists, decks, marketListings };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -4511,6 +4531,34 @@
       reader.readAsDataURL(file);
     }
 
+    async function runStandaloneCardSearch() {
+      const q=(document.getElementById('standaloneSearchInput')?.value||'').trim(), finish=document.getElementById('standaloneSearchFinish')?.value||'all';
+      const status=document.getElementById('standaloneSearchStatus'), grid=document.getElementById('standaloneSearchResults');
+      if(!q){status.textContent='Enter a card name to search.';return;} status.textContent='Searching Scryfall…';grid.innerHTML='';
+      try {
+        const res=await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(q)}&unique=prints&order=released`);
+        if(!res.ok) throw new Error('No results found. Try another search.');
+        const data=await res.json(), items=[];
+        (data.data||[]).forEach(c=>{
+          const base={game:'mtg',apiSource:'scryfall',apiId:c.id,language:(c.lang||'en').toUpperCase(),name:c.printed_name||c.name,setName:c.set_name,setCode:(c.set||'').toUpperCase(),number:c.collector_number,rarity:c.rarity,typeLine:c.type_line||'',cmc:Number(c.cmc||0),artist:c.artist||'',image:c.image_uris?.normal||c.card_faces?.[0]?.image_uris?.normal||makeFallbackCardArt('mtg',c.name,(c.set||'').toUpperCase(),c.collector_number,c.rarity)};
+          if((finish==='all'||finish==='nonfoil')&&(c.finishes||[]).includes('nonfoil'))items.push({...base,finish:'Non-Foil',isFoilVersion:false});
+          if((finish==='all'||finish==='foil')&&(c.finishes||[]).some(x=>x==='foil'||x==='etched'))items.push({...base,finish:(c.finishes||[]).includes('foil')?'Traditional Foil':'Etched Foil',isFoilVersion:true});
+        });
+        window._standaloneSearchResults=items;
+        grid.innerHTML=items.map((x,i)=>`<article class="tcg-card" style="cursor:default;"><div class="card-art-wrap ${x.isFoilVersion?'foil-shimmer':''}"><img src="${x.image}" alt="${escapeHtml(x.name)}" loading="lazy"></div><strong style="font-size:13px;margin-top:8px;">${escapeHtml(x.name)}</strong><span class="ws-sub">${escapeHtml(x.setName)} · ${x.setCode} #${escapeHtml(x.number)} · ${x.finish}</span><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;"><button class="btn-secondary" data-standalone-add="collection" data-standalone-index="${i}">＋ Collection</button><button class="btn-neon" data-standalone-add="wishlist" data-standalone-index="${i}">★ Wish List</button></div></article>`).join('');
+        status.textContent=`${items.length} printings found. Cards remain search-only until you choose an action.`;
+      }catch(err){status.textContent=err.message||'Search failed.';}
+    }
+    function createWishList(){const name=prompt('Name your new Wish List:');if(!name||!name.trim())return;const l={id:`wl-${Date.now()}`,name:name.trim()};wishLists.push(l);activeWishListId=l.id;saveState();renderWishListView();}
+    function askDeckAssistant(){
+      const deck=decks.find(d=>d.id===activeDeckId);if(!deck)return;
+      const question=(document.getElementById('deckAssistantPrompt')?.value||'').trim(),entries=deck.entries||[];
+      const total=entries.reduce((n,e)=>n+Number(e.qty||0),0),lands=entries.filter(e=>/land/i.test(e.typeLine||e.name||'')).reduce((n,e)=>n+Number(e.qty||0),0);
+      const out=document.getElementById('deckAssistantResponse');
+      out.textContent=`Deck snapshot: ${total} cards and approximately ${lands} lands. ${question?`Your question: "${question}". `:''}Check the mana curve, establish a clear win condition, and balance ramp, card draw, interaction and threats. Use “AI Deck Feedback” for the detailed built-in evaluation. This assistant is currently rule-based; generative AI requires an API connection.`;
+      out.classList.remove('hidden');
+    }
+
     // ==================== EVENT WIRING ====================
     document.addEventListener('click', (e) => {
       const langTrig = e.target.closest('#detailLangTrigger');
@@ -4531,6 +4579,8 @@
         document.getElementById('detailLangMenu')?.classList.add('hidden');
       }
 
+      const standaloneAdd=e.target.closest('[data-standalone-add]');
+      if(standaloneAdd){const item=(window._standaloneSearchResults||[])[Number(standaloneAdd.dataset.standaloneIndex)];if(!item)return;window._lastSearchResults=[item];importApiCard(0,standaloneAdd.dataset.standaloneAdd);return;}
       const tabBtn = e.target.closest('[data-tab]');
       if (tabBtn) return switchTab(tabBtn.dataset.tab);
 
@@ -4619,7 +4669,7 @@
         if (!item) return;
         if (dest === 'wishlist') {
           wishlist.unshift({
-            id: `w-${Date.now()}`, game: item.game, apiSource: item.apiSource || '', apiId: item.apiId || '',
+            id: `w-${Date.now()}`, listId: activeWishListId, game: item.game, apiSource: item.apiSource || '', apiId: item.apiId || '',
             name: item.name, setName: item.setName, setCode: item.setCode, number: item.number,
             rarity: item.rarity, finish: 'Normal', priceEur: item.priceEur || 0, prevPriceEur: item.priceEur || 0, image: item.image
           });
@@ -5452,6 +5502,11 @@
       document.getElementById(id)?.addEventListener('change', renderMarketSalesLedger);
     });
 
+    document.getElementById('standaloneSearchBtn')?.addEventListener('click',runStandaloneCardSearch);
+    document.getElementById('standaloneSearchInput')?.addEventListener('keydown',e=>{if(e.key==='Enter')runStandaloneCardSearch();});
+    document.getElementById('createWishListBtn')?.addEventListener('click',createWishList);
+    document.getElementById('wishListSelect')?.addEventListener('change',e=>{activeWishListId=e.target.value;renderWishListView();});
+    document.getElementById('deckAssistantAskBtn')?.addEventListener('click',askDeckAssistant);
     function renderAll() {
       renderGameHubs();
       renderCollection();
