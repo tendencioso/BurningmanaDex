@@ -217,6 +217,14 @@
       display: flex; flex-direction: column; gap: 20px;
     }
 
+    
+    /* Collection Sub-tabs (Vault | Sold) */
+    .col-sub-tabs { display: inline-flex; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 4px; }
+    .col-sub-btn { padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; color: var(--text-muted); transition: 0.18s; display: inline-flex; align-items: center; gap: 6px; }
+    .col-sub-btn:hover { color: var(--text-main); }
+    .col-sub-btn.active { background: #272732; color: var(--neon); }
+    .col-sub-btn.active-sold { background: rgba(52, 211, 153, 0.16); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.35); }
+
     /* Game Vault Hubs */
     .game-hubs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
     .hub-card {
@@ -1163,6 +1171,15 @@
     <main>
       <!-- ==================== VIEW 1: COLLECTION ==================== -->
       <div id="view-collection" style="display:flex; flex-direction:column; gap:20px;">
+        <div class="binder-toolbar" style="padding:10px 14px;">
+          <div class="col-sub-tabs">
+            <button type="button" class="col-sub-btn active" id="colSubVaultBtn">📦 Vault (<span id="colSubVaultCount">0</span>)</button>
+            <button type="button" class="col-sub-btn" id="colSubSoldBtn">💸 Sold (<span id="colSubSoldCount">0</span>)</button>
+          </div>
+          <div class="mono" style="font-size:11px; color:var(--text-muted);" id="colSubTopSummary">Active Collection &amp; Sold History</div>
+        </div>
+
+        <div id="collectionVaultSubView" style="display:flex; flex-direction:column; gap:20px;">
         <section class="game-hubs" id="gameHubCards"></section>
 
         <section class="workspace-box">
@@ -1302,6 +1319,68 @@
             <strong class="mono" style="color:#fff; font-size:14px; margin-left:4px;" id="grandTotalValue">€0.00</strong>
           </div>
           <div class="mono" style="font-size:11px;" id="lastSyncText">Cardmarket EUR • Scryfall</div>
+        </div>
+        </div>
+
+        <!-- COLLECTION SUB-VIEW: SOLD CARDS -->
+        <div id="collectionSoldSubView" class="hidden" style="display:flex; flex-direction:column; gap:20px;">
+          <section class="game-hubs" id="soldHubCards"></section>
+
+          <section class="workspace-box">
+            <div class="workspace-header">
+              <div class="ws-left">
+                <div class="ws-icon" style="background:rgba(52, 211, 153, 0.14); color:var(--emerald); border:1px solid rgba(52, 211, 153, 0.4);">💸</div>
+                <div>
+                  <div class="ws-title">
+                    <span>Sold Cards Archive</span>
+                    <span class="badge-game" style="background:rgba(52, 211, 153, 0.14); color:var(--emerald); border:1px solid rgba(52, 211, 153, 0.4);" id="soldCountBadge">0 sold</span>
+                  </div>
+                  <div class="ws-sub" id="soldStatsSub">Cards removed from your active Vault upon sale • Full revenue &amp; profit history</div>
+                </div>
+              </div>
+              <div class="ws-actions">
+                <button type="button" class="btn-neon" id="openManualSoldBtn">+ Record Sale</button>
+              </div>
+            </div>
+
+            <div class="filter-bar">
+              <input type="text" id="soldSearchInput" class="input-dark search-grow" placeholder="Search sold cards, set, buyer or notes..." />
+              <div class="filter-right">
+                <select id="soldSortSelect" class="select-dark">
+                  <option value="recent">Most Recently Sold</option>
+                  <option value="price_desc">Highest Sale Price (€ ↓)</option>
+                  <option value="price_asc">Lowest Sale Price (€ ↑)</option>
+                  <option value="profit_desc">Highest Profit (€ ↓)</option>
+                  <option value="name_asc">Name (A → Z)</option>
+                </select>
+                <div class="toggle-group">
+                  <button type="button" class="toggle-opt active" id="soldModeGridBtn">Cards</button>
+                  <button type="button" class="toggle-opt" id="soldModeTableBtn">Ledger</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="soldCardsGrid" class="cards-grid"></div>
+
+            <div id="soldTableWrap" class="table-wrap hidden">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Card</th>
+                    <th>Set / No.</th>
+                    <th>Lang / Cond.</th>
+                    <th>Sold Date</th>
+                    <th class="text-right">Qty</th>
+                    <th class="text-right">Sold Unit</th>
+                    <th class="text-right">Total Received</th>
+                    <th class="text-right">Net Profit</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="soldTableBody"></tbody>
+              </table>
+            </div>
+          </section>
         </div>
       </div>
 
@@ -2460,6 +2539,97 @@
       </div>
     </div>
   </div>
+
+  <!-- MARK CARD AS SOLD / RECORD SALE MODAL -->
+  <div id="sellCardModal" class="modal-backdrop hidden">
+    <div class="modal-box sm">
+      <div class="modal-head">
+        <h3 style="font-size:16px; font-weight:800; color:var(--emerald);" id="sellModalTitle">💸 Mark Card as Sold</h3>
+        <button type="button" class="btn-secondary" data-close="sellCardModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="sellSourceCardId" />
+        <div id="sellCardSummaryBanner" style="display:flex; align-items:center; gap:10px; background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:10px;"></div>
+
+        <div id="sellManualFields" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Card Name *</label>
+              <input type="text" id="sellManualName" class="input-dark" placeholder="e.g. Sheoldred, the Apocalypse" />
+            </div>
+            <div class="form-group">
+              <label>Set Code &amp; No.</label>
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="sellManualSet" class="input-dark mono" style="width:75px;" placeholder="DMU" />
+                <input type="text" id="sellManualNum" class="input-dark mono" style="flex:1;" placeholder="107" />
+              </div>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Finish</label>
+              <select id="sellManualFinish" class="select-dark">
+                <option value="Non-Foil">Non-Foil</option>
+                <option value="Traditional Foil">Traditional Foil</option>
+                <option value="Etched Foil">Etched Foil</option>
+                <option value="Borderless / Extended">Borderless / Extended</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Cond. / Lang</label>
+              <div style="display:flex; gap:6px;">
+                <select id="sellManualCond" class="select-dark" style="flex:1;">
+                  <option value="MT">MT</option><option value="NM" selected>NM</option><option value="EX">EX</option><option value="GD">GD</option><option value="LP">LP</option>
+                </select>
+                <select id="sellManualLang" class="select-dark" style="flex:1;">
+                  <option value="EN" selected>EN</option><option value="PT">PT</option><option value="JP">JP</option><option value="ES">ES</option><option value="FR">FR</option><option value="DE">DE</option><option value="IT">IT</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Quantity Sold *</label>
+            <input type="number" id="sellQtyInput" class="input-dark mono" value="1" min="1" />
+          </div>
+          <div class="form-group">
+            <label>Sale Price per Card (€ EUR) *</label>
+            <input type="number" step="0.01" id="sellPriceInput" class="input-dark mono" placeholder="0.00" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Buy / Cost Basis per Card (€)</label>
+            <input type="number" step="0.01" id="sellCostInput" class="input-dark mono" value="0.00" />
+          </div>
+          <div class="form-group">
+            <label>Platform / Fees (€ total)</label>
+            <input type="number" step="0.01" id="sellFeeInput" class="input-dark mono" value="0.00" placeholder="e.g. 5% Cardmarket" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Sale Date</label>
+            <input type="date" id="sellDateInput" class="input-dark mono" />
+          </div>
+          <div class="form-group">
+            <label>Platform / Buyer (Optional)</label>
+            <input type="text" id="sellBuyerInput" class="input-dark" placeholder="e.g. Cardmarket, Local LGS..." />
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+          <button type="button" class="btn-secondary" data-close="sellCardModal">Cancel</button>
+          <button type="button" class="btn-neon" id="confirmSellCardBtn" style="background:var(--emerald); color:#09090b;">✓ Confirm Sale</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 <script type="module" src="./js/pokemon/pokemonApi.js"></script>
   <!-- ==================== POKÉMON ADD CARD MODAL ==================== -->
   <div id="pkmnAddModal" class="modal-backdrop hidden">
@@ -2998,6 +3168,9 @@
     let wishlist = JSON.parse(localStorage.getItem('bm_dex_pc_wishlist_v1')) || DEFAULT_WISHLIST;
     let decks = JSON.parse(localStorage.getItem('bm_dex_pc_decks_v1')) || DEFAULT_DECKS;
     let marketListings = JSON.parse(localStorage.getItem('bm_dex_pc_market_v1')) || [];
+    let soldCards = JSON.parse(localStorage.getItem('bm_dex_pc_sold_v1')) || [];
+    let collectionSubTab = 'vault';
+    let soldLayoutMode = 'grid';
     let communitySettings = JSON.parse(localStorage.getItem('bm_dex_pc_comm_settings_v1')) || { ...DEFAULT_COMMUNITY_SETTINGS };
     let communityProfiles = [];
     let activeWishListId = 'wl-default';
@@ -3023,7 +3196,8 @@
       wishlist = (wishlist || []).filter(isMtg);
       decks = (decks || []).filter(isMtg);
       marketListings = (marketListings || []).filter(isMtg);
-      [cards, binders, wishlist, decks, marketListings].forEach(list => list.forEach(x => { x.game = 'mtg'; }));
+      soldCards = (soldCards || []).filter(isMtg);
+      [cards, binders, wishlist, decks, marketListings, soldCards].forEach(list => list.forEach(x => { x.game = 'mtg'; }));
       ensureWishListsIntegrity();
     }
     keepOnlyMtg();
@@ -3359,6 +3533,7 @@
           wishlist = Array.isArray(data.vault_data.wishlist) ? data.vault_data.wishlist : [];
           decks = Array.isArray(data.vault_data.decks) ? data.vault_data.decks : [];
           marketListings = Array.isArray(data.vault_data.marketListings) ? data.vault_data.marketListings : [];
+          soldCards = Array.isArray(data.vault_data.soldCards) ? data.vault_data.soldCards : [];
           if (data.vault_data.communitySettings) {
             communitySettings = { ...DEFAULT_COMMUNITY_SETTINGS, ...data.vault_data.communitySettings };
           }
@@ -3369,6 +3544,7 @@
           localStorage.setItem('bm_dex_pc_wishlist_v1', JSON.stringify(wishlist));
           localStorage.setItem('bm_dex_pc_decks_v1', JSON.stringify(decks));
           localStorage.setItem('bm_dex_pc_market_v1', JSON.stringify(marketListings));
+          localStorage.setItem('bm_dex_pc_sold_v1', JSON.stringify(soldCards));
           localStorage.setItem('bm_dex_pc_comm_settings_v1', JSON.stringify(communitySettings));
           updateCloudBadge('☁ Cloud Synced');
           await pushCommunityProfileToSupabase(false);
@@ -3385,7 +3561,7 @@
     async function pushVaultToSupabase() {
       if (!sb || !currentUser) return;
       updateCloudBadge('☁ Saving...');
-      const payload = { cards, binders, wishlists, wishlist, decks, marketListings, communitySettings };
+      const payload = { cards, binders, wishlists, wishlist, decks, marketListings, soldCards, communitySettings };
       const { error } = await sb
         .from('user_vaults')
         .upsert({
@@ -3410,6 +3586,7 @@
       localStorage.setItem('bm_dex_pc_wishlist_v1', JSON.stringify(wishlist));
       localStorage.setItem('bm_dex_pc_decks_v1', JSON.stringify(decks));
       localStorage.setItem('bm_dex_pc_market_v1', JSON.stringify(marketListings));
+      localStorage.setItem('bm_dex_pc_sold_v1', JSON.stringify(soldCards));
       localStorage.setItem('bm_dex_pc_comm_settings_v1', JSON.stringify(communitySettings));
 
       if (sb && currentUser) {
@@ -3696,6 +3873,15 @@
       badgeEl.textContent = meta.subtitle;
       document.getElementById('activeGameStats').textContent = `${totalQty} cards • ${cards.length} unique printings • €${totalVal.toFixed(2)} (Cardmarket)`;
       document.getElementById('addForCurrentGameBtn').textContent = '+ Add Magic Card';
+
+      const soldTotalQty = soldCards.reduce((acc, s) => acc + Number(s.qty || 1), 0);
+      const soldTotalRev = soldCards.reduce((acc, s) => acc + (Number(s.soldPriceEur || 0) * Number(s.qty || 1)), 0);
+      const vaultCountEl = document.getElementById('colSubVaultCount');
+      const soldCountEl = document.getElementById('colSubSoldCount');
+      const topSumEl = document.getElementById('colSubTopSummary');
+      if (vaultCountEl) vaultCountEl.textContent = String(totalQty);
+      if (soldCountEl) soldCountEl.textContent = String(soldTotalQty);
+      if (topSumEl) topSumEl.textContent = `Vault: €${totalVal.toFixed(2)} • Sold Revenue: €${soldTotalRev.toFixed(2)}`;
     }
 
     function setLayoutMode(mode) {
@@ -3870,6 +4056,335 @@
       }).join('');
 
       renderCollectionSections();
+    }
+
+    
+    // ==================== COLLECTION SOLD SUB-TAB & SALE WORKFLOW ====================
+    function setCollectionSubTab(sub) {
+      collectionSubTab = sub;
+      const vaultBtn = document.getElementById('colSubVaultBtn');
+      const soldBtn = document.getElementById('colSubSoldBtn');
+      const vaultView = document.getElementById('collectionVaultSubView');
+      const soldView = document.getElementById('collectionSoldSubView');
+
+      if (vaultBtn) vaultBtn.classList.toggle('active', sub === 'vault');
+      if (soldBtn) {
+        soldBtn.classList.toggle('active', sub === 'sold');
+        soldBtn.classList.toggle('active-sold', sub === 'sold');
+      }
+      if (vaultView) vaultView.classList.toggle('hidden', sub !== 'vault');
+      if (soldView) soldView.classList.toggle('hidden', sub !== 'sold');
+
+      if (sub === 'sold') renderSoldView();
+      else { renderGameHubs(); renderCollection(); }
+    }
+
+    function setSoldLayoutMode(mode) {
+      soldLayoutMode = mode;
+      document.getElementById('soldModeGridBtn')?.classList.toggle('active', mode === 'grid');
+      document.getElementById('soldModeTableBtn')?.classList.toggle('active', mode === 'table');
+      document.getElementById('soldCardsGrid')?.classList.toggle('hidden', mode !== 'grid');
+      document.getElementById('soldTableWrap')?.classList.toggle('hidden', mode !== 'table');
+      renderSoldView();
+    }
+
+    function openSellCardModal(cardId = null) {
+      const card = cardId ? cards.find(c => c.id === cardId) : null;
+      document.getElementById('sellSourceCardId').value = card ? card.id : '';
+      const banner = document.getElementById('sellCardSummaryBanner');
+      const manualBox = document.getElementById('sellManualFields');
+      const qtyInput = document.getElementById('sellQtyInput');
+      const priceInput = document.getElementById('sellPriceInput');
+      const costInput = document.getElementById('sellCostInput');
+      const feeInput = document.getElementById('sellFeeInput');
+      const dateInput = document.getElementById('sellDateInput');
+      const buyerInput = document.getElementById('sellBuyerInput');
+
+      dateInput.value = new Date().toISOString().slice(0, 10);
+      buyerInput.value = '';
+      costInput.value = '0.00';
+
+      if (card) {
+        document.getElementById('sellModalTitle').textContent = '💸 Mark Card as Sold';
+        manualBox.classList.add('hidden');
+        banner.classList.remove('hidden');
+        const fallbackImg = makeFallbackCardArt(card.game, card.name, card.setCode, card.number, card.rarity);
+        banner.innerHTML = `
+          <img src="${card.image}" style="width:42px; height:58px; border-radius:6px; object-fit:cover;" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:13px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${card.name}</div>
+            <div class="mono" style="font-size:11px; color:var(--text-muted);">${card.setCode} #${card.number} • ${card.finish || 'Non-Foil'} • ${card.condition || 'NM'}/${card.language || 'EN'}</div>
+            <div class="mono" style="font-size:11px; color:var(--neon);">In Vault: ×${card.qty} • Est. €${Number(card.priceEur || 0).toFixed(2)}</div>
+          </div>
+        `;
+        qtyInput.max = String(card.qty);
+        qtyInput.value = '1';
+        const unitP = Number(card.priceEur || 0);
+        priceInput.value = unitP.toFixed(2);
+        feeInput.value = (unitP * 0.05).toFixed(2);
+      } else {
+        document.getElementById('sellModalTitle').textContent = '💸 Record External Sale';
+        banner.classList.add('hidden');
+        manualBox.classList.remove('hidden');
+        document.getElementById('sellManualName').value = '';
+        document.getElementById('sellManualSet').value = '';
+        document.getElementById('sellManualNum').value = '';
+        qtyInput.removeAttribute('max');
+        qtyInput.value = '1';
+        priceInput.value = '';
+        feeInput.value = '0.00';
+      }
+
+      document.getElementById('sellCardModal').classList.remove('hidden');
+    }
+
+    function confirmSellCard() {
+      const sourceId = document.getElementById('sellSourceCardId').value;
+      const qtySold = Math.max(1, parseInt(document.getElementById('sellQtyInput').value || '1', 10));
+      const soldPriceEur = parseFloat(document.getElementById('sellPriceInput').value);
+      if (isNaN(soldPriceEur) || soldPriceEur < 0) {
+        alert('Please enter a valid sale price (€).');
+        return;
+      }
+      const buyCostEur = parseFloat(document.getElementById('sellCostInput').value || '0') || 0;
+      const feeEur = parseFloat(document.getElementById('sellFeeInput').value || '0') || 0;
+      const soldDate = document.getElementById('sellDateInput').value || new Date().toISOString().slice(0, 10);
+      const buyerNote = document.getElementById('sellBuyerInput').value.trim();
+
+      if (sourceId) {
+        const cardIdx = cards.findIndex(c => c.id === sourceId);
+        if (cardIdx === -1) return;
+        const card = cards[cardIdx];
+        const actualQty = Math.min(qtySold, Number(card.qty || 1));
+
+        soldCards.unshift({
+          id: `sold-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+          game: card.game || 'mtg',
+          apiSource: card.apiSource || 'manual',
+          apiId: card.apiId || '',
+          name: card.name,
+          setName: card.setName,
+          setCode: card.setCode,
+          number: card.number,
+          rarity: card.rarity,
+          finish: card.finish || 'Non-Foil',
+          language: card.language || 'EN',
+          condition: card.condition || 'NM',
+          qty: actualQty,
+          soldPriceEur,
+          buyCostEur,
+          feeEur,
+          marketRefEur: Number(card.priceEur || 0),
+          soldDate,
+          buyerNote,
+          typeLine: card.typeLine || '',
+          cmc: Number(card.cmc || 0),
+          artist: card.artist || '',
+          image: card.image
+        });
+
+        if (actualQty >= Number(card.qty || 1)) {
+          const cid = card.id;
+          cards.splice(cardIdx, 1);
+          binders.forEach(b => {
+            if (b.slots) Object.keys(b.slots).forEach(k => { if (b.slots[k] === cid) delete b.slots[k]; });
+          });
+        } else {
+          card.qty = Number(card.qty) - actualQty;
+        }
+      } else {
+        const name = document.getElementById('sellManualName').value.trim();
+        if (!name) { alert('Please enter the Card Name.'); return; }
+        const setCode = (document.getElementById('sellManualSet').value.trim() || 'MTG').toUpperCase();
+        const number = document.getElementById('sellManualNum').value.trim() || '1';
+        const finish = document.getElementById('sellManualFinish').value || 'Non-Foil';
+        const condition = document.getElementById('sellManualCond').value || 'NM';
+        const language = document.getElementById('sellManualLang').value || 'EN';
+
+        soldCards.unshift({
+          id: `sold-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+          game: 'mtg',
+          apiSource: 'manual',
+          apiId: '',
+          name,
+          setName: setCode,
+          setCode,
+          number,
+          rarity: 'Rare',
+          finish,
+          language,
+          condition,
+          qty: qtySold,
+          soldPriceEur,
+          buyCostEur,
+          feeEur,
+          marketRefEur: soldPriceEur,
+          soldDate,
+          buyerNote,
+          image: makeFallbackCardArt('mtg', name, setCode, number, 'Sold')
+        });
+      }
+
+      saveState();
+      closeModal('sellCardModal');
+      renderGameHubs();
+      renderCollection();
+      renderSoldView();
+    }
+
+    function restoreSoldCardToVault(soldId) {
+      const idx = soldCards.findIndex(s => s.id === soldId);
+      if (idx === -1) return;
+      const item = soldCards[idx];
+      addCardToCollection({
+        game: item.game || 'mtg',
+        apiSource: item.apiSource || 'manual',
+        apiId: item.apiId || '',
+        name: item.name,
+        setName: item.setName || item.setCode,
+        setCode: item.setCode,
+        number: item.number,
+        rarity: item.rarity || 'Rare',
+        finish: item.finish || 'Non-Foil',
+        language: item.language || 'EN',
+        condition: item.condition || 'NM',
+        priceEur: Number(item.marketRefEur || item.soldPriceEur || 0),
+        typeLine: item.typeLine || '',
+        cmc: Number(item.cmc || 0),
+        artist: item.artist || '',
+        notes: item.buyerNote ? `Restored from Sold (${item.buyerNote})` : '',
+        image: item.image
+      });
+      if (Number(item.qty || 1) > 1) {
+        const added = cards.find(c => c.name === item.name && c.setCode === item.setCode && c.number === item.number && (c.finish || 'Non-Foil') === (item.finish || 'Non-Foil'));
+        if (added) added.qty += (Number(item.qty) - 1);
+      }
+      soldCards.splice(idx, 1);
+      saveState();
+      renderGameHubs();
+      renderSoldView();
+      alert(`Restored ${item.qty}× "${item.name}" back into your active Vault!`);
+    }
+
+    function renderSoldView() {
+      const totalSoldUnits = soldCards.reduce((s, x) => s + Number(x.qty || 1), 0);
+      const grossRev = soldCards.reduce((s, x) => s + (Number(x.soldPriceEur || 0) * Number(x.qty || 1)), 0);
+      const totalFeesAndCost = soldCards.reduce((s, x) => s + Number(x.feeEur || 0) + (Number(x.buyCostEur || 0) * Number(x.qty || 1)), 0);
+      const netProfit = grossRev - totalFeesAndCost;
+      const avgSale = totalSoldUnits > 0 ? (grossRev / totalSoldUnits) : 0;
+
+      const tile = (title, value, sub, valStyle = '') => `
+        <div class="hub-card mtg" style="opacity:1; cursor:default; border-color:rgba(52, 211, 153, 0.35);">
+          <div class="hub-top"><span class="hub-title" style="font-size:12px; color:var(--text-muted);">${title}</span></div>
+          <div class="hub-mid"><span class="hub-value" style="${valStyle}">${value}</span></div>
+          <div class="hub-bot"><span>${sub}</span></div>
+        </div>`;
+
+      const hubEl = document.getElementById('soldHubCards');
+      if (hubEl) {
+        hubEl.innerHTML =
+          tile('Total Sales Revenue', `€${grossRev.toFixed(2)}`, 'Gross cash collected', 'color:var(--emerald);') +
+          tile('Net Profit', `${netProfit >= 0 ? '+' : ''}€${netProfit.toFixed(2)}`, 'After fees & buy cost', `color:${netProfit >= 0 ? 'var(--neon)' : 'var(--danger)'};`) +
+          tile('Cards Sold', String(totalSoldUnits), `${soldCards.length} completed sale(s)`) +
+          tile('Avg. Sale Price', `€${avgSale.toFixed(2)}`, 'Per card sold');
+      }
+
+      document.getElementById('soldCountBadge').textContent = `${totalSoldUnits} sold`;
+      document.getElementById('soldStatsSub').textContent = `${totalSoldUnits} card(s) sold • Gross: €${grossRev.toFixed(2)} • Net Profit: €${netProfit.toFixed(2)}`;
+
+      const q = (document.getElementById('soldSearchInput')?.value || '').toLowerCase().trim();
+      const sortMode = document.getElementById('soldSortSelect')?.value || 'recent';
+
+      let filtered = soldCards.filter(s => {
+        if (!q) return true;
+        return (s.name || '').toLowerCase().includes(q) ||
+               (s.setName || '').toLowerCase().includes(q) ||
+               (s.setCode || '').toLowerCase().includes(q) ||
+               (s.buyerNote || '').toLowerCase().includes(q);
+      });
+
+      if (sortMode === 'price_desc') filtered.sort((a, b) => Number(b.soldPriceEur || 0) - Number(a.soldPriceEur || 0));
+      else if (sortMode === 'price_asc') filtered.sort((a, b) => Number(a.soldPriceEur || 0) - Number(b.soldPriceEur || 0));
+      else if (sortMode === 'profit_desc') {
+        const prof = x => (Number(x.soldPriceEur || 0) * Number(x.qty || 1)) - Number(x.feeEur || 0) - (Number(x.buyCostEur || 0) * Number(x.qty || 1));
+        filtered.sort((a, b) => prof(b) - prof(a));
+      } else if (sortMode === 'name_asc') filtered.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+
+      const grid = document.getElementById('soldCardsGrid');
+      const tbody = document.getElementById('soldTableBody');
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 12px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">No sold cards recorded yet. Open any card in your Vault and click <strong>💸 Mark Sold</strong> to move it here!</div>`;
+        tbody.innerHTML = '';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const fx = getCardVisualFinishFX(item.finish);
+        const langObj = getLanguageFlagObj(item.language || 'EN');
+        const fallbackImg = makeFallbackCardArt(item.game || 'mtg', item.name, item.setCode, item.number, item.rarity);
+        const totalLine = Number(item.soldPriceEur || 0) * Number(item.qty || 1);
+        const netLine = totalLine - Number(item.feeEur || 0) - (Number(item.buyCostEur || 0) * Number(item.qty || 1));
+
+        return `
+          <div class="tcg-card" style="cursor:default; border-color:rgba(52, 211, 153, 0.35);">
+            <div style="width:100%;">
+              <div class="card-art-wrap ${fx.foilClass}">
+                <img src="${item.image}" alt="${item.name}" loading="lazy" style="filter:saturate(0.88);" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
+                <span class="lang-flag-pill" title="Language: ${langObj.label}">${langObj.svg}</span>
+                <span class="qty-badge" style="background:rgba(6, 78, 59, 0.92); color:var(--emerald); border-color:rgba(52, 211, 153, 0.55);">SOLD ×${item.qty}</span>
+                ${fx.badgeText ? `<span class="foil-pill-badge ${fx.badgeClass}">${fx.badgeText}</span>` : ''}
+                <div class="card-bottom-tags">
+                  <span class="mini-tag">${item.soldDate || 'Sold'}</span>
+                  <span class="mini-tag neon">${item.setCode} #${item.number}</span>
+                </div>
+              </div>
+              <div class="card-meta">
+                <div class="card-name" title="${item.name}">${item.name}</div>
+                <div class="card-set">${item.setName}${item.buyerNote ? ' • ' + item.buyerNote : ''}</div>
+                <div class="card-alloc-row">
+                  <span class="alloc-pill" style="background:rgba(52,211,153,0.12); color:var(--emerald); border-color:rgba(52,211,153,0.35);">Net: ${netLine >= 0 ? '+' : ''}€${netLine.toFixed(2)}</span>
+                </div>
+              </div>
+            </div>
+            <div class="card-footer" style="width:100%;">
+              <span class="card-price" style="color:var(--emerald);">€${totalLine.toFixed(2)}</span>
+              <div style="display:flex; gap:5px;">
+                <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:10.5px;" data-restore-sold="${item.id}" title="Undo sale & return card to Vault">↩ Undo</button>
+                <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:10.5px; color:var(--danger);" data-delete-sold="${item.id}" title="Delete sale record">✕</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      tbody.innerHTML = filtered.map(item => {
+        const langObj = getLanguageFlagObj(item.language || 'EN');
+        const fallbackImg = makeFallbackCardArt(item.game || 'mtg', item.name, item.setCode, item.number, item.rarity);
+        const unit = Number(item.soldPriceEur || 0);
+        const qty = Number(item.qty || 1);
+        const totalLine = unit * qty;
+        const netLine = totalLine - Number(item.feeEur || 0) - (Number(item.buyCostEur || 0) * qty);
+
+        return `
+          <tr>
+            <td><div class="td-card"><img src="${item.image}" class="td-thumb" onerror="handleSmartCardImgError(this, '${fallbackImg}')" /><div><div>${item.name}</div><div style="font-size:10px; color:var(--text-dim); font-weight:400;">${item.finish || 'Non-Foil'}${item.buyerNote ? ' • ' + item.buyerNote : ''}</div></div></div></td>
+            <td style="color:var(--text-muted);">${item.setCode} #${item.number}</td>
+            <td><span style="display:inline-flex; align-items:center; gap:6px;">${langObj.svg} <span class="mono">${item.condition || 'NM'}</span></span></td>
+            <td class="mono" style="color:var(--text-muted);">${item.soldDate || '—'}</td>
+            <td class="text-right mono" style="font-weight:700;">${qty}</td>
+            <td class="text-right mono" style="color:var(--text-muted);">€${unit.toFixed(2)}</td>
+            <td class="text-right mono" style="font-weight:800; color:var(--emerald);">€${totalLine.toFixed(2)}</td>
+            <td class="text-right mono" style="font-weight:700; color:${netLine >= 0 ? 'var(--neon)' : 'var(--danger)'};">${netLine >= 0 ? '+' : ''}€${netLine.toFixed(2)}</td>
+            <td class="text-right">
+              <div style="display:inline-flex; gap:5px;">
+                <button type="button" class="mkt-action-btn" data-restore-sold="${item.id}" title="Undo sale & return to Vault">↩ Undo</button>
+                <button type="button" class="mkt-action-btn del" data-delete-sold="${item.id}" title="Delete record">✕</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     // ==================== COMMUNITY HUB RENDERING ====================
@@ -5979,9 +6494,10 @@
             </div>
 
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px; flex-wrap:wrap;">
-              <div style="display:flex; gap:6px;">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button class="btn-secondary" style="color:var(--danger);" data-delete-card="${card.id}">Delete</button>
-                <button class="btn-secondary" style="color:var(--neon);" data-list-sale-card="${card.id}">🏷️ List for Sale</button>
+                <button class="btn-secondary" style="color:var(--neon);" data-list-sale-card="${card.id}">🏷️ List</button>
+                <button class="btn-secondary" style="color:var(--emerald); border-color:rgba(52, 211, 153, 0.4);" data-sell-card="${card.id}">💸 Mark Sold</button>
               </div>
               <button class="btn-neon" data-save-detail="${card.id}">Save Changes</button>
             </div>
@@ -6267,6 +6783,7 @@
         wishlist,
         decks,
         marketListings,
+        soldCards,
         communitySettings
       };
       const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json' });
@@ -6299,6 +6816,7 @@
           wishlist = Array.isArray(parsed.wishlist) ? parsed.wishlist : [];
           decks = Array.isArray(parsed.decks) ? parsed.decks : [];
           marketListings = Array.isArray(parsed.marketListings) ? parsed.marketListings : [];
+          soldCards = Array.isArray(parsed.soldCards) ? parsed.soldCards : [];
           if (parsed.communitySettings) {
             communitySettings = { ...DEFAULT_COMMUNITY_SETTINGS, ...parsed.communitySettings };
           }
@@ -6319,6 +6837,7 @@
       ensureWishListsIntegrity();
       renderGameHubs();
       renderCollection();
+      if (collectionSubTab === 'sold') renderSoldView();
       updateMarketDropBadge();
       updateCommunityMatchBadge();
       if (activeTab === 'search') syncPageSearchWishListDropdown();
@@ -6339,6 +6858,17 @@
       importCollectionBackup(e.target.files[0]);
       e.target.value = '';
     });
+
+    
+    // Collection Sub-Tabs (Vault | Sold) Events
+    document.getElementById('colSubVaultBtn')?.addEventListener('click', () => setCollectionSubTab('vault'));
+    document.getElementById('colSubSoldBtn')?.addEventListener('click', () => setCollectionSubTab('sold'));
+    document.getElementById('openManualSoldBtn')?.addEventListener('click', () => openSellCardModal(null));
+    document.getElementById('confirmSellCardBtn')?.addEventListener('click', confirmSellCard);
+    document.getElementById('soldSearchInput')?.addEventListener('input', renderSoldView);
+    document.getElementById('soldSortSelect')?.addEventListener('change', renderSoldView);
+    document.getElementById('soldModeGridBtn')?.addEventListener('click', () => setSoldLayoutMode('grid'));
+    document.getElementById('soldModeTableBtn')?.addEventListener('click', () => setSoldLayoutMode('table'));
 
     // Community Tab Events
     document.getElementById('refreshCommunityBtn').addEventListener('click', fetchCommunityProfiles);
@@ -7151,6 +7681,31 @@
           saveState();
           renderDeckView();
         }
+        return;
+      }
+
+      
+      const sellCardBtn = e.target.closest('[data-sell-card]');
+      if (sellCardBtn) {
+        const cid = sellCardBtn.dataset.sellCard;
+        closeModal('cardDetailModal');
+        openSellCardModal(cid);
+        return;
+      }
+
+      const restoreSoldBtn = e.target.closest('[data-restore-sold]');
+      if (restoreSoldBtn) {
+        restoreSoldCardToVault(restoreSoldBtn.dataset.restoreSold);
+        return;
+      }
+
+      const delSoldBtn = e.target.closest('[data-delete-sold]');
+      if (delSoldBtn) {
+        if (!confirm('Permanently delete this sale record?')) return;
+        soldCards = soldCards.filter(s => s.id !== delSoldBtn.dataset.deleteSold);
+        saveState();
+        renderGameHubs();
+        renderSoldView();
         return;
       }
 
