@@ -295,25 +295,7 @@
       background: rgba(255,255,255,0.08);
     }
 
-    /* Collection Horizontal Row vs Expanded Grid */
-    .cards-horizontal-row {
-      display: flex;
-      gap: 14px;
-      overflow-x: auto;
-      padding: 4px 2px 12px 2px;
-      scroll-behavior: smooth;
-      scrollbar-width: thin;
-      scrollbar-color: #3f3f50 var(--bg-input);
-    }
-    .cards-horizontal-row::-webkit-scrollbar { height: 7px; }
-    .cards-horizontal-row::-webkit-scrollbar-track { background: var(--bg-input); border-radius: 999px; }
-    .cards-horizontal-row::-webkit-scrollbar-thumb { background: #32323f; border-radius: 999px; }
-    .cards-horizontal-row::-webkit-scrollbar-thumb:hover { background: var(--neon); }
-    .cards-horizontal-row .tcg-card {
-      flex: 0 0 205px;
-      width: 205px;
-    }
-
+    /* Collection grid (paginated with Show more) */
     .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 14px; }
     .tcg-card {
       text-align: left; background: var(--bg-card); border: 1px solid var(--border);
@@ -1231,10 +1213,11 @@
             </div>
           </div>
 
-          <div id="collectionGrid" class="cards-horizontal-row"></div>
+          <div id="collectionGrid" class="cards-grid"></div>
 
-          <div id="collectionSeeMoreWrap" style="display:flex; justify-content:center; align-items:center; padding-top:2px;">
-            <button type="button" class="btn-secondary" id="toggleCollectionExpandBtn" style="color:var(--neon); border-color:var(--neon-border); padding:8px 20px;">See more ↓</button>
+          <div id="collectionSeeMoreWrap" style="display:flex; justify-content:center; align-items:center; gap:10px; padding-top:2px;">
+            <button type="button" class="btn-secondary" id="toggleCollectionExpandBtn" style="color:var(--neon); border-color:var(--neon-border); padding:8px 20px;">Show more ↓</button>
+            <button type="button" class="btn-secondary hidden" id="collectionShowLessBtn" style="padding:8px 20px;">Show less ↑</button>
           </div>
 
           <div id="collectionTableWrap" class="table-wrap hidden">
@@ -1252,6 +1235,63 @@
               </thead>
               <tbody id="collectionTableBody"></tbody>
             </table>
+          </div>
+        </section>
+
+
+        <section class="workspace-box" id="colSec-top">
+          <div class="workspace-header">
+            <div class="ws-left">
+              <div class="ws-icon" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">🏆</div>
+              <div>
+                <div class="ws-title">
+                  <span>Top 10 Most Valuable</span>
+                  <span class="badge-game" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);" id="colSec-top-count">0</span>
+                </div>
+                <div class="ws-sub">Your 10 most expensive cards (by unit price)</div>
+              </div>
+            </div>
+          </div>
+          <div id="colSec-top-grid" class="cards-grid"></div>
+        </section>
+
+        <section class="workspace-box" id="colSec-rare">
+          <div class="workspace-header">
+            <div class="ws-left">
+              <div class="ws-icon" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">💎</div>
+              <div>
+                <div class="ws-title">
+                  <span>Rare Cards</span>
+                  <span class="badge-game" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);" id="colSec-rare-count">0</span>
+                </div>
+                <div class="ws-sub">Only Rare &amp; Mythic Rare cards from your collection, most valuable first</div>
+              </div>
+            </div>
+          </div>
+          <div id="colSec-rare-grid" class="cards-grid"></div>
+          <div id="colSec-rare-wrap" class="hidden" style="display:flex; justify-content:center; align-items:center; gap:10px; padding-top:2px;">
+            <button type="button" class="btn-secondary" id="colSec-rare-more" data-col-more="rare" style="color:var(--neon); border-color:var(--neon-border); padding:8px 20px;">Show more ↓</button>
+            <button type="button" class="btn-secondary hidden" id="colSec-rare-less" data-col-less="rare" style="padding:8px 20px;">Show less ↑</button>
+          </div>
+        </section>
+
+        <section class="workspace-box" id="colSec-foil">
+          <div class="workspace-header">
+            <div class="ws-left">
+              <div class="ws-icon" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">✨</div>
+              <div>
+                <div class="ws-title">
+                  <span>Foil Cards</span>
+                  <span class="badge-game" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);" id="colSec-foil-count">0</span>
+                </div>
+                <div class="ws-sub">Only foil / etched / special-finish cards from your collection, most valuable first</div>
+              </div>
+            </div>
+          </div>
+          <div id="colSec-foil-grid" class="cards-grid"></div>
+          <div id="colSec-foil-wrap" class="hidden" style="display:flex; justify-content:center; align-items:center; gap:10px; padding-top:2px;">
+            <button type="button" class="btn-secondary" id="colSec-foil-more" data-col-more="foil" style="color:var(--neon); border-color:var(--neon-border); padding:8px 20px;">Show more ↓</button>
+            <button type="button" class="btn-secondary hidden" id="colSec-foil-less" data-col-less="foil" style="padding:8px 20px;">Show less ↑</button>
           </div>
         </section>
 
@@ -1674,20 +1714,52 @@
                   <div class="ws-title">
                     <span>Market Movers &amp; Highlights</span>
                   </div>
-                  <div class="ws-sub">Browse live high-demand chase cards, staples &amp; recent releases</div>
+                  <div class="ws-sub">Live high-demand chase cards, staples &amp; recent releases, split into separate sections below</div>
                 </div>
               </div>
               <div class="filter-right">
-                <select id="marketFeedCategory" class="select-dark">
-                  <option value="chase">Top Chase / Alt-Arts</option>
-                  <option value="staples">High-Demand / Staples</option>
-                  <option value="recent">Recent Releases</option>
-                </select>
                 <button type="button" class="btn-secondary" id="refreshMarketFeedBtn">↻ Refresh Feed</button>
               </div>
             </div>
+          </section>
 
-            <div id="marketMoversGrid" class="cards-grid"></div>
+          <section class="workspace-box" id="marketSection-chase">
+            <div class="workspace-header">
+              <div class="ws-left">
+                <div class="ws-icon" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">🔥</div>
+                <div>
+                  <div class="ws-title"><span>Top Chase / Alt-Arts</span></div>
+                  <div class="ws-sub">The most expensive chase cards and alternate arts right now</div>
+                </div>
+              </div>
+            </div>
+            <div id="marketGrid-chase" class="cards-grid"></div>
+          </section>
+
+          <section class="workspace-box" id="marketSection-staples">
+            <div class="workspace-header">
+              <div class="ws-left">
+                <div class="ws-icon" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">⭐</div>
+                <div>
+                  <div class="ws-title"><span>High-Demand / Staples</span></div>
+                  <div class="ws-sub">Commander staples with strong demand</div>
+                </div>
+              </div>
+            </div>
+            <div id="marketGrid-staples" class="cards-grid"></div>
+          </section>
+
+          <section class="workspace-box" id="marketSection-recent">
+            <div class="workspace-header">
+              <div class="ws-left">
+                <div class="ws-icon" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">🆕</div>
+                <div>
+                  <div class="ws-title"><span>Recent Releases</span></div>
+                  <div class="ws-sub">Latest mythic rares from recent sets</div>
+                </div>
+              </div>
+            </div>
+            <div id="marketGrid-recent" class="cards-grid"></div>
           </section>
 
           <section class="workspace-box">
@@ -2868,7 +2940,10 @@
 
     let activeTab = 'collection';
     let activeGame = 'mtg';
-    let collectionExpanded = false;
+    const COLLECTION_PAGE_SIZE = 10;
+    let collectionVisibleCount = COLLECTION_PAGE_SIZE;
+    let collectionFilterSig = '';
+    const collectionSectionVisible = { rare: COLLECTION_PAGE_SIZE, foil: COLLECTION_PAGE_SIZE };
     let collectionLooseOnly = false;
     let collectionTradeOnly = false;
     let apiQuickFinishFilter = 'all';
@@ -2888,7 +2963,13 @@
     let selectedNewGridSize = 3;
     let uploadedManualDataUrl = '';
     let marketActiveGame = 'mtg';
-    let marketFeedItems = [];
+    const MARKET_FEED_DEFS = {
+      chase:   { query: 'eur>=25 -is:digital' },
+      staples: { query: 'f:commander eur>=8 -is:digital' },
+      recent:  { query: 'year>=2025 r:mythic -is:digital' }
+    };
+    let marketFeeds = { chase: [], staples: [], recent: [] };
+    let marketFeedLoading = false;
     let suggestedShuffleSeed = 0;
 
     const DEFAULT_CARDS = [
@@ -3575,7 +3656,7 @@
 
     function selectHomeGame(gameId) {
       activeGame = gameId;
-      collectionExpanded = false;
+      collectionVisibleCount = COLLECTION_PAGE_SIZE;
       document.getElementById('localSearch').value = '';
       populateGameVariantSelect('localVariantFilter', activeGame, false);
       renderGameHubs();
@@ -3627,6 +3708,92 @@
       renderCollection();
     }
 
+    function renderCollectionCardHTML(card) {
+      const fx = getCardVisualFinishFX(card.finish);
+      const langObj = getLanguageFlagObj(card.language || 'EN');
+      const allocs = getCardAllocations(card);
+      const fallbackImg = makeFallbackCardArt(card.game, card.name, card.setCode, card.number, card.rarity);
+
+      const allocHTML = allocs.length
+        ? allocs.slice(0, 2).map(a => `<span class="alloc-pill ${a.type === 'deck' ? 'deck' : (a.type === 'trade' ? 'trade' : '')}">${a.label}</span>`).join('')
+        : `<span class="alloc-pill loose">Unassigned</span>`;
+
+      return `
+        <div class="tcg-card" data-open-card="${card.id}">
+          <div style="width:100%;">
+            <div class="card-art-wrap ${fx.foilClass}">
+              <img src="${card.image}" alt="${card.name}" loading="lazy" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
+              <span class="lang-flag-pill" title="Language: ${langObj.label}">${langObj.svg}</span>
+              <span class="qty-badge">×${card.qty}</span>
+              ${fx.badgeText ? `<span class="foil-pill-badge ${fx.badgeClass}">${fx.badgeText}</span>` : ''}
+              <div class="card-bottom-tags">
+                <span class="mini-tag">${card.finish || card.condition}</span>
+                <span class="mini-tag neon">${card.setCode} #${card.number}</span>
+              </div>
+            </div>
+            <div class="card-meta">
+              <div class="card-name" title="${card.name}">${card.name}</div>
+              <div class="card-set">${card.setName}</div>
+              <div class="card-alloc-row">${allocHTML}</div>
+            </div>
+          </div>
+          <div class="card-footer" style="width:100%;">
+            <div class="quick-qty-bar" onclick="event.stopPropagation();">
+              <button type="button" class="quick-qty-btn" data-quick-qty="${card.id}" data-delta="-1" title="Decrease quantity">−</button>
+              <span class="mono" style="font-size:11px; font-weight:800; padding:0 4px;">${card.qty}</span>
+              <button type="button" class="quick-qty-btn" data-quick-qty="${card.id}" data-delta="1" title="Increase quantity">+</button>
+            </div>
+            <span class="card-price">${formatMoney(card.priceEur)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function isRareCard(card) {
+      return /(rare|mythic)/i.test(String(card.rarity || ''));
+    }
+
+    // Fills one of the extra collection sections (Top 10 / Rare / Foil)
+    function fillCollectionSection(key, list, emptyText, pageSize) {
+      const grid = document.getElementById(`colSec-${key}-grid`);
+      const countEl = document.getElementById(`colSec-${key}-count`);
+      if (!grid) return;
+      const wrap = document.getElementById(`colSec-${key}-wrap`);
+      const moreBtn = document.getElementById(`colSec-${key}-more`);
+      const lessBtn = document.getElementById(`colSec-${key}-less`);
+
+      if (countEl) countEl.textContent = key === 'top' ? `${list.length} cards` : `${list.length} cards`;
+
+      if (!list.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:34px 12px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">${emptyText}</div>`;
+        if (wrap) wrap.classList.add('hidden');
+        return;
+      }
+
+      if (!pageSize) {
+        grid.innerHTML = list.map(renderCollectionCardHTML).join('');
+        return;
+      }
+
+      const visible = Math.min(collectionSectionVisible[key] || pageSize, list.length);
+      grid.innerHTML = list.slice(0, visible).map(renderCollectionCardHTML).join('');
+      if (wrap) wrap.classList.toggle('hidden', list.length <= pageSize);
+      if (moreBtn) {
+        moreBtn.classList.toggle('hidden', visible >= list.length);
+        moreBtn.textContent = `Show more (${visible} / ${list.length}) ↓`;
+      }
+      if (lessBtn) lessBtn.classList.toggle('hidden', visible <= pageSize);
+    }
+
+    function renderCollectionSections() {
+      const mine = cards.filter(c => c.game === activeGame);
+      const byPriceDesc = [...mine].sort((a, b) => getCardUnitPrice(b) - getCardUnitPrice(a));
+
+      fillCollectionSection('top', byPriceDesc.slice(0, 10), 'Add some cards to see your most valuable ones here.', 0);
+      fillCollectionSection('rare', byPriceDesc.filter(isRareCard), 'You have no Rare / Mythic Rare cards yet.', COLLECTION_PAGE_SIZE);
+      fillCollectionSection('foil', byPriceDesc.filter(c => isFoilFinish(c.finish)), 'You have no foil cards yet.', COLLECTION_PAGE_SIZE);
+    }
+
     function renderCollection() {
       const q = (document.getElementById('localSearch').value || '').toLowerCase();
       const vFilter = document.getElementById('localVariantFilter')?.value || 'all';
@@ -3655,67 +3822,33 @@
       const tbody = document.getElementById('collectionTableBody');
       const seeMoreWrap = document.getElementById('collectionSeeMoreWrap');
       const seeMoreBtn = document.getElementById('toggleCollectionExpandBtn');
+      const showLessBtn = document.getElementById('collectionShowLessBtn');
 
-      grid.className = collectionExpanded ? 'cards-grid' : 'cards-horizontal-row';
+      // Reset pagination whenever the filters / search / sort change
+      const sig = [activeGame, q, vFilter, sortMode, collectionLooseOnly, collectionTradeOnly].join('|');
+      if (sig !== collectionFilterSig) {
+        collectionFilterSig = sig;
+        collectionVisibleCount = COLLECTION_PAGE_SIZE;
+      }
+
+      grid.className = 'cards-grid';
 
       if (!filtered.length) {
         grid.innerHTML = `<div style="width:100%; grid-column:1/-1; text-align:center; padding:44px 12px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">No ${GAMES[activeGame].name} cards match your filter. Click <strong>+ Add ${GAMES[activeGame].name} Card</strong> to search or add cards!</div>`;
         tbody.innerHTML = '';
         seeMoreWrap.classList.add('hidden');
+        renderCollectionSections();
         return;
       }
 
-      if (layoutMode === 'grid') {
-        seeMoreWrap.classList.toggle('hidden', filtered.length <= 1);
-        seeMoreBtn.textContent = collectionExpanded
-          ? 'Show less ↑'
-          : `See more (${filtered.length} cards) ↓`;
-      } else {
-        seeMoreWrap.classList.add('hidden');
-      }
+      const visibleCards = filtered.slice(0, collectionVisibleCount);
+      const hasMore = visibleCards.length < filtered.length;
+      seeMoreWrap.classList.toggle('hidden', layoutMode !== 'grid' || filtered.length <= COLLECTION_PAGE_SIZE);
+      seeMoreBtn.classList.toggle('hidden', !hasMore);
+      seeMoreBtn.textContent = `Show more (${visibleCards.length} / ${filtered.length}) ↓`;
+      showLessBtn.classList.toggle('hidden', collectionVisibleCount <= COLLECTION_PAGE_SIZE);
 
-      grid.innerHTML = filtered.map(card => {
-        const fx = getCardVisualFinishFX(card.finish);
-        const langObj = getLanguageFlagObj(card.language || 'EN');
-        const allocs = getCardAllocations(card);
-        const fallbackImg = makeFallbackCardArt(card.game, card.name, card.setCode, card.number, card.rarity);
-
-        const allocHTML = allocs.length
-          ? allocs.slice(0, 2).map(a => `<span class="alloc-pill ${a.type === 'deck' ? 'deck' : (a.type === 'trade' ? 'trade' : '')}">${a.label}</span>`).join('')
-          : `<span class="alloc-pill loose">Unassigned</span>`;
-
-        return `
-          <div class="tcg-card" data-open-card="${card.id}">
-            <div style="width:100%;">
-              <div class="card-art-wrap ${fx.foilClass}">
-                <img src="${card.image}" alt="${card.name}" loading="lazy" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
-                <span class="lang-flag-pill" title="Language: ${langObj.label}">${langObj.svg}</span>
-                <span class="qty-badge">×${card.qty}</span>
-                ${fx.badgeText ? `<span class="foil-pill-badge ${fx.badgeClass}">${fx.badgeText}</span>` : ''}
-                <div class="card-bottom-tags">
-                  <span class="mini-tag">${card.finish || card.condition}</span>
-                  <span class="mini-tag neon">${card.setCode} #${card.number}</span>
-                </div>
-              </div>
-              <div class="card-meta">
-                <div class="card-name" title="${card.name}">${card.name}</div>
-                <div class="card-set">${card.setName}</div>
-                <div class="card-alloc-row">${allocHTML}</div>
-              </div>
-            </div>
-            <div class="card-footer" style="width:100%;">
-              ${collectionExpanded ? `
-                <div class="quick-qty-bar" onclick="event.stopPropagation();">
-                  <button type="button" class="quick-qty-btn" data-quick-qty="${card.id}" data-delta="-1" title="Decrease quantity">−</button>
-                  <span class="mono" style="font-size:11px; font-weight:800; padding:0 4px;">${card.qty}</span>
-                  <button type="button" class="quick-qty-btn" data-quick-qty="${card.id}" data-delta="1" title="Increase quantity">+</button>
-                </div>
-              ` : `<span style="font-size:10px; color:var(--text-dim);">${card.condition || 'NM'}</span>`}
-              <span class="card-price">${formatMoney(card.priceEur)}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
+      grid.innerHTML = visibleCards.map(renderCollectionCardHTML).join('');
 
       tbody.innerHTML = filtered.map(card => {
         const langObj = getLanguageFlagObj(card.language || 'EN');
@@ -3735,6 +3868,8 @@
           </tr>
         `;
       }).join('');
+
+      renderCollectionSections();
     }
 
     // ==================== COMMUNITY HUB RENDERING ====================
@@ -4353,10 +4488,11 @@
       mIcon.className = `ws-icon ${meta.badgeCls}`;
       mIcon.textContent = meta.short;
 
-      if (!marketFeedItems.length) {
+      const feedsEmpty = Object.values(marketFeeds).every(list => !list.length);
+      if (feedsEmpty) {
         loadMarketMoversFeed();
       } else {
-        renderMarketMoversGrid();
+        renderAllMarketFeedGrids();
       }
     }
 
@@ -4553,15 +4689,11 @@
       });
     }
 
-    async function loadMarketMoversFeed() {
-      const cat = document.getElementById('marketFeedCategory')?.value || 'chase';
-      const grid = document.getElementById('marketMoversGrid');
-      grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:42px; font-size:12px; color:var(--neon);">Loading live ${GAMES[marketActiveGame].name} market highlights...</div>`;
-
+    async function fetchMarketFeedCategory(cat) {
       let items = [];
       try {
         if (marketActiveGame === 'mtg') {
-          const q = cat === 'chase' ? 'eur>=25 -is:digital' : (cat === 'staples' ? 'f:commander eur>=8 -is:digital' : 'year>=2025 r:mythic -is:digital');
+          const q = MARKET_FEED_DEFS[cat].query;
           const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(q)}&order=eur&dir=desc`);
           const data = await res.json();
           items = (data.data || []).slice(0, 12).map(c => ({
@@ -4582,21 +4714,46 @@
           }));
         }
       } catch (e) {}
-
-      marketFeedItems = items;
-      renderMarketMoversGrid();
+      return items;
     }
 
-    function renderMarketMoversGrid() {
-      const grid = document.getElementById('marketMoversGrid');
-      if (!marketFeedItems.length) {
-        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:36px; font-size:12px; color:var(--text-dim);">Could not load live movers right now. Click <strong>↻ Refresh Feed</strong> to retry.</div>`;
+    async function loadMarketMoversFeed() {
+      if (marketFeedLoading) return;
+      marketFeedLoading = true;
+      const keys = Object.keys(MARKET_FEED_DEFS);
+      keys.forEach(k => {
+        const grid = document.getElementById(`marketGrid-${k}`);
+        if (grid) grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:42px; font-size:12px; color:var(--neon);">Loading live ${GAMES[marketActiveGame].name} market highlights...</div>`;
+      });
+
+      try {
+        for (const k of keys) {
+          marketFeeds[k] = await fetchMarketFeedCategory(k);
+          renderMarketFeedGrid(k);
+          await new Promise(r => setTimeout(r, 150)); // be gentle with the Scryfall API
+        }
+      } finally {
+        marketFeedLoading = false;
+      }
+    }
+
+    function renderAllMarketFeedGrids() {
+      Object.keys(MARKET_FEED_DEFS).forEach(renderMarketFeedGrid);
+    }
+
+    function renderMarketFeedGrid(key) {
+      const grid = document.getElementById(`marketGrid-${key}`);
+      if (!grid) return;
+      const list = marketFeeds[key] || [];
+      if (!list.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:36px; font-size:12px; color:var(--text-dim);">Could not load this section right now. Click <strong>↻ Refresh Feed</strong> to retry.</div>`;
         return;
       }
 
-      grid.innerHTML = marketFeedItems.map((item, idx) => {
+      grid.innerHTML = list.map((item, idx) => {
         const fallbackImg = makeFallbackCardArt(item.game, item.name, item.setCode, item.number, item.rarity);
         const fx = getCardVisualFinishFX(item.finish);
+        const ref = `${key}:${idx}`;
         return `
           <div class="tcg-card" style="cursor:default;">
             <div style="width:100%;">
@@ -4619,13 +4776,18 @@
                 <span class="card-price">${formatMoney(item.priceEur)}</span>
               </div>
               <div style="display:flex; gap:6px;">
-                <button type="button" class="btn-secondary" style="flex:1; padding:5px 7px; font-size:10.5px; color:#facc15;" data-market-wish="${idx}">★ Wish</button>
-                <button type="button" class="btn-neon" style="flex:1; padding:5px 7px; font-size:10.5px;" data-market-col="${idx}">+ Vault</button>
+                <button type="button" class="btn-secondary" style="flex:1; padding:5px 7px; font-size:10.5px; color:#facc15;" data-market-wish="${ref}">★ Wish</button>
+                <button type="button" class="btn-neon" style="flex:1; padding:5px 7px; font-size:10.5px;" data-market-col="${ref}">+ Vault</button>
               </div>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    function getMarketFeedItem(ref) {
+      const [key, idx] = String(ref || '').split(':');
+      return (marketFeeds[key] || [])[Number(idx)];
     }
 
     async function checkWishListPriceDrops() {
@@ -6303,8 +6465,26 @@
     });
 
     document.getElementById('toggleCollectionExpandBtn').addEventListener('click', () => {
-      collectionExpanded = !collectionExpanded;
+      collectionVisibleCount += COLLECTION_PAGE_SIZE;
       renderCollection();
+    });
+    document.getElementById('collectionShowLessBtn').addEventListener('click', () => {
+      collectionVisibleCount = COLLECTION_PAGE_SIZE;
+      renderCollection();
+    });
+    document.addEventListener('click', (e) => {
+      const moreBtn = e.target.closest('[data-col-more]');
+      if (moreBtn) {
+        const k = moreBtn.dataset.colMore;
+        collectionSectionVisible[k] = (collectionSectionVisible[k] || COLLECTION_PAGE_SIZE) + COLLECTION_PAGE_SIZE;
+        renderCollectionSections();
+        return;
+      }
+      const lessBtn = e.target.closest('[data-col-less]');
+      if (lessBtn) {
+        collectionSectionVisible[lessBtn.dataset.colLess] = COLLECTION_PAGE_SIZE;
+        renderCollectionSections();
+      }
     });
 
     document.getElementById('wishLocalSearch').addEventListener('input', renderWishListView);
@@ -6348,7 +6528,6 @@
     document.getElementById('salesSortSelect').addEventListener('change', renderSalesInventoryView);
 
     document.getElementById('checkWishDropsBtn').addEventListener('click', checkWishListPriceDrops);
-    document.getElementById('marketFeedCategory').addEventListener('change', loadMarketMoversFeed);
     document.getElementById('refreshMarketFeedBtn').addEventListener('click', loadMarketMoversFeed);
 
     // Binders Library, Custom Covers & Reader Events
@@ -6877,13 +7056,13 @@
 
       const mktWish = e.target.closest('[data-market-wish]');
       if (mktWish) {
-        const chosen = marketFeedItems[Number(mktWish.dataset.marketWish)];
+        const chosen = getMarketFeedItem(mktWish.dataset.marketWish);
         if (chosen) { addCardToWishList(chosen); alert(`Added "${chosen.name}" to your Wish List!`); }
         return;
       }
       const mktCol = e.target.closest('[data-market-col]');
       if (mktCol) {
-        const chosen = marketFeedItems[Number(mktCol.dataset.marketCol)];
+        const chosen = getMarketFeedItem(mktCol.dataset.marketCol);
         if (chosen) { addCardToCollection(chosen); alert(`Added "${chosen.name}" to your Collection Vault!`); }
         return;
       }
