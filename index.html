@@ -308,12 +308,142 @@
     .card-art-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease; }
     .tcg-card:hover .card-art-wrap img { transform: scale(1.03); }
 
-    .foil-shimmer::after {
-      content: ""; position: absolute; inset: -100%;
-      background: linear-gradient(115deg, transparent 32%, rgba(153, 255, 204, 0.16) 46%, rgba(249, 115, 22, 0.16) 50%, rgba(192, 132, 252, 0.16) 54%, transparent 68%);
-      transform: translateX(-60%) rotate(15deg); transition: transform 0.65s ease; pointer-events: none;
+    /* ==================== UNIVERSAL FOIL FINISH FILTERS (ALL TABS & VIEWS) ==================== */
+    .foil-surface {
+      position: relative;
+      overflow: hidden;
     }
-    .tcg-card:hover .foil-shimmer::after { transform: translateX(60%) rotate(15deg); }
+    .foil-surface::before,
+    .foil-surface::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+    }
+    /* Diagonal light sweep on hover across any container */
+    .foil-surface::after {
+      inset: -100%;
+      background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%);
+      transform: translateX(-55%) rotate(15deg);
+      transition: transform 0.65s ease;
+      z-index: 3;
+    }
+    .tcg-card:hover .foil-surface::after,
+    .api-item:hover .foil-surface::after,
+    .pocket-slot:hover .foil-surface::after,
+    .detail-art-wrap:hover .foil-surface::after,
+    .deck-card-tooltip:hover .foil-surface::after,
+    .foil-surface:hover::after {
+      transform: translateX(55%) rotate(15deg);
+    }
+
+    /* 1. Traditional Foil — Prismatic Rainbow Sheen (same as Binder Foil) */
+    .foil-traditional {
+      box-shadow: inset 0 0 14px rgba(153, 255, 204, 0.18), 0 0 10px rgba(192, 132, 252, 0.22);
+    }
+    .foil-traditional::before {
+      background: linear-gradient(
+        125deg,
+        rgba(153, 255, 204, 0.15) 0%,
+        rgba(56, 189, 248, 0.17) 28%,
+        rgba(192, 132, 252, 0.21) 52%,
+        rgba(251, 146, 60, 0.16) 76%,
+        rgba(153, 255, 204, 0.15) 100%
+      );
+      mix-blend-mode: screen;
+      z-index: 2;
+    }
+
+    /* 2. Etched Foil — Warm Gold / Bronze Metallic Grain */
+    .foil-etched {
+      box-shadow: inset 0 0 14px rgba(245, 158, 11, 0.26), 0 0 10px rgba(217, 119, 6, 0.25);
+    }
+    .foil-etched::before {
+      background:
+        repeating-linear-gradient(45deg, rgba(251, 191, 36, 0.08) 0px, rgba(251, 191, 36, 0.08) 2px, transparent 2px, transparent 5px),
+        linear-gradient(135deg, rgba(245, 158, 11, 0.24) 0%, rgba(180, 83, 9, 0.18) 48%, rgba(253, 224, 71, 0.24) 100%);
+      mix-blend-mode: screen;
+      z-index: 2;
+    }
+
+    /* 3. Surge Foil — Electric Cyan / Magenta Energy Ripples */
+    .foil-surge {
+      box-shadow: inset 0 0 14px rgba(34, 211, 238, 0.26), 0 0 11px rgba(232, 121, 249, 0.28);
+    }
+    .foil-surge::before {
+      background:
+        repeating-radial-gradient(circle at 25% 25%, rgba(34, 211, 238, 0.16) 0px, transparent 7px, rgba(232, 121, 249, 0.14) 14px),
+        linear-gradient(120deg, rgba(6, 182, 212, 0.22), rgba(217, 70, 239, 0.22), rgba(59, 130, 246, 0.20));
+      mix-blend-mode: screen;
+      z-index: 2;
+    }
+
+    /* 4. Galaxy / Textured Foil — Cosmic Violet & Starfield Sparkle */
+    .foil-galaxy {
+      box-shadow: inset 0 0 15px rgba(168, 85, 247, 0.28), 0 0 12px rgba(244, 114, 182, 0.26);
+    }
+    .foil-galaxy::before {
+      background:
+        radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.45) 1px, transparent 2px),
+        radial-gradient(circle at 72% 22%, rgba(255, 255, 255, 0.4) 1px, transparent 2px),
+        radial-gradient(circle at 45% 68%, rgba(255, 255, 255, 0.42) 1px, transparent 2px),
+        radial-gradient(circle at 82% 76%, rgba(255, 255, 255, 0.35) 1px, transparent 2px),
+        radial-gradient(circle at 30% 85%, rgba(192, 132, 252, 0.35) 1.5px, transparent 3px),
+        linear-gradient(135deg, rgba(99, 102, 241, 0.24) 0%, rgba(192, 132, 252, 0.26) 50%, rgba(236, 72, 153, 0.22) 100%);
+      mix-blend-mode: screen;
+      z-index: 2;
+    }
+
+    /* 5. Generic / Other Special Foil — Emerald-Sapphire Holographic Glow */
+    .foil-special {
+      box-shadow: inset 0 0 14px rgba(52, 211, 153, 0.22), 0 0 10px rgba(56, 189, 248, 0.22);
+    }
+    .foil-special::before {
+      background: linear-gradient(130deg, rgba(52, 211, 153, 0.20) 0%, rgba(56, 189, 248, 0.22) 50%, rgba(129, 140, 248, 0.20) 100%);
+      mix-blend-mode: screen;
+      z-index: 2;
+    }
+
+    /* Foil Pill Badges per Variant */
+    .foil-pill-badge {
+      position: absolute;
+      bottom: 6px;
+      left: 6px;
+      z-index: 4;
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 1.5px 6px;
+      border-radius: 5px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+      pointer-events: none;
+      text-transform: uppercase;
+    }
+    .foil-badge-traditional { background: linear-gradient(135deg, rgba(16, 185, 129, 0.94), rgba(168, 85, 247, 0.94)); }
+    .foil-badge-etched { background: linear-gradient(135deg, rgba(217, 119, 6, 0.95), rgba(245, 158, 11, 0.95)); color: #09090b; }
+    .foil-badge-surge { background: linear-gradient(135deg, rgba(6, 182, 212, 0.95), rgba(217, 70, 239, 0.95)); }
+    .foil-badge-galaxy { background: linear-gradient(135deg, rgba(79, 70, 229, 0.95), rgba(236, 72, 153, 0.95)); }
+    .foil-badge-special { background: linear-gradient(135deg, rgba(16, 185, 129, 0.94), rgba(59, 130, 246, 0.94)); }
+
+    .detail-art-wrap {
+      position: relative;
+      width: 220px;
+      aspect-ratio: 2.5 / 3.5;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-obsidian);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .detail-art-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
 
     /* Language Flag Pill on Card Preview */
     .lang-flag-pill {
@@ -665,44 +795,17 @@
     .pocket-slot img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; padding: 3px; }
     .pocket-slot.is-foil {
       border-color: rgba(192, 132, 252, 0.55);
-      box-shadow: inset 0 0 14px rgba(153, 255, 204, 0.18), 0 0 10px rgba(192, 132, 252, 0.22);
     }
-    .pocket-slot.is-foil::before {
-      content: "";
-      position: absolute;
-      inset: 3px;
-      border-radius: 8px;
-      background: linear-gradient(
-        125deg,
-        rgba(153, 255, 204, 0.14) 0%,
-        rgba(56, 189, 248, 0.16) 28%,
-        rgba(192, 132, 252, 0.20) 52%,
-        rgba(251, 146, 60, 0.15) 76%,
-        rgba(153, 255, 204, 0.14) 100%
-      );
-      mix-blend-mode: screen;
-      pointer-events: none;
-      z-index: 2;
-    }
-    .pocket-slot.is-foil::after {
-      content: "";
-      position: absolute;
-      inset: -100%;
-      background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%);
-      transform: translateX(-55%) rotate(15deg);
-      transition: transform 0.65s ease;
-      pointer-events: none;
-      z-index: 3;
-    }
-    .pocket-slot.is-foil:hover::after {
-      transform: translateX(55%) rotate(15deg);
-    }
+    .pocket-slot.foil-etched { border-color: rgba(245, 158, 11, 0.65); }
+    .pocket-slot.foil-surge { border-color: rgba(34, 211, 238, 0.65); }
+    .pocket-slot.foil-galaxy { border-color: rgba(192, 132, 252, 0.75); }
+    .pocket-slot.foil-special { border-color: rgba(52, 211, 153, 0.65); }
+    .pocket-slot.foil-surface::before { inset: 3px; border-radius: 8px; }
     .pocket-foil-badge {
       position: absolute;
       bottom: 5px;
       left: 5px;
       z-index: 4;
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.92), rgba(168, 85, 247, 0.92));
       color: #fff;
       font-family: var(--font-mono);
       font-size: 8px;
@@ -956,7 +1059,10 @@
 
   <!-- Floating Tooltip for Deck / Community Card Hover -->
   <div id="deckCardHoverTooltip" class="deck-card-tooltip hidden">
-    <img id="deckTooltipImg" src="" alt="Card preview" />
+    <div id="deckTooltipArtWrap" style="position:relative; width:100%; aspect-ratio:2.5/3.5; border-radius:9px; overflow:hidden; background:var(--bg-obsidian);">
+      <img id="deckTooltipImg" src="" alt="Card preview" style="width:100%; height:100%; object-fit:cover; display:block;" />
+      <span id="deckTooltipFoilBadge" class="foil-pill-badge hidden"></span>
+    </div>
     <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:0 2px;">
       <span id="deckTooltipName" style="font-size:11.5px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
       <span id="deckTooltipPrice" class="mono" style="font-size:11px; font-weight:800; color:var(--neon); flex-shrink:0;"></span>
@@ -2329,11 +2435,62 @@
       mtg: ['Non-Foil', 'Traditional Foil', 'Etched Foil', 'Surge Foil', 'Galaxy / Textured Foil', 'Borderless / Extended', 'Showcase / Retro']
     };
 
-    // Strict Foil vs Non-Foil helper
+    // Strict Foil vs Non-Foil & Variant Visual Classifier (Used across ALL tabs & modals)
     function isFoilFinish(finishStr) {
       const f = String(finishStr || '').trim().toLowerCase();
       if (!f || /^non[\s-]?foil$/i.test(f) || f === 'normal' || f === 'regular') return false;
-      return /(foil|etched|surge|galaxy|textured|holo)/i.test(f);
+      return /(foil|etched|surge|galaxy|textured|holo|confettifoil|halofoil|stepandcompleat|oil-slick|gilded|fracture|mana foil)/i.test(f);
+    }
+
+    function getFoilVisuals(finishStr, forceFoil = false) {
+      const f = String(finishStr || '').trim().toLowerCase();
+      const foilActive = isFoilFinish(f) || Boolean(forceFoil);
+      if (!foilActive) {
+        return { isFoil: false, wrapClass: '', badgeClass: '', badgeText: '', label: 'Non-Foil' };
+      }
+      if (/etched/.test(f)) {
+        return {
+          isFoil: true,
+          wrapClass: 'foil-surface foil-etched',
+          badgeClass: 'foil-badge-etched',
+          badgeText: '✦ ETCHED',
+          label: 'Etched Foil'
+        };
+      }
+      if (/surge/.test(f)) {
+        return {
+          isFoil: true,
+          wrapClass: 'foil-surface foil-surge',
+          badgeClass: 'foil-badge-surge',
+          badgeText: '⚡ SURGE',
+          label: 'Surge Foil'
+        };
+      }
+      if (/galaxy|textured|confetti|halo|fracture|mana foil/.test(f)) {
+        return {
+          isFoil: true,
+          wrapClass: 'foil-surface foil-galaxy',
+          badgeClass: 'foil-badge-galaxy',
+          badgeText: '✧ GALAXY',
+          label: 'Galaxy / Textured Foil'
+        };
+      }
+      if (/traditional|^foil$/.test(f) || (forceFoil && (!f || f === 'non-foil'))) {
+        return {
+          isFoil: true,
+          wrapClass: 'foil-surface foil-traditional',
+          badgeClass: 'foil-badge-traditional',
+          badgeText: '✦ FOIL',
+          label: 'Traditional Foil'
+        };
+      }
+      return {
+        isFoil: true,
+        wrapClass: 'foil-surface foil-special',
+        badgeClass: 'foil-badge-special',
+        badgeText: '✦ FOIL',
+        label: finishStr || 'Special Foil'
+      };
     }
 
     function getOfficialRarityBadgeClass(game, rarityStr) {
@@ -2877,6 +3034,7 @@
       const number = rowEl.dataset.hoverNum || '';
       const price = Number(rowEl.dataset.hoverPrice || 0);
       const rawImg = rowEl.dataset.hoverImg || '';
+      const explicitFinish = rowEl.dataset.hoverFinish || '';
       const fallbackImg = makeFallbackCardArt(game, name, setCode, number, 'Deck Card');
 
       const hoverKey = `${game}:${name}:${setCode}:${number}`;
@@ -2884,6 +3042,25 @@
 
       const tip = document.getElementById('deckCardHoverTooltip');
       const imgEl = document.getElementById('deckTooltipImg');
+      const artWrap = document.getElementById('deckTooltipArtWrap');
+      const foilBadge = document.getElementById('deckTooltipFoilBadge');
+
+      const matchedVaultCard = cards.find(c => c.game === game && (c.name || '').toLowerCase().trim() === name.toLowerCase().trim());
+      const resolvedFinish = explicitFinish || (matchedVaultCard ? matchedVaultCard.finish : 'Non-Foil');
+      const fv = getFoilVisuals(resolvedFinish);
+      if (artWrap) {
+        artWrap.className = fv.isFoil ? fv.wrapClass : '';
+      }
+      if (foilBadge) {
+        if (fv.isFoil) {
+          foilBadge.className = `foil-pill-badge ${fv.badgeClass}`;
+          foilBadge.textContent = fv.badgeText;
+        } else {
+          foilBadge.className = 'foil-pill-badge hidden';
+          foilBadge.textContent = '';
+        }
+      }
+
       document.getElementById('deckTooltipName').textContent = name;
       document.getElementById('deckTooltipPrice').textContent = isUnlimitedBasicResource(game, name) ? 'Basic' : (price > 0 ? `€${price.toFixed(2)}` : '');
       document.getElementById('deckTooltipSub').textContent = `${GAMES[game]?.short || ''} • ${setCode} #${number}`;
@@ -3519,7 +3696,7 @@
       }
 
       grid.innerHTML = visibleCards.map(card => {
-        const isFoil = isFoilFinish(card.finish);
+        const fv = getFoilVisuals(card.finish);
         const langObj = getLanguageFlagObj(card.language || 'EN');
         const allocs = getCardAllocations(card);
         const fallbackImg = makeFallbackCardArt(card.game, card.name, card.setCode, card.number, card.rarity);
@@ -3531,7 +3708,7 @@
         return `
           <div class="tcg-card" data-open-card="${card.id}">
             <div style="width:100%;">
-              <div class="card-art-wrap ${isFoil ? 'foil-shimmer' : ''}">
+              <div class="card-art-wrap ${fv.wrapClass}">
                 <img src="${card.image}" alt="${card.name}" loading="lazy" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
                 <span class="lang-flag-pill" title="Language: ${langObj.label}">${langObj.svg}</span>
                 <span class="qty-badge">×${card.qty}</span>
@@ -3568,7 +3745,7 @@
         const allocText = allocs.length ? allocs.map(a => a.label).join(' • ') : 'Loose / Unassigned';
         return `
           <tr class="clickable-row" data-open-card="${card.id}">
-            <td><div class="td-card"><img src="${card.image}" class="td-thumb" onerror="handleSmartCardImgError(this, '${fallbackImg}')" /><div><div>${card.name}</div><div style="font-size:10px; color:var(--text-dim); font-weight:400;">${card.finish || 'Non-Foil'} • ${card.rarity}</div></div></div></td>
+            <td><div class="td-card"><div class="${getFoilVisuals(card.finish).wrapClass}" style="border-radius:4px; flex-shrink:0; display:inline-flex;"><img src="${card.image}" class="td-thumb" onerror="handleSmartCardImgError(this, '${fallbackImg}')" /></div><div><div>${card.name}</div><div style="font-size:10px; color:var(--text-dim); font-weight:400;">${card.finish || 'Non-Foil'} • ${card.rarity}</div></div></div></td>
             <td style="color:var(--text-muted);">${card.setCode} #${card.number}</td>
             <td><span style="display:inline-flex; align-items:center; gap:6px;">${langObj.svg} <span class="mono">${card.condition || 'NM'}</span></span></td>
             <td style="color:var(--text-muted); font-size:11px;">${allocText}</td>
@@ -3613,7 +3790,7 @@
         theyWantEl.innerHTML = `<div style="text-align:center; padding:22px 10px; font-size:11.5px; color:var(--text-dim);">No matches yet. When friends add cards to their Wish Lists that you own, they'll appear here!</div>`;
       } else {
         theyWantEl.innerHTML = theyWantMatches.map(m => `
-          <div class="match-row" data-hover-game="mtg" data-hover-name="${m.cardName}" data-hover-set="${m.setCode}" data-hover-num="${m.number}" data-hover-price="${m.priceEur}" data-hover-img="${m.image}">
+          <div class="match-row" data-hover-game="mtg" data-hover-name="${m.cardName}" data-hover-set="${m.setCode}" data-hover-num="${m.number}" data-hover-price="${m.priceEur}" data-hover-img="${m.image}" data-hover-finish="${m.finish || ''}">
             <div style="min-width:0;">
               <div class="deck-hover-name" style="font-size:12px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${m.cardName}</div>
               <div class="mono" style="font-size:10px; color:var(--text-muted);">Wanted by <strong style="color:var(--neon);">@${m.friendUsername}</strong> (${m.listName}) • You own ×${m.myQty}</div>
@@ -3630,7 +3807,7 @@
         youWantEl.innerHTML = `<div style="text-align:center; padding:22px 10px; font-size:11.5px; color:var(--text-dim);">No matches yet. Add cards to your Wish List or ask friends to mark cards For Trade!</div>`;
       } else {
         youWantEl.innerHTML = youWantMatches.map(m => `
-          <div class="match-row" data-hover-game="mtg" data-hover-name="${m.cardName}" data-hover-set="${m.setCode}" data-hover-num="${m.number}" data-hover-price="${m.priceEur}" data-hover-img="${m.image}">
+          <div class="match-row" data-hover-game="mtg" data-hover-name="${m.cardName}" data-hover-set="${m.setCode}" data-hover-num="${m.number}" data-hover-price="${m.priceEur}" data-hover-img="${m.image}" data-hover-finish="${m.finish || ''}">
             <div style="min-width:0;">
               <div class="deck-hover-name" style="font-size:12px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${m.cardName}</div>
               <div class="mono" style="font-size:10px; color:var(--text-muted);">Offered by <strong style="color:#fb923c;">@${m.friendUsername}</strong> • ${m.condition} (${m.finish})</div>
@@ -3733,24 +3910,28 @@
 
       const pullsHTML = pulls.length
         ? `<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(135px, 1fr)); gap:10px;">
-            ${pulls.map(c => `
+            ${pulls.map(c => {
+              const fv = getFoilVisuals(c.finish);
+              return `
               <div class="api-item" style="cursor:default;">
-                <div class="api-item-art-wrap ${isFoilFinish(c.finish) ? 'foil-shimmer' : ''}">
+                <div class="api-item-art-wrap ${fv.wrapClass}">
                   <img src="${c.image || makeFallbackCardArt('mtg', c.name, c.setCode, c.number, c.rarity)}" />
+                  ${fv.isFoil ? `<span class="foil-pill-badge ${fv.badgeClass}">${fv.badgeText}</span>` : ''}
                 </div>
                 <div style="font-size:11.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}</div>
                 <div class="mono" style="font-size:10px; color:var(--neon);">${c.setCode} • €${Number(c.priceEur || 0).toFixed(2)}</div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>`
         : `<div style="font-size:12px; color:var(--text-dim); padding:10px; background:var(--bg-input); border-radius:10px;">No showcase cards highlighted yet.</div>`;
 
       const tradesHTML = trades.length
         ? `<div style="display:flex; flex-direction:column; gap:7px; max-height:240px; overflow-y:auto;">
             ${trades.map((c, idx) => `
-              <div class="deck-row" data-hover-game="mtg" data-hover-name="${c.name}" data-hover-set="${c.setCode || ''}" data-hover-num="${c.number || ''}" data-hover-price="${c.priceEur || 0}" data-hover-img="${c.image || ''}">
+              <div class="deck-row" data-hover-game="mtg" data-hover-name="${c.name}" data-hover-set="${c.setCode || ''}" data-hover-num="${c.number || ''}" data-hover-price="${c.priceEur || 0}" data-hover-img="${c.image || ''}" data-hover-finish="${c.finish || ''}">
                 <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-                  <img src="${c.image || makeFallbackCardArt('mtg', c.name, c.setCode, c.number, 'Trade')}" style="width:26px; height:36px; border-radius:4px; object-fit:cover;" />
+                  <div class="${getFoilVisuals(c.finish).wrapClass}" style="border-radius:4px; flex-shrink:0; display:inline-flex;"><img src="${c.image || makeFallbackCardArt('mtg', c.name, c.setCode, c.number, 'Trade')}" style="width:26px; height:36px; border-radius:4px; object-fit:cover;" /></div>
                   <div style="min-width:0;">
                     <div class="deck-hover-name" style="font-size:12px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.qty || 1}× ${c.name}</div>
                     <div class="mono" style="font-size:10px; color:var(--text-muted);">${c.setCode} ${c.number ? '#' + c.number : ''} • ${c.finish} • ${c.condition}/${c.language}</div>
@@ -3775,7 +3956,7 @@
               ${(wl.items || []).length ? (wl.items || []).map(w => {
                 const iOwnIt = getOwnedQtyForCardName('mtg', w.name) > 0;
                 return `
-                  <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; padding:4px 6px; border-radius:7px; background:var(--bg-card);" data-hover-game="mtg" data-hover-name="${w.name}" data-hover-set="${w.setCode || ''}" data-hover-num="${w.number || ''}" data-hover-price="${w.priceEur || 0}" data-hover-img="${w.image || ''}">
+                  <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; padding:4px 6px; border-radius:7px; background:var(--bg-card);" data-hover-game="mtg" data-hover-name="${w.name}" data-hover-set="${w.setCode || ''}" data-hover-num="${w.number || ''}" data-hover-price="${w.priceEur || 0}" data-hover-img="${w.image || ''}" data-hover-finish="${w.finish || ''}">
                     <span class="deck-hover-name">${w.name} <span class="mono" style="font-size:10px; color:var(--text-dim);">(${w.setCode})</span></span>
                     <span class="mono" style="font-size:10.5px; color:${iOwnIt ? 'var(--emerald)' : 'var(--text-muted)'};">${iOwnIt ? '✓ You Own This!' : '€' + Number(w.priceEur || 0).toFixed(2)}</span>
                   </div>
@@ -3910,6 +4091,7 @@
       }
 
       resultsEl.innerHTML = items.map((item, idx) => {
+        const fv = getFoilVisuals(item.finish, item.isFoilVersion);
         const langObj = getLanguageFlagObj(item.language || 'EN');
         const ownedQty = cards
           .filter(c => c.name === item.name && c.setCode === item.setCode && c.number === item.number && (c.finish || 'Non-Foil') === item.finish)
@@ -3918,10 +4100,11 @@
         return `
           <div class="api-item">
             <div>
-              <div class="api-item-art-wrap ${item.isFoilVersion ? 'foil-shimmer' : ''}">
+              <div class="api-item-art-wrap ${fv.wrapClass}">
                 <img src="${item.image}" loading="lazy" onerror="handleSmartCardImgError(this, '${makeFallbackCardArt(item.game, item.name, item.setCode, item.number, item.rarity)}')" />
                 <span class="lang-flag-pill" title="Language: ${langObj.label}">${langObj.svg}</span>
-                ${ownedQty > 0 ? `<span class="qty-badge" style="color:var(--emerald); border-color:rgba(52,211,153,0.45);">Owned ×${ownedQty}</span>` : (item.isFoilVersion ? `<span class="qty-badge" style="color:var(--neon); border-color:var(--neon-border); font-size:9.5px;">✦ Foil</span>` : '')}
+                ${ownedQty > 0 ? `<span class="qty-badge" style="color:var(--emerald); border-color:rgba(52,211,153,0.45);">Owned ×${ownedQty}</span>` : ''}
+                ${fv.isFoil ? `<span class="foil-pill-badge ${fv.badgeClass}">${fv.badgeText}</span>` : ''}
                 <div class="api-hover-overlay">
                   <button type="button" class="api-hover-btn col" data-page-import-idx="${idx}" data-page-import-dest="collection">+ Collection</button>
                   <button type="button" class="api-hover-btn wish" data-page-import-idx="${idx}" data-page-import-dest="wishlist">★ Wish List</button>
@@ -4277,12 +4460,12 @@
 
         if (card) {
           pageEur += getCardUnitPrice(card);
-          const isFoil = isFoilFinish(card.finish);
+          const fv = getFoilVisuals(card.finish);
           const fallbackImg = makeFallbackCardArt(card.game, card.name, card.setCode, card.number, card.rarity);
           html += `
-            <div class="pocket-slot ${isFoil ? 'is-foil' : ''} ${isSwapSource ? 'swap-selected' : ''}" data-slot-click="${slotIdx}">
-              <img src="${card.image}" alt="${card.name}" title="${card.name}${isFoil ? ' (Foil)' : ''}" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
-              ${isFoil ? '<span class="pocket-foil-badge">✦ FOIL</span>' : ''}
+            <div class="pocket-slot ${fv.isFoil ? 'is-foil ' + fv.wrapClass : ''} ${isSwapSource ? 'swap-selected' : ''}" data-slot-click="${slotIdx}">
+              <img src="${card.image}" alt="${card.name}" title="${card.name}${fv.isFoil ? ' (' + fv.label + ')' : ''}" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
+              ${fv.isFoil ? `<span class="pocket-foil-badge ${fv.badgeClass}">${fv.badgeText}</span>` : ''}
               <span class="pocket-price">${formatMoney(card.priceEur)}</span>
               <div class="pocket-actions-top">
                 <button type="button" class="pocket-mini-btn swap" data-swap-slot="${slotIdx}" title="Swap / Move card to another pocket">⇄</button>
@@ -4373,10 +4556,14 @@
         listEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:30px; font-size:12px; color:var(--text-dim);">No ${GAMES[binder.game].name} cards in your Vault yet. Add some first!</div>`;
       } else {
         listEl.innerHTML = eligible.map(c => {
+          const fv = getFoilVisuals(c.finish);
           const fallbackImg = makeFallbackCardArt(c.game, c.name, c.setCode, c.number, c.rarity);
           return `
             <button class="api-item" data-pick-card="${c.id}">
-              <img src="${c.image}" style="width:100%; aspect-ratio:2.5/3.5; object-fit:cover; border-radius:8px;" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
+              <div class="api-item-art-wrap ${fv.wrapClass}" style="width:100%;">
+                <img src="${c.image}" style="object-fit:cover;" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
+                ${fv.isFoil ? `<span class="foil-pill-badge ${fv.badgeClass}">${fv.badgeText}</span>` : ''}
+              </div>
               <div style="font-size:11px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}</div>
               <div class="mono" style="font-size:10px; color:var(--neon);">${formatMoney(c.priceEur)}</div>
             </button>
@@ -4481,7 +4668,7 @@
       }
 
       grid.innerHTML = filtered.map(item => {
-        const isFoil = isFoilFinish(item.finish);
+        const fv = getFoilVisuals(item.finish);
         const langObj = getLanguageFlagObj(item.language || 'EN');
         const listObj = wishlists.find(l => l.id === item.listId);
         const prevP = Number(item.prevPriceEur || 0);
@@ -4493,7 +4680,7 @@
         return `
           <div class="tcg-card">
             <div style="width:100%;">
-              <div class="card-art-wrap ${isFoil ? 'foil-shimmer' : ''}">
+              <div class="card-art-wrap ${fv.wrapClass}">
                 <img src="${item.image}" alt="${item.name}" loading="lazy" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
                 ${hasDrop
                   ? `<span class="drop-badge">↓ -€${dropDiff.toFixed(2)}</span>`
@@ -5194,16 +5381,17 @@
         dropsGrid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:28px 12px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:12px;">No price drops detected right now. Click <strong>↻ Check Price Drops</strong> to compare your Wish List cards against live prices!</div>`;
       } else {
         dropsGrid.innerHTML = drops.map(item => {
+          const fv = getFoilVisuals(item.finish);
           const dropVal = Number(item.prevPriceEur || 0) - Number(item.priceEur || 0);
           const fallbackImg = makeFallbackCardArt(item.game, item.name, item.setCode, item.number, item.rarity);
           return `
             <div class="tcg-card">
               <div>
-                <div class="card-art-wrap">
+                <div class="card-art-wrap ${fv.wrapClass}">
                   <img src="${item.image}" loading="lazy" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
                   <span class="drop-badge">↓ -€${dropVal.toFixed(2)}</span>
                   <div class="card-bottom-tags">
-                    <span class="mini-tag">${GAMES[item.game]?.short || ''}</span>
+                    <span class="mini-tag">${item.finish || GAMES[item.game]?.short || ''}</span>
                     <span class="mini-tag neon">${item.setCode} #${item.number}</span>
                   </div>
                 </div>
@@ -5455,11 +5643,12 @@
         }
 
         grid.innerHTML = items.map((item, idx) => {
+          const fv = getFoilVisuals(item.finish, item.isFoilVersion);
           const fallbackImg = makeFallbackCardArt(item.game, item.name, item.setCode, item.number, item.rarity);
           return `
             <div class="api-item">
               <div>
-                <div class="api-item-art-wrap">
+                <div class="api-item-art-wrap ${fv.wrapClass}">
                   <img src="${item.image}" loading="lazy" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
                   <div class="api-hover-overlay">
                     <button type="button" class="api-hover-btn col" data-mkt-import="${idx}" data-mkt-dest="collection">+ Collection</button>
@@ -5657,14 +5846,15 @@
       }
 
       resultsEl.innerHTML = items.map((item, idx) => {
+        const fv = getFoilVisuals(item.finish, item.isFoilVersion);
         const langObj = getLanguageFlagObj(item.language || 'EN');
         return `
           <div class="api-item">
             <div>
-              <div class="api-item-art-wrap ${item.isFoilVersion ? 'foil-shimmer' : ''}">
+              <div class="api-item-art-wrap ${fv.wrapClass}">
                 <img src="${item.image}" loading="lazy" onerror="handleSmartCardImgError(this, '${makeFallbackCardArt(item.game, item.name, item.setCode, item.number, item.rarity)}')" />
                 <span class="lang-flag-pill" title="Language: ${langObj.label}">${langObj.svg}</span>
-                ${item.isFoilVersion ? `<span class="qty-badge" style="color:var(--neon); border-color:var(--neon-border); font-size:9.5px;">✦ Foil</span>` : ''}
+                ${fv.isFoil ? `<span class="foil-pill-badge ${fv.badgeClass}">${fv.badgeText}</span>` : ''}
                 <div class="api-hover-overlay">
                   <button type="button" class="api-hover-btn col" data-import-idx="${idx}" data-import-dest="collection">+ Collection</button>
                   <button type="button" class="api-hover-btn wish" data-import-idx="${idx}" data-import-dest="wishlist">★ Wish List</button>
@@ -5843,9 +6033,13 @@
         (d.entries || []).some(e => (e.name || '').toLowerCase().trim() === (card.name || '').toLowerCase().trim())
       );
 
+      const detailFv = getFoilVisuals(selectedFinish);
       document.getElementById('cardDetailContent').innerHTML = `
         <div class="detail-flex">
-          <img src="${card.image}" class="detail-art" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
+          <div id="detailArtFoilWrap" class="detail-art-wrap ${detailFv.wrapClass}">
+            <img src="${card.image}" class="detail-art" style="width:100%; border:none; border-radius:0;" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
+            <span id="detailArtFoilBadge" class="foil-pill-badge ${detailFv.isFoil ? detailFv.badgeClass : 'hidden'}">${detailFv.badgeText}</span>
+          </div>
           <div class="detail-info">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
               <div>
