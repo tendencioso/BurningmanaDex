@@ -295,25 +295,7 @@
       background: rgba(255,255,255,0.08);
     }
 
-    /* Collection Horizontal Row vs Expanded Grid */
-    .cards-horizontal-row {
-      display: flex;
-      gap: 14px;
-      overflow-x: auto;
-      padding: 4px 2px 12px 2px;
-      scroll-behavior: smooth;
-      scrollbar-width: thin;
-      scrollbar-color: #3f3f50 var(--bg-input);
-    }
-    .cards-horizontal-row::-webkit-scrollbar { height: 7px; }
-    .cards-horizontal-row::-webkit-scrollbar-track { background: var(--bg-input); border-radius: 999px; }
-    .cards-horizontal-row::-webkit-scrollbar-thumb { background: #32323f; border-radius: 999px; }
-    .cards-horizontal-row::-webkit-scrollbar-thumb:hover { background: var(--neon); }
-    .cards-horizontal-row .tcg-card {
-      flex: 0 0 205px;
-      width: 205px;
-    }
-
+    /* Collection Grid (No Horizontal Scroll) */
     .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 14px; }
     .tcg-card {
       text-align: left; background: var(--bg-card); border: 1px solid var(--border);
@@ -681,7 +663,57 @@
       box-shadow: 0 0 0 3px rgba(153, 255, 204, 0.28), inset 0 0 16px rgba(153, 255, 204, 0.2);
     }
     .pocket-slot img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; padding: 3px; }
-    .pocket-price { position: absolute; bottom: 5px; right: 5px; background: rgba(9, 9, 11, 0.9); padding: 1px 5px; border-radius: 5px; font-family: var(--font-mono); font-size: 9px; font-weight: 700; color: var(--neon); }
+    .pocket-slot.is-foil {
+      border-color: rgba(192, 132, 252, 0.55);
+      box-shadow: inset 0 0 14px rgba(153, 255, 204, 0.18), 0 0 10px rgba(192, 132, 252, 0.22);
+    }
+    .pocket-slot.is-foil::before {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border-radius: 8px;
+      background: linear-gradient(
+        125deg,
+        rgba(153, 255, 204, 0.14) 0%,
+        rgba(56, 189, 248, 0.16) 28%,
+        rgba(192, 132, 252, 0.20) 52%,
+        rgba(251, 146, 60, 0.15) 76%,
+        rgba(153, 255, 204, 0.14) 100%
+      );
+      mix-blend-mode: screen;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .pocket-slot.is-foil::after {
+      content: "";
+      position: absolute;
+      inset: -100%;
+      background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%);
+      transform: translateX(-55%) rotate(15deg);
+      transition: transform 0.65s ease;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .pocket-slot.is-foil:hover::after {
+      transform: translateX(55%) rotate(15deg);
+    }
+    .pocket-foil-badge {
+      position: absolute;
+      bottom: 5px;
+      left: 5px;
+      z-index: 4;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.92), rgba(168, 85, 247, 0.92));
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 1px 5px;
+      border-radius: 4px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+    }
+    .pocket-price { position: absolute; bottom: 5px; right: 5px; z-index: 4; background: rgba(9, 9, 11, 0.9); padding: 1px 5px; border-radius: 5px; font-family: var(--font-mono); font-size: 9px; font-weight: 700; color: var(--neon); }
     .pocket-actions-top {
       position: absolute;
       top: 5px;
@@ -1068,7 +1100,7 @@
             </div>
           </div>
 
-          <div id="collectionGrid" class="cards-horizontal-row"></div>
+          <div id="collectionGrid" class="cards-grid"></div>
 
           <div id="collectionSeeMoreWrap" style="display:flex; justify-content:center; align-items:center; padding-top:2px;">
             <button type="button" class="btn-secondary" id="toggleCollectionExpandBtn" style="color:var(--neon); border-color:var(--neon-border); padding:8px 20px;">See more ↓</button>
@@ -2326,12 +2358,16 @@
 
     const UNLIMITED_BASIC_NAMES = new Set([
       'plains', 'island', 'swamp', 'mountain', 'forest', 'wastes',
-      'snow-covered plains', 'snow-covered island', 'snow-covered swamp', 'snow-covered mountain', 'snow-covered forest'
+      'snow-covered plains', 'snow-covered island', 'snow-covered swamp', 'snow-covered mountain', 'snow-covered forest', 'snow-covered wastes',
+      'planície', 'ilha', 'pântano', 'montanha', 'floresta'
     ]);
 
-    function isUnlimitedBasicResource(game, cardName) {
-      const clean = (cardName || '').toLowerCase().trim();
-      return UNLIMITED_BASIC_NAMES.has(clean);
+    function isUnlimitedBasicResource(game, cardName, typeLine = '') {
+      const clean = (cardName || '').toLowerCase().trim().split('//')[0].trim();
+      if (UNLIMITED_BASIC_NAMES.has(clean)) return true;
+      if (/^snow-covered\s+(plains|island|swamp|mountain|forest|wastes)$/i.test(clean)) return true;
+      if (/basic\s+land/i.test(typeLine || '')) return true;
+      return false;
     }
 
     const SUGGESTED_DECK_TEMPLATES = [
@@ -3162,7 +3198,6 @@
       if (userObj) {
         document.getElementById('loggedUserLabel').textContent = `Vault: @${extractDisplayUsername(userObj)}`;
         loadVaultFromSupabase(userObj.id);
-        window.dispatchEvent(new Event('bm:user-authenticated'));
       } else {
         document.getElementById('loggedUserLabel').textContent = 'Offline Local Mode';
         updateCloudBadge('Local Only', false);
@@ -3462,7 +3497,10 @@
       const seeMoreWrap = document.getElementById('collectionSeeMoreWrap');
       const seeMoreBtn = document.getElementById('toggleCollectionExpandBtn');
 
-      grid.className = collectionExpanded ? 'cards-grid' : 'cards-horizontal-row';
+      const PREVIEW_LIMIT = 10;
+      const visibleCards = collectionExpanded ? filtered : filtered.slice(0, PREVIEW_LIMIT);
+
+      grid.className = 'cards-grid';
 
       if (!filtered.length) {
         grid.innerHTML = `<div style="width:100%; grid-column:1/-1; text-align:center; padding:44px 12px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:14px;">No ${GAMES[activeGame].name} cards match your filter. Click <strong>+ Add ${GAMES[activeGame].name} Card</strong> to search or add cards!</div>`;
@@ -3472,15 +3510,15 @@
       }
 
       if (layoutMode === 'grid') {
-        seeMoreWrap.classList.toggle('hidden', filtered.length <= 1);
+        seeMoreWrap.classList.toggle('hidden', filtered.length <= PREVIEW_LIMIT);
         seeMoreBtn.textContent = collectionExpanded
           ? 'Show less ↑'
-          : `See more (${filtered.length} cards) ↓`;
+          : `Show more (${filtered.length - PREVIEW_LIMIT} more cards) ↓`;
       } else {
         seeMoreWrap.classList.add('hidden');
       }
 
-      grid.innerHTML = filtered.map(card => {
+      grid.innerHTML = visibleCards.map(card => {
         const isFoil = isFoilFinish(card.finish);
         const langObj = getLanguageFlagObj(card.language || 'EN');
         const allocs = getCardAllocations(card);
@@ -4239,10 +4277,12 @@
 
         if (card) {
           pageEur += getCardUnitPrice(card);
+          const isFoil = isFoilFinish(card.finish);
           const fallbackImg = makeFallbackCardArt(card.game, card.name, card.setCode, card.number, card.rarity);
           html += `
-            <div class="pocket-slot ${isSwapSource ? 'swap-selected' : ''}" data-slot-click="${slotIdx}">
-              <img src="${card.image}" alt="${card.name}" title="${card.name}" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
+            <div class="pocket-slot ${isFoil ? 'is-foil' : ''} ${isSwapSource ? 'swap-selected' : ''}" data-slot-click="${slotIdx}">
+              <img src="${card.image}" alt="${card.name}" title="${card.name}${isFoil ? ' (Foil)' : ''}" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
+              ${isFoil ? '<span class="pocket-foil-badge">✦ FOIL</span>' : ''}
               <span class="pocket-price">${formatMoney(card.priceEur)}</span>
               <div class="pocket-actions-top">
                 <button type="button" class="pocket-mini-btn swap" data-swap-slot="${slotIdx}" title="Swap / Move card to another pocket">⇄</button>
@@ -4549,7 +4589,7 @@
 
       entries.forEach(e => {
         const reqQty = Number(e.qty || 1);
-        const unitPrice = isUnlimitedBasicResource(deck.game, e.name) ? 0 : Number(e.priceEur || 0);
+        const unitPrice = isUnlimitedBasicResource(deck.game, e.name, e.typeLine) ? 0 : Number(e.priceEur || 0);
         const ownedHave = Math.min(reqQty, getOwnedQtyForCardName(deck.game, e.name));
         const miss = Math.max(0, reqQty - ownedHave);
         totalCards += reqQty;
@@ -4724,7 +4764,7 @@
 
       const buckets = [0, 0, 0, 0, 0, 0, 0];
       (deck.entries || []).forEach(e => {
-        if (isUnlimitedBasicResource(deck.game, e.name)) return;
+        if (isUnlimitedBasicResource(deck.game, e.name, e.typeLine)) return;
         const c = Math.min(6, Math.max(0, Math.round(Number(e.cmc || 0))));
         buckets[c] += Number(e.qty || 1);
       });
@@ -4745,7 +4785,7 @@
         rowsEl.innerHTML = `<div style="text-align:center; padding:32px 12px; font-size:12px; color:var(--text-dim);">Your decklist is empty. Use the panel on the right to add cards from your Vault, Live API, or AI Bot!</div>`;
       } else {
         rowsEl.innerHTML = deck.entries.map((entry, idx) => {
-          const isBasic = isUnlimitedBasicResource(deck.game, entry.name);
+          const isBasic = isUnlimitedBasicResource(deck.game, entry.name, entry.typeLine);
           const ownedQty = getOwnedQtyForCardName(deck.game, entry.name);
           const statusCls = (isBasic || ownedQty >= entry.qty) ? 'deck-status-owned' : (ownedQty > 0 ? 'deck-status-partial' : 'deck-status-missing');
           const statusLabel = isBasic ? 'Basic Land (Owned)' : `Own ${ownedQty}/${entry.qty}`;
@@ -4883,6 +4923,7 @@
           setCode: c.set.toUpperCase(),
           number: c.collector_number,
           cmc: Number(c.cmc || 0),
+          typeLine: c.printed_type_line || c.type_line || '',
           priceEur: parseFloat(c.prices?.eur || c.prices?.eur_foil || 0),
           image: c.image_uris?.normal || c.card_faces?.[0]?.image_uris?.normal || makeFallbackCardArt('mtg', c.name, c.set.toUpperCase(), c.collector_number, c.rarity),
           reason: c.type_line || 'AI Pick'
@@ -4936,7 +4977,7 @@
       entries.forEach(e => {
         const q = Number(e.qty || 1);
         const cmc = Number(e.cmc || 0);
-        if (isUnlimitedBasicResource(deck.game, e.name)) {
+        if (isUnlimitedBasicResource(deck.game, e.name, e.typeLine)) {
           basicLandCount += q;
         } else {
           nonLandCount += q;
@@ -5053,6 +5094,7 @@
             setCode: c.set.toUpperCase(),
             number: c.collector_number,
             cmc: Number(c.cmc || 0),
+            typeLine: c.printed_type_line || c.type_line || '',
             priceEur: parseFloat(c.prices?.eur || c.prices?.eur_foil || 0),
             image: c.image_uris?.normal || c.card_faces?.[0]?.image_uris?.normal || makeFallbackCardArt('mtg', c.name, c.set.toUpperCase(), c.collector_number, c.rarity)
           }));
@@ -5093,9 +5135,10 @@
           name: entryObj.name,
           setCode: entryObj.setCode || '',
           number: entryObj.number || '',
+          typeLine: entryObj.typeLine || '',
           qty: addAmount,
           cmc: Number(entryObj.cmc || 0),
-          priceEur: isUnlimitedBasicResource(deck.game, entryObj.name) ? 0 : Number(entryObj.priceEur || 0),
+          priceEur: isUnlimitedBasicResource(deck.game, entryObj.name, entryObj.typeLine) ? 0 : Number(entryObj.priceEur || 0),
           image: entryObj.image || ''
         });
       }
@@ -6782,7 +6825,7 @@
         const deck = decks.find(d => d.id === activeDeckId);
         const c = cards.find(x => x.id === addVaultBtn.dataset.addVaultCard);
         if (deck && c) {
-          addCardEntryToDeck(deck, { name: c.name, setCode: c.setCode, number: c.number, cmc: c.cmc || 2, priceEur: c.priceEur || 0, image: c.image });
+          addCardEntryToDeck(deck, { name: c.name, setCode: c.setCode, number: c.number, typeLine: c.typeLine || '', cmc: isUnlimitedBasicResource(deck.game, c.name, c.typeLine) ? 0 : (c.cmc || 0), priceEur: c.priceEur || 0, image: c.image });
         }
         return;
       }
@@ -6947,10 +6990,10 @@
     document.getElementById('switchMtgBtn')?.addEventListener('click', () => setActiveTcgMode('mtg'));
     document.getElementById('switchPkmnBtn')?.addEventListener('click', () => setActiveTcgMode('pokemon'));
   </script>
+  <script type="module" src="./js/pokemon/pokemonApp.js"></script>
   <script type="module">
     // ==================== POKÉMON TCG ENGINE & SUPABASE SYNC ====================
     const PKMN_TABLE = 'pokemon_collection';
-    const PKMN_CACHE_TABLE = 'pokemon_cards';
     let pokemonCards = JSON.parse(localStorage.getItem('burningmanadex_pkmn_cards') || '[]');
 
     function savePokemonLocal() {
@@ -6971,26 +7014,10 @@
       }
 
       if (Array.isArray(data)) {
-        const cardIds = [...new Set(data.map(r => r.card_id).filter(Boolean))];
-        let dbCacheMap = {};
-        if (cardIds.length) {
-          const { data: cachedRows } = await window.sb
-            .from(PKMN_CACHE_TABLE)
-            .select('*')
-            .in('card_id', cardIds);
-          if (Array.isArray(cachedRows)) {
-            cachedRows.forEach(cr => { dbCacheMap[cr.card_id] = cr; });
-          }
-        }
-
         const enriched = await Promise.all(data.map(async (row) => {
-          const dbMeta = dbCacheMap[row.card_id];
-          if (dbMeta && (dbMeta.image_small || dbMeta.name)) {
-            return { ...dbMeta, ...row };
-          }
-          const localCached = pokemonCards.find(c => c.card_id === row.card_id);
-          if (localCached && localCached.image_small) {
-            return { ...localCached, ...row };
+          const cached = pokemonCards.find(c => c.card_id === row.card_id);
+          if (cached && cached.image_small) {
+            return { ...cached, ...row };
           }
           try {
             const langPath = (row.language || 'EN').toLowerCase() === 'jp' ? 'ja' : (row.language || 'en').toLowerCase();
@@ -7128,7 +7155,7 @@
         const validCards = cardsFound.filter(c => c.imageSmall);
         statusEl.textContent = `${validCards.length} cartas encontradas (a mostrar até 40):`;
 
-        resultsEl.innerHTML = validCards.slice(0, 40).map((card, i) => `
+        resultsEl.innerHTML = validCards.slice(0, 40).map(card => `
           <div class="api-item">
             <div>
               <div class="api-item-art-wrap">
@@ -7137,24 +7164,7 @@
               <div style="font-size:12px; font-weight:700; margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${card.name}</div>
               <div style="font-size:10px; color:var(--text-muted);">#${card.localId || ''} • ${card.id}</div>
             </div>
-            <div style="display:flex; gap:4px; margin-top:2px;">
-              <select id="pkmnVar-${i}" class="select-dark" style="flex:1; padding:4px 5px; font-size:10px;">
-                <option value="normal">Normal</option>
-                <option value="reverse_holo">Reverse</option>
-                <option value="holo">Holo</option>
-                <option value="first_edition">1st Ed</option>
-                <option value="promo">Promo</option>
-              </select>
-              <select id="pkmnCond-${i}" class="select-dark" style="width:52px; padding:4px 4px; font-size:10px;">
-                <option value="NM" selected>NM</option>
-                <option value="MT">MT</option>
-                <option value="EX">EX</option>
-                <option value="GD">GD</option>
-                <option value="LP">LP</option>
-                <option value="PL">PL</option>
-              </select>
-            </div>
-            <button type="button" class="btn-neon" style="background:#facc15; color:#09090b; font-size:11px; padding:6px; width:100%;" onclick="addPokemonCardToVault('${card.id}', '${lang}', this, ${i})">
+            <button type="button" class="btn-neon" style="background:#facc15; color:#09090b; font-size:11px; padding:6px; width:100%;" onclick="addPokemonCardToVault('${card.id}', '${lang}', this)">
               + Add to Vault
             </button>
           </div>
@@ -7166,9 +7176,7 @@
     });
 
     // Obter detalhes e guardar na tabela do Supabase com as colunas exatas do schema
-    window.addPokemonCardToVault = async function(cardId, lang, btnEl, rowIdx = null) {
-      const selectedVariant = rowIdx !== null ? (document.getElementById(`pkmnVar-${rowIdx}`)?.value || 'normal') : 'normal';
-      const selectedCond = rowIdx !== null ? (document.getElementById(`pkmnCond-${rowIdx}`)?.value || 'NM') : 'NM';
+    window.addPokemonCardToVault = async function(cardId, lang, btnEl) {
       if (btnEl) {
         btnEl.disabled = true;
         btnEl.textContent = 'Adding...';
@@ -7195,12 +7203,7 @@
         }
 
         const dbLang = lang === 'ja' ? 'JP' : lang.toUpperCase();
-        const existing = pokemonCards.find(c =>
-          c.card_id === cardDetails.card_id &&
-          (c.language || 'EN') === dbLang &&
-          (c.variant || 'normal') === selectedVariant &&
-          (c.condition || 'NM') === selectedCond
-        );
+        const existing = pokemonCards.find(c => c.card_id === cardDetails.card_id && (c.language || 'EN') === dbLang);
 
         if (existing) {
           existing.quantity = (Number(existing.quantity) || 1) + 1;
@@ -7216,8 +7219,8 @@
             binder_id: null,
             card_id: cardDetails.card_id,
             quantity: 1,
-            variant: selectedVariant,
-            condition: selectedCond,
+            variant: 'normal',
+            condition: 'NM',
             language: dbLang,
             is_graded: false,
             grade_company: null,
@@ -7270,12 +7273,7 @@
       loadPokemonFromSupabase();
     });
 
-    window.addEventListener('bm:user-authenticated', () => {
-      loadPokemonFromSupabase();
-    });
-
     renderPokemonVault();
-    if (window.currentUser) loadPokemonFromSupabase();
   </script>
 </body>
 </html>
