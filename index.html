@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>BurningMana Dex — MTG Cloud Vault, Binder &amp; Community</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -885,7 +890,7 @@
     .api-item:hover { border-color: var(--neon-border); transform: translateY(-2px); }
     .api-item-art-wrap { position: relative; width: 100%; aspect-ratio: 2.5 / 3.5; border-radius: 8px; overflow: hidden; background: var(--bg-obsidian); flex-shrink: 0; }
     .api-item-art-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
-    .api-hover-overlay { position: absolute; inset: 0; z-index: 4; background: rgba(9, 9, 11, 0.86); backdrop-filter: blur(3px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px; opacity: 0; pointer-events: none; transition: opacity 0.16s ease; }
+    .api-hover-overlay { position: absolute; inset: 0; z-index: 4; background: rgba(9, 9, 11, 0.86); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px; opacity: 0; pointer-events: none; transition: opacity 0.16s ease; }
     .api-item:hover .api-hover-overlay { opacity: 1; pointer-events: auto; }
     .api-hover-btn { width: 100%; padding: 8px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; text-align: center; transition: transform 0.12s, filter 0.15s; }
     .api-hover-btn.col { background: var(--neon); color: #09090b; }
@@ -952,7 +957,7 @@
     .modal-mode-btn { flex: 1; padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 700; color: var(--text-muted); }
     .modal-mode-btn.active { background: #272732; color: var(--neon); }
 
-    .mobile-nav { display: none; position: fixed; bottom: 0; inset-x: 0; z-index: 40; background: rgba(9, 9, 11, 0.95); border-top: 1px solid var(--border); padding: 8px 4px; justify-content: space-around; overflow-x: auto; }
+    .mobile-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; background: rgba(9, 9, 11, 0.95); border-top: 1px solid var(--border); padding: 8px 4px; justify-content: space-around; overflow-x: auto; }
 
     @media (max-width: 900px) {
       .game-hubs, .market-kpi-grid { grid-template-columns: 1fr; }
@@ -1090,6 +1095,166 @@
     .info-chip { background: var(--bg-input); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
     .info-chip-label { font-family: var(--font-mono); font-size: 9.5px; color: var(--text-dim); text-transform: uppercase; }
     .info-chip-val { font-size: 13px; font-weight: 700; color: var(--text-main); margin-top: 2px; }
+
+    /* =====================================================================
+       RESPONSIVE LAYER — desktop / tablet / mobile  (added)
+       ===================================================================== */
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body {
+      min-height: 100vh; min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: 32px;
+    }
+    img { max-width: 100%; }
+    .auth-screen { min-height: 100vh; min-height: 100dvh; padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); }
+    header { padding-top: env(safe-area-inset-top, 0px); -webkit-backdrop-filter: blur(12px); }
+    .header-inner { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+    main { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+    .api-grid, .modal-body, .table-wrap { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+    .api-grid { max-height: 62vh; max-height: 62dvh; }
+    .modal-box { max-height: 92vh; max-height: 92dvh; }
+    .modal-backdrop { -webkit-backdrop-filter: blur(5px); padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+    .mobile-nav {
+      padding: 6px max(4px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left));
+      gap: 2px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    }
+    .mobile-nav .nav-btn { flex: 1 0 auto; min-width: 52px; min-height: 42px; justify-content: center; padding: 6px 8px; font-size: 11.5px; white-space: nowrap; }
+    .mobile-nav .nav-btn.active { background: #272732; color: var(--neon); }
+    .table-wrap table { min-width: 560px; }
+
+    /* Large desktop */
+    @media (min-width: 1600px) {
+      .header-inner, main { max-width: 1560px; }
+      .api-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+      .standalone-search-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+      .cards-grid { grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); }
+    }
+
+    /* Small desktop / large tablet landscape */
+    @media (max-width: 1100px) {
+      .nav-btn { padding: 6px 9px; }
+      .header-actions { gap: 6px; }
+      .brand-sub { display: none; }
+    }
+
+    /* Tablet (iPad portrait & landscape-ish) -> bottom tab bar */
+    @media (max-width: 1024px) {
+      .nav-tabs { display: none; }
+      .mobile-nav { display: flex; }
+      body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+      main { padding-top: 16px; padding-bottom: 16px; gap: 16px; }
+      .game-hubs, .market-kpi-grid { grid-template-columns: 1fr 1fr; }
+      .api-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-height: 66vh; max-height: 66dvh; }
+      .standalone-search-grid { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); }
+      .modal-box { max-width: min(960px, 100%); }
+    }
+
+    /* Phone */
+    @media (max-width: 640px) {
+      .header-inner { height: 56px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); gap: 8px; }
+      .brand { gap: 8px; min-width: 0; }
+      .brand-logo { width: 32px; height: 32px; border-radius: 9px; }
+      .brand-title { font-size: 15px; }
+      .live-pill { display: none; }
+      .header-actions { min-width: 0; }
+      .game-switch-btn { padding: 6px 10px; font-size: 11.5px; }
+      .btn-secondary { padding: 7px 10px; font-size: 11.5px; }
+      main { padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); gap: 14px; }
+      .game-hubs, .market-kpi-grid { grid-template-columns: 1fr; }
+      .workspace-box { padding: 12px; border-radius: 14px; gap: 12px; }
+      .workspace-header { gap: 10px; padding-bottom: 10px; }
+      .ws-title { font-size: 16px; }
+      .ws-actions { width: 100%; }
+      .ws-actions > * { flex: 1 1 auto; }
+      .filter-bar { gap: 8px; }
+      .cards-grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; }
+      .tcg-card { padding: 8px; border-radius: 12px; }
+      .api-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; min-height: 240px; max-height: none; flex: 1 1 auto; }
+      .standalone-search-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .search-controls { padding: 10px 12px; }
+      .search-row > input, .search-row > select, .search-row > .flag-select-wrap { flex: 1 1 140px; min-width: 0 !important; }
+      .search-row > .search-grow { flex: 1 1 100%; }
+      .search-subbar { gap: 6px; }
+      .form-row-2 { grid-template-columns: 1fr; }
+      .grid-options { grid-template-columns: repeat(2, 1fr); }
+      .info-chip-grid { grid-template-columns: 1fr 1fr; }
+      .detail-flex { flex-direction: column; align-items: center; }
+      .detail-art-foil-wrap, .detail-art { width: min(220px, 62vw); }
+      .detail-info { min-width: 0; width: 100%; }
+      /* modals become bottom sheets */
+      .modal-backdrop { align-items: flex-end; padding: 0; }
+      .modal-box, .modal-box.sm, .modal-box.md { max-width: 100%; width: 100%; max-height: 94vh; max-height: 94dvh; border-radius: 18px 18px 0 0; }
+      .modal-head { padding: 12px 14px; }
+      .modal-body { padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); }
+      .binder-footer { justify-content: center; }
+      .deck-card-tooltip { width: 180px; }
+    }
+    @media (max-width: 480px) {
+      .brand > div:not(.brand-logo) { display: none; }
+      .auth-card { padding: 22px 18px; border-radius: 18px; }
+      .market-sales-kpis { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 380px) {
+      .api-grid, .standalone-search-grid { gap: 8px; }
+      .api-item { padding: 6px; }
+    }
+
+    /* Landscape phones: keep content visible */
+    @media (max-height: 480px) and (orientation: landscape) {
+      .header-inner { height: 48px; }
+      .modal-box { max-height: 100dvh; border-radius: 0; }
+      .mobile-nav .nav-btn { min-height: 36px; }
+      body { padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+    }
+
+    /* ============ TOUCH DEVICES (phones + iPad): fix blurry search cards ============ */
+    @media (hover: none), (pointer: coarse) {
+      /* No blur filters over card art */
+      .api-hover-overlay,
+      .foil-pill-badge,
+      .modal-backdrop,
+      .deck-card-tooltip { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+      .modal-backdrop { background: rgba(0, 0, 0, 0.88); }
+
+      /* Add-to-collection buttons: compact bar at the bottom of the card, art stays sharp */
+      .api-hover-overlay {
+        opacity: 1 !important; pointer-events: none !important;
+        background: none !important;
+        top: auto !important; bottom: 0 !important; left: 0 !important; right: 0 !important;
+        flex-direction: row !important; align-items: stretch !important; justify-content: stretch !important;
+        padding: 5px !important; gap: 4px !important;
+      }
+      .api-hover-btn {
+        pointer-events: auto; flex: 1 1 0; width: auto !important; min-height: 32px;
+        padding: 6px 4px !important; font-size: 11px !important; line-height: 1.1;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+      }
+      .api-hover-btn.wish { background: #1f1f29 !important; }
+      .api-hover-btn:hover { transform: none; filter: none; }
+
+      /* Disable sticky :hover effects after a tap */
+      .api-item:hover, .tcg-card:hover, .member-card:hover, .market-link-card:hover, .binder-album-card:hover { transform: none; }
+      .tcg-card:hover .card-art-wrap img { transform: none; }
+      .tcg-card:hover .foil-surface::after, .api-item:hover .foil-surface::after,
+      .pocket-slot:hover .foil-surface::after, .detail-art-foil-wrap:hover .foil-surface::after,
+      .tcg-card:hover .foil-shimmer::after { transform: translateX(-85%) rotate(18deg); }
+
+      /* Hover-only card preview tooltip makes no sense on touch (gets stuck) */
+      .deck-card-tooltip { display: none !important; }
+
+      /* iOS: stop auto-zoom on input focus (needs >= 16px) + bigger tap targets */
+      input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),
+      select, textarea, .input-dark, .select-dark { font-size: 16px !important; min-height: 42px; }
+      .btn-primary, .btn-secondary, .btn-neon, .game-switch-btn, .col-sub-btn, .market-sub-btn,
+      .modal-mode-btn, .auth-tab, .jump-pill, .flag-opt-btn { min-height: 38px; }
+      .quick-qty-btn { width: 28px; height: 28px; font-size: 13px; }
+      .pocket-mini-btn { min-width: 28px; min-height: 28px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+    }
   </style>
 </head>
 <body>
@@ -8209,7 +8374,7 @@
         pkmnStatusEl.textContent = `${list.length} cartas encontradas (mostrando até 24).`;
         const slice = list.slice(0, 24);
         pkmnResultsEl.innerHTML = slice.map(c => {
-          const img = c.image ? `${c.image}/low.webp` : '';
+          const img = c.image ? `${c.image}/high.webp` : '';
           const isPkmnSpecial = /(ex|gx|vmax|vstar|holo|full art|secret|rainbow|shiny|radiant|illustration)/i.test(c.name || '');
           const fx = isPkmnSpecial ? getCardVisualFinishFX('Traditional Foil', true) : { foilClass: '', badgeClass: '', badgeText: '' };
           return `
