@@ -655,6 +655,25 @@
     .market-kpi-label { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; }
     .market-kpi-val { font-family: var(--font-mono); font-size: 22px; font-weight: 800; color: #fff; }
     .market-kpi-sub { font-size: 11px; color: var(--text-dim); }
+    /* My Collection Market: Going Up / Going Down */
+    .movers-split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 4px; }
+    .movers-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .movers-col-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 800; padding: 8px 12px; border-radius: 10px; }
+    .movers-col.up .movers-col-head { background: rgba(52, 211, 153, 0.12); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.4); }
+    .movers-col.down .movers-col-head { background: rgba(248, 113, 113, 0.12); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.4); }
+    .movers-list { display: flex; flex-direction: column; gap: 8px; max-height: 560px; overflow-y: auto; }
+    .mover-row { display: flex; align-items: center; gap: 10px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 8px; cursor: pointer; transition: border-color 0.18s; }
+    .mover-row:hover { border-color: var(--neon-border); }
+    .mover-thumb { width: 42px; aspect-ratio: 2.5 / 3.5; border-radius: 5px; object-fit: cover; background: var(--bg-obsidian); flex-shrink: 0; }
+    .mover-info { flex: 1; min-width: 0; }
+    .mover-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mover-meta { font-size: 10px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mover-nums { text-align: right; flex-shrink: 0; font-family: var(--font-mono); }
+    .mover-prices { font-size: 10px; color: var(--text-dim); }
+    .mover-delta { font-size: 12px; font-weight: 800; }
+    .mover-delta.up { color: var(--emerald); }
+    .mover-delta.down { color: var(--danger); }
+    @media (max-width: 760px) { .movers-split { grid-template-columns: 1fr; } }
     .market-links-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .market-link-card {
       background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
@@ -1398,10 +1417,6 @@
                 <div class="ws-sub">Browse any Magic card, set or printing without adding it — hover any card to save to your Collection or Wish List</div>
               </div>
             </div>
-            <div class="ws-actions" style="align-items:center;">
-              <span style="font-size:11px; color:var(--text-muted);">Target Wish List:</span>
-              <select id="pageSearchTargetWishList" class="select-dark" title="Choose which Wish List receives cards added from Search"></select>
-            </div>
           </div>
 
           <div style="display:flex; flex-direction:column; gap:10px;">
@@ -1452,7 +1467,7 @@
                   <option value="name_asc">Card Name (A → Z)</option>
                 </select>
               </div>
-              <span class="mono" style="font-size:11px; color:var(--text-dim);">Hover card to + Collection / ★ Wish List</span>
+              <span class="mono" style="font-size:11px; color:var(--text-dim);">Hover card → choose Condition (+ Collection) or Wish List (★)</span>
             </div>
           </div>
 
@@ -1783,6 +1798,37 @@
             </div>
 
             <div id="marketDropsGrid" class="cards-grid"></div>
+          </section>
+
+          <section class="workspace-box">
+            <div class="workspace-header">
+              <div class="ws-left">
+                <div class="ws-icon" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);">📊</div>
+                <div>
+                  <div class="ws-title">
+                    <span>My Collection Market</span>
+                    <span class="badge-game" style="background:var(--neon-bg); color:var(--neon); border:1px solid var(--neon-border);" id="collectionMoversBadge">0 movers</span>
+                  </div>
+                  <div class="ws-sub" id="collectionMoversSub">Price movement of the cards you own, split into Going Up and Going Down</div>
+                </div>
+              </div>
+              <div class="ws-actions">
+                <button type="button" class="btn-neon" id="checkCollectionPricesBtn">↻ Check Collection Prices</button>
+              </div>
+            </div>
+
+            <div class="market-kpi-grid" id="collectionMoversKpis"></div>
+
+            <div class="movers-split">
+              <div class="movers-col up">
+                <div class="movers-col-head"><span>📈 Going Up</span><span class="mono" id="moversUpCount">0</span></div>
+                <div class="movers-list" id="collectionMoversUp"></div>
+              </div>
+              <div class="movers-col down">
+                <div class="movers-col-head"><span>📉 Going Down</span><span class="mono" id="moversDownCount">0</span></div>
+                <div class="movers-list" id="collectionMoversDown"></div>
+              </div>
+            </div>
           </section>
 
           <section class="workspace-box">
@@ -2441,6 +2487,35 @@
   </div>
 
   <!-- ADD / EDIT MARKET LISTING MODAL -->
+  <div id="quickAddModal" class="modal-backdrop hidden">
+    <div class="modal-box sm">
+      <div class="modal-head">
+        <h3 style="font-size:16px; font-weight:800;" id="quickAddTitle">Add Card</h3>
+        <button class="btn-secondary" data-close="quickAddModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="quickAddCardInfo" style="display:flex; gap:12px; align-items:center;"></div>
+        <div class="form-group hidden" id="quickAddCondGroup">
+          <label>Condition</label>
+          <select id="quickAddCond" class="select-dark">
+            <option value="MT">MT — Mint</option>
+            <option value="NM" selected>NM — Near Mint</option>
+            <option value="EX">EX — Excellent</option>
+            <option value="GD">GD — Good</option>
+            <option value="LP">LP — Light Played</option>
+            <option value="PL">PL — Played</option>
+            <option value="PO">PO — Poor</option>
+          </select>
+        </div>
+        <div class="form-group hidden" id="quickAddWishGroup">
+          <label>Wish List</label>
+          <select id="quickAddWishList" class="select-dark"></select>
+        </div>
+        <button type="button" class="btn-neon" id="quickAddConfirmBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <div id="marketListingModal" class="modal-backdrop hidden">
     <div class="modal-box sm">
       <div class="modal-head">
@@ -3794,13 +3869,62 @@
     }
 
     function syncPageSearchWishListDropdown() {
-      const sel = document.getElementById('pageSearchTargetWishList');
-      if (!sel) return;
       ensureWishListsIntegrity();
-      const prev = sel.value;
-      sel.innerHTML = wishlists.map(wl => `<option value="${wl.id}">${wl.name}</option>`).join('');
-      if (wishlists.some(wl => wl.id === prev)) sel.value = prev;
-      else if (activeWishListId !== 'all') sel.value = activeWishListId;
+    }
+
+    // ---- Search tab: choose Condition / Wish List before adding ----
+    let quickAddState = null;
+    let lastQuickWishListId = null;
+    let lastQuickCondition = 'NM';
+
+    function openQuickAdd(mode, card, triggerBtn) {
+      ensureWishListsIntegrity();
+      quickAddState = { mode, card, triggerBtn };
+      const isCol = mode === 'collection';
+      document.getElementById('quickAddTitle').textContent = isCol ? 'Add to Collection' : 'Add to Wish List';
+      document.getElementById('quickAddCondGroup').classList.toggle('hidden', !isCol);
+      document.getElementById('quickAddWishGroup').classList.toggle('hidden', isCol);
+      document.getElementById('quickAddConfirmBtn').textContent = isCol ? '+ Add to Collection' : '★ Add to Wish List';
+
+      document.getElementById('quickAddCardInfo').innerHTML = `
+        <img src="${card.image}" alt="" style="width:56px; aspect-ratio:2.5/3.5; object-fit:cover; border-radius:6px; background:var(--bg-obsidian);" />
+        <div style="min-width:0;">
+          <div style="font-size:13px; font-weight:700;">${card.name}</div>
+          <div style="font-size:11px; color:var(--text-muted);">${card.setName} (${card.setCode} #${card.number})</div>
+          <div class="mono" style="font-size:11px; color:var(--neon);">${card.variantLabel || card.finish || ''} • ${formatMoney(card.priceEur)}</div>
+        </div>`;
+
+      if (isCol) {
+        document.getElementById('quickAddCond').value = lastQuickCondition;
+      } else {
+        const sel = document.getElementById('quickAddWishList');
+        sel.innerHTML = wishlists.map(wl => `<option value="${wl.id}">${wl.name}</option>`).join('');
+        const preferred = [lastQuickWishListId, activeWishListId].find(id => id && wishlists.some(wl => wl.id === id));
+        sel.value = preferred || wishlists[0].id;
+      }
+      document.getElementById('quickAddModal').classList.remove('hidden');
+    }
+
+    function confirmQuickAdd() {
+      if (!quickAddState) return;
+      const { mode, card, triggerBtn } = quickAddState;
+      let ok = true;
+      if (mode === 'collection') {
+        const cond = document.getElementById('quickAddCond').value || 'NM';
+        lastQuickCondition = cond;
+        addCardToCollection({ ...card, condition: cond });
+      } else {
+        const listId = document.getElementById('quickAddWishList').value;
+        lastQuickWishListId = listId;
+        ok = addCardToWishList(card, listId) !== false;
+      }
+      document.getElementById('quickAddModal').classList.add('hidden');
+      quickAddState = null;
+      if (ok && triggerBtn) {
+        const orig = mode === 'collection' ? '+ Collection' : '★ Wish List';
+        triggerBtn.textContent = mode === 'collection' ? '✓ Saved!' : '✓ Wished!';
+        setTimeout(() => { triggerBtn.textContent = orig; }, 900);
+      }
     }
 
     function switchTab(tab) {
@@ -4863,6 +4987,11 @@
                 <button type="button" class="btn-neon" style="flex:1; padding:6px 8px; font-size:11px;" data-acquire-wish="${w.id}">✓ Got It → Vault</button>
                 <button type="button" class="btn-secondary" style="padding:6px 9px; font-size:11px; color:var(--danger);" data-remove-wish="${w.id}">✕</button>
               </div>
+              ${wishlists.length > 1 ? `
+              <select class="select-dark" style="width:100%; padding:6px 8px; font-size:11px;" data-move-wish="${w.id}" title="Move this card to another Wish List">
+                <option value="">↪ Move to list…</option>
+                ${wishlists.filter(l => l.id !== w.listId).map(l => `<option value="${l.id}">${l.name}</option>`).join('')}
+              </select>` : ''}
             </div>
           </div>
         `;
@@ -4879,7 +5008,7 @@
       if (exists) {
         const listName = wishlists.find(l => l.id === resolvedListId)?.name || 'Wish List';
         alert(`"${cardObj.name}" is already in "${listName}"!`);
-        return;
+        return false;
       }
       const initialPrice = Number(cardObj.priceEur || 0);
       wishlist.unshift({
@@ -4905,6 +5034,23 @@
       updateMarketDropBadge();
       if (activeTab === 'wishlist') renderWishListView();
       if (activeTab === 'market') renderMarketView();
+      return true;
+    }
+
+    // ---- Move a wish card between Wish Lists ----
+    function moveWishCard(wishId, targetListId) {
+      const w = wishlist.find(x => x.id === wishId);
+      const target = wishlists.find(l => l.id === targetListId);
+      if (!w || !target || w.listId === targetListId) return;
+      const dup = wishlist.find(x => x.id !== w.id && x.listId === targetListId && x.name === w.name && x.setCode === w.setCode && x.number === w.number);
+      if (dup) {
+        alert(`"${w.name}" is already in "${target.name}"!`);
+        renderWishListView();
+        return;
+      }
+      w.listId = targetListId;
+      saveState();
+      renderWishListView();
     }
 
     // ==================== MARKET RADAR & SALES HUB ====================
@@ -4998,6 +5144,8 @@
         }).join('');
       }
 
+      renderCollectionMovers();
+
       const meta = GAMES[marketActiveGame] || GAMES.mtg;
       const mIcon = document.getElementById('marketMoverGameIcon');
       mIcon.className = `ws-icon ${meta.badgeCls}`;
@@ -5009,6 +5157,143 @@
       } else {
         renderAllMarketFeedGrids();
       }
+    }
+
+    // ---- My Collection Market: Going Up / Going Down ----
+    function getCollectionMovers() {
+      const ups = [], downs = [];
+      cards.forEach(c => {
+        const prev = Number(c.prevPriceEur || 0);
+        const cur = Number(c.priceEur || 0);
+        if (prev <= 0 || cur <= 0) return;
+        const diff = cur - prev;
+        if (Math.abs(diff) < 0.01) return;
+        const row = { card: c, prev, cur, diff, qty: Number(c.qty || 1), pct: (diff / prev) * 100 };
+        (diff > 0 ? ups : downs).push(row);
+      });
+      ups.sort((a, b) => (b.diff * b.qty) - (a.diff * a.qty));
+      downs.sort((a, b) => (a.diff * a.qty) - (b.diff * b.qty));
+      return { ups, downs };
+    }
+
+    function renderCollectionMovers() {
+      const upEl = document.getElementById('collectionMoversUp');
+      if (!upEl) return;
+      const { ups, downs } = getCollectionMovers();
+      const totalValue = cards.reduce((s, c) => s + Number(c.priceEur || 0) * Number(c.qty || 1), 0);
+      const gain = ups.reduce((s, r) => s + r.diff * r.qty, 0);
+      const loss = downs.reduce((s, r) => s + r.diff * r.qty, 0);
+      const lastCheck = cards.reduce((m, c) => Math.max(m, Number(c.priceCheckedAt || 0)), 0);
+
+      document.getElementById('collectionMoversBadge').textContent = `${ups.length + downs.length} movers`;
+      document.getElementById('collectionMoversSub').textContent = lastCheck
+        ? `Last price check: ${new Date(lastCheck).toLocaleString()} • Magic cards via Scryfall (Cardmarket EUR)`
+        : 'Never checked — click “Check Collection Prices” to compare current prices with the ones saved in your Vault';
+      document.getElementById('moversUpCount').textContent = String(ups.length);
+      document.getElementById('moversDownCount').textContent = String(downs.length);
+
+      document.getElementById('collectionMoversKpis').innerHTML = `
+        <div class="market-kpi-card">
+          <span class="market-kpi-label">Collection Value Now</span>
+          <span class="market-kpi-val" style="color:var(--neon);">€${totalValue.toFixed(2)}</span>
+          <span class="market-kpi-sub">${cards.reduce((s, c) => s + Number(c.qty || 1), 0)} cards in your Vault</span>
+        </div>
+        <div class="market-kpi-card">
+          <span class="market-kpi-label">Value Gained (Going Up)</span>
+          <span class="market-kpi-val" style="color:var(--emerald);">+€${gain.toFixed(2)}</span>
+          <span class="market-kpi-sub">${ups.length} card(s) up</span>
+        </div>
+        <div class="market-kpi-card">
+          <span class="market-kpi-label">Value Lost (Going Down)</span>
+          <span class="market-kpi-val" style="color:var(--danger);">-€${Math.abs(loss).toFixed(2)}</span>
+          <span class="market-kpi-sub">${downs.length} card(s) down</span>
+        </div>
+      `;
+
+      const rowHtml = (r, dir) => {
+        const c = r.card;
+        const fallbackImg = makeFallbackCardArt(c.game, c.name, c.setCode, c.number, c.rarity);
+        const sign = dir === 'up' ? '+' : '-';
+        const totalLine = r.qty > 1 ? ` <span style="font-weight:600; color:var(--text-dim);">(${sign}€${Math.abs(r.diff * r.qty).toFixed(2)} ×${r.qty})</span>` : '';
+        return `
+          <div class="mover-row" data-open-card="${c.id}" title="Open card details">
+            <img class="mover-thumb" src="${c.image}" alt="${c.name}" loading="lazy" onerror="handleSmartCardImgError(this, '${fallbackImg}')" />
+            <div class="mover-info">
+              <div class="mover-name" title="${c.name}">${c.name}</div>
+              <div class="mover-meta">${c.setCode} #${c.number} • ${c.finish || 'Non-Foil'} • ${c.condition || 'NM'} • ×${r.qty}</div>
+            </div>
+            <div class="mover-nums">
+              <div class="mover-prices">€${r.prev.toFixed(2)} → €${r.cur.toFixed(2)}</div>
+              <div class="mover-delta ${dir}">${sign}${Math.abs(r.pct).toFixed(1)}% (${sign}€${Math.abs(r.diff).toFixed(2)})${totalLine}</div>
+            </div>
+          </div>`;
+      };
+      const emptyHtml = (txt) => `<div style="text-align:center; padding:26px 10px; font-size:12px; color:var(--text-dim); background:var(--bg-input); border:1px solid var(--border); border-radius:12px;">${txt}</div>`;
+
+      upEl.innerHTML = ups.length ? ups.map(r => rowHtml(r, 'up')).join('') : emptyHtml('No cards going up yet.');
+      document.getElementById('collectionMoversDown').innerHTML = downs.length ? downs.map(r => rowHtml(r, 'down')).join('') : emptyHtml('No cards going down yet.');
+    }
+
+    async function checkCollectionPrices() {
+      const mtgCards = cards.filter(c => c.game === 'mtg');
+      if (!mtgCards.length) {
+        alert('You have no Magic cards in your Collection to check yet.');
+        return;
+      }
+      const btn = document.getElementById('checkCollectionPricesBtn');
+      const origText = btn.textContent;
+      btn.disabled = true;
+
+      const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
+      const setKey = (set, num) => `${String(set || '').toLowerCase()}|${String(num || '').toLowerCase()}`;
+      const identifiers = [];
+      const seen = new Set();
+      mtgCards.forEach(c => {
+        let ident = null, key = '';
+        if (isUuid(c.apiId)) { ident = { id: c.apiId }; key = `id:${c.apiId}`; }
+        else if (c.setCode && c.number) { ident = { set: String(c.setCode).toLowerCase(), collector_number: String(c.number) }; key = `sn:${setKey(c.setCode, c.number)}`; }
+        if (ident && !seen.has(key)) { seen.add(key); identifiers.push(ident); }
+      });
+
+      const byId = new Map(), bySetNum = new Map();
+      for (let i = 0; i < identifiers.length; i += 75) {
+        btn.textContent = `↻ Scanning ${Math.min(i + 75, identifiers.length)}/${identifiers.length}...`;
+        try {
+          const res = await fetch('https://api.scryfall.com/cards/collection', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ identifiers: identifiers.slice(i, i + 75) })
+          });
+          if (res.ok) {
+            const json = await res.json();
+            (json.data || []).forEach(d => { byId.set(d.id, d); bySetNum.set(setKey(d.set, d.collector_number), d); });
+          }
+        } catch (e) {}
+        await new Promise(r => setTimeout(r, 120));
+      }
+
+      let updated = 0;
+      mtgCards.forEach(c => {
+        const d = (isUuid(c.apiId) && byId.get(c.apiId)) || bySetNum.get(setKey(c.setCode, c.number));
+        if (!d) return;
+        const isFoil = isFoilFinish(c.finish);
+        const p = isFoil ? parseFloat(d.prices?.eur_foil || d.prices?.eur || 0) : parseFloat(d.prices?.eur || d.prices?.eur_foil || 0);
+        if (!(p > 0)) return;
+        const old = Number(c.priceEur || 0);
+        if (old > 0 && Math.abs(p - old) >= 0.005) c.prevPriceEur = old;
+        else if (!c.prevPriceEur) c.prevPriceEur = old || p;
+        c.priceEur = p;
+        c.priceCheckedAt = Date.now();
+        updated++;
+      });
+
+      saveState();
+      btn.textContent = origText;
+      btn.disabled = false;
+      renderMarketView();
+      const { ups, downs } = getCollectionMovers();
+      const skipped = cards.length - mtgCards.length;
+      alert(`Checked ${updated} Magic card(s): ${ups.length} going up, ${downs.length} going down.${skipped ? `\n(${skipped} non-Magic card(s) were skipped — live price check is only available for Magic.)` : ''}`);
     }
 
     function renderSalesInventoryView() {
@@ -6667,7 +6952,7 @@
     }
 
     function addCardToCollection(cardObj) {
-      const existing = cards.find(c => c.game === cardObj.game && c.name === cardObj.name && c.setCode === cardObj.setCode && c.number === cardObj.number && (c.finish || 'Non-Foil') === (cardObj.finish || 'Non-Foil') && (c.language || 'EN') === (cardObj.language || 'EN'));
+      const existing = cards.find(c => c.game === cardObj.game && c.name === cardObj.name && c.setCode === cardObj.setCode && c.number === cardObj.number && (c.finish || 'Non-Foil') === (cardObj.finish || 'Non-Foil') && (c.language || 'EN') === (cardObj.language || 'EN') && (c.condition || 'NM') === (cardObj.condition || 'NM'));
       if (existing) {
         existing.qty += 1;
         existing.priceEur = cardObj.priceEur || existing.priceEur;
@@ -7058,6 +7343,12 @@
     document.getElementById('salesSortSelect').addEventListener('change', renderSalesInventoryView);
 
     document.getElementById('checkWishDropsBtn').addEventListener('click', checkWishListPriceDrops);
+    document.getElementById('checkCollectionPricesBtn').addEventListener('click', checkCollectionPrices);
+    document.getElementById('quickAddConfirmBtn').addEventListener('click', confirmQuickAdd);
+    document.addEventListener('change', (e) => {
+      const mv = e.target.closest ? e.target.closest('[data-move-wish]') : null;
+      if (mv && mv.value) moveWishCard(mv.dataset.moveWish, mv.value);
+    });
     document.getElementById('refreshMarketFeedBtn').addEventListener('click', loadMarketMoversFeed);
 
     // Binders Library, Custom Covers & Reader Events
@@ -7544,22 +7835,13 @@
       const pagePickCol = e.target.closest('[data-page-pick-col]');
       if (pagePickCol) {
         const chosen = window._pageSearchResults?.[Number(pagePickCol.dataset.pagePickCol)];
-        if (chosen) {
-          addCardToCollection(chosen);
-          pagePickCol.textContent = '✓ Saved!';
-          setTimeout(() => { pagePickCol.textContent = '+ Collection'; }, 900);
-        }
+        if (chosen) openQuickAdd('collection', chosen, pagePickCol);
         return;
       }
       const pagePickWish = e.target.closest('[data-page-pick-wish]');
       if (pagePickWish) {
         const chosen = window._pageSearchResults?.[Number(pagePickWish.dataset.pagePickWish)];
-        const targetWl = document.getElementById('pageSearchTargetWishList')?.value || activeWishListId;
-        if (chosen) {
-          addCardToWishList(chosen, targetWl);
-          pagePickWish.textContent = '✓ Wished!';
-          setTimeout(() => { pagePickWish.textContent = '★ Wish List'; }, 900);
-        }
+        if (chosen) openQuickAdd('wish', chosen, pagePickWish);
         return;
       }
 
